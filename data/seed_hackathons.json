@@ -15,7 +15,7 @@
     "badge": "National Flagship",
     "eligibility": "B.Tech, B.E., M.Tech, MCA, Polytechnic Regular Students",
     "team_size": "Mandatory 6 members (At least 1 female participant)",
-    "prize_pool": "\u20b91,00,000 per Problem Statement (Total \u20b91.5+ Cr)",
+    "prize_pool": "₹1,00,000 per Problem Statement (Total ₹1.5+ Cr)",
     "themes": [
       "Smart Agriculture",
       "Clean & Green Technology",
@@ -33,7 +33,7 @@
     ],
     "official_url": "https://sih.gov.in",
     "fallback_url": "https://sih.gov.in",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Portal (sih.gov.in)",
     "description": "India's largest nationwide student hackathon organized by AICTE and the Ministry of Education for solving ministry and industry problem statements.",
     "matched_problem_ids": [
@@ -63,7 +63,7 @@
     "badge": "Active Hub (100+ Hackathons)",
     "eligibility": "All Engineering & College Students across India",
     "team_size": "1 to 5 members",
-    "prize_pool": "\u20b950,000 to \u20b910,00,000 per Hackathon + PPIs",
+    "prize_pool": "₹50,000 to ₹10,00,000 per Hackathon + PPIs",
     "themes": [
       "AI & Machine Learning",
       "Fullstack Web & Mobile Development",
@@ -79,7 +79,7 @@
     ],
     "official_url": "https://unstop.com/hackathons",
     "fallback_url": "https://unstop.com/hackathons?opportunity=hackathons",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Live Directory (unstop.com)",
     "description": "India's primary live directory where colleges across Tamil Nadu, Karnataka, and Pan-India host active technical student hackathons.",
     "matched_problem_ids": [
@@ -109,7 +109,7 @@
     "badge": "Corporate SDE Hackathon",
     "eligibility": "B.Tech, B.E., M.Tech, and Engineering Undergraduates",
     "team_size": "2 to 3 members",
-    "prize_pool": "\u20b95,25,000 + Pre-Placement Interviews (PPIs for SDE-1)",
+    "prize_pool": "₹5,25,000 + Pre-Placement Interviews (PPIs for SDE-1)",
     "themes": [
       "Software Development & Microservices",
       "Information Security & Privacy",
@@ -121,9 +121,9 @@
       "Scalability & System Architecture (35%)",
       "Working Solution & Edge-case Handling (30%)"
     ],
-    "official_url": "https://unstop.com/competitions/flipkart-grid",
+    "official_url": "https://unstop.com/college-fests/flipkart-grid-60-flipkart-256521",
     "fallback_url": "https://unstop.com/hackathons",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Campus Hackathon (unstop.com)",
     "description": "India's premier corporate engineering hackathon for college students, providing direct SDE-1 job and internship interviews at Flipkart.",
     "matched_problem_ids": [
@@ -148,7 +148,7 @@
     "badge": "State Government Flagship",
     "eligibility": "Students enrolled in any recognized college/university in Tamil Nadu",
     "team_size": "2 to 4 members",
-    "prize_pool": "\u20b910,00,000 in Grants + Incubation Fellowship",
+    "prize_pool": "₹10,00,000 in Grants + Incubation Fellowship",
     "themes": [
       "AgriTech Innovations for Tamil Nadu",
       "Smart Mobility & Road Safety",
@@ -161,9 +161,9 @@
       "Commercial Feasibility & Seed Readyness (20%)",
       "Team Skill Diversity (15%)"
     ],
-    "official_url": "https://editn.in",
-    "fallback_url": "https://www.editn.in/programmes/tnsi",
-    "checked_date": "2026-11-23",
+    "official_url": "https://tce.edu/tbi/outreach-programmes",
+    "fallback_url": "https://unstop.com/hackathons",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Portal (editn.in)",
     "description": "Tamil Nadu government's flagship student innovation challenge rewarding viable prototypes solving state-specific agricultural and infrastructural challenges.",
     "matched_problem_ids": [
@@ -204,7 +204,7 @@
     ],
     "official_url": "https://devpost.com/hackathons",
     "fallback_url": "https://devpost.com",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Hackathon Platform (devpost.com)",
     "description": "The world's largest platform for software and student hackathons with live competition tracks and cash prizes.",
     "matched_problem_ids": [
@@ -245,8 +245,8 @@
       "Creativity & Polish (30%)"
     ],
     "official_url": "https://mlh.io",
-    "fallback_url": "https://mlh.io/seasons/2025/events",
-    "checked_date": "2026-11-23",
+    "fallback_url": "https://www.mlh.com/seasons/2027/events",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Student League (mlh.io)",
     "description": "The official global community for student hackathons, organizing 200+ weekend student hackathons annually worldwide.",
     "matched_problem_ids": [
@@ -272,7 +272,7 @@
     "badge": "Premier Technical Festival",
     "eligibility": "All college and polytechnic students across India",
     "team_size": "3 to 4 members",
-    "prize_pool": "\u20b93,00,000 + Internship Interviews",
+    "prize_pool": "₹3,00,000 + Internship Interviews",
     "themes": [
       "Autonomous Systems & AI",
       "Healthcare Diagnostics",
@@ -287,7 +287,7 @@
     ],
     "official_url": "https://shaastra.org",
     "fallback_url": "https://www.iitm.ac.in",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Festival Portal (shaastra.org)",
     "description": "One of India's premier ISO-certified student engineering hackathons featuring challenging problem statements and technical benchmarks.",
     "matched_problem_ids": [
@@ -325,9 +325,9 @@
       "Impact on United Nations SDGs (50%)",
       "Technology Utilization (Google Cloud/TensorFlow/Flutter/Firebase) (50%)"
     ],
-    "official_url": "https://developers.google.com/community/gdg-on-campus",
-    "fallback_url": "https://developers.google.com/community/gdsc-solution-challenge",
-    "checked_date": "2026-11-23",
+    "official_url": "https://developers.google.com/community/gdsc-solution-challenge",
+    "fallback_url": "https://developers.google.com/community",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Global Portal",
     "description": "Annual international competition inviting university students to use Google technologies to solve one or more of the United Nations 17 Sustainable Development Goals.",
     "matched_problem_ids": [
@@ -340,7 +340,7 @@
   },
   {
     "id": "hack-shaastra-neurohack",
-    "name": "Shaastra NeuroHack \u2014 Brain-Computer Interface Challenge",
+    "name": "Shaastra NeuroHack — Brain-Computer Interface Challenge",
     "organizer": "IIT Madras Shaastra & Centre for Brain Research",
     "location": "IIT Madras (Biotech Dept & IC&SR), Chennai, Tamil Nadu",
     "city": "Chennai",
@@ -348,13 +348,13 @@
     "country": "India",
     "region": "Tamil Nadu",
     "format": "Hybrid",
-    "dates": "Jan 03 - 05, 2027",
-    "registration_deadline": "2026-12-24T23:59:59+05:30",
-    "status": "Upcoming",
+    "dates": "January 2027 (Shaastra 2027)",
+    "registration_deadline": "2026-12-04T00:00:00+05:30",
+    "status": "Ongoing",
     "badge": "Flagship AI Hackathon",
     "eligibility": "Engineering students, biomedical researchers, AI/ML developers",
     "team_size": "2 to 4 members",
-    "prize_pool": "\u20b92,50,000 + IITM Incubation Fast-Track",
+    "prize_pool": "₹2,50,000 + IITM Incubation Fast-Track",
     "themes": [
       "EEG Neural Decoding",
       "Assistive Robotics",
@@ -367,11 +367,11 @@
       "Patient Assistive Usability & Ergonomics (20%)",
       "Hardware BOM & Open-Source Rigor (15%)"
     ],
-    "official_url": "https://shaastra.org",
-    "fallback_url": "https://www.iitm.ac.in",
-    "checked_date": "2026-11-23",
+    "official_url": "https://unstop.com/hackathons/neurohack-2027-iit-madras-1781449",
+    "fallback_url": "https://shaastra.org",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Portal (shaastra.org)",
-    "description": "India\u2019s premier collegiate Neurotechnology hackathon challenging teams to translate raw EEG brainwaves into functional assistive robotics and communication software.",
+    "description": "India’s premier collegiate Neurotechnology hackathon challenging teams to translate raw EEG brainwaves into functional assistive robotics and communication software.",
     "matched_problem_ids": [
       "shaastra-2501"
     ]
@@ -392,7 +392,7 @@
     "badge": "Industry Flagship Challenge",
     "eligibility": "B.Tech / M.Tech students in Robotics, CS, ECE, Mechatronics",
     "team_size": "3 to 5 members",
-    "prize_pool": "\u20b93,00,000 + Caterpillar R&D PPIs",
+    "prize_pool": "₹3,00,000 + Caterpillar R&D PPIs",
     "themes": [
       "LiDAR SLAM & Odometry",
       "ROS 2 Autonomous Navigation",
@@ -407,7 +407,7 @@
     ],
     "official_url": "https://shaastra.org",
     "fallback_url": "https://www.iitm.ac.in",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Portal (shaastra.org)",
     "description": "Challenging student roboticists to build industrial-grade autonomous ground vehicles navigating simulated and physical obstacle courses.",
     "matched_problem_ids": [
@@ -430,7 +430,7 @@
     "badge": "Civic Tech & IoT Flagship",
     "eligibility": "Undergraduate and postgraduate students across all disciplines",
     "team_size": "3 to 4 members",
-    "prize_pool": "\u20b93,50,000 + Pilot Implementation Grant",
+    "prize_pool": "₹3,50,000 + Pilot Implementation Grant",
     "themes": [
       "Smart Water Distribution & Leak AI",
       "Urban Microgrid Energy Orchestration",
@@ -445,7 +445,7 @@
     ],
     "official_url": "https://shaastra.org",
     "fallback_url": "https://www.iitm.ac.in",
-    "checked_date": "2026-11-23",
+    "checked_date": "2026-11-29",
     "verification_status": "Verified Official Portal (shaastra.org)",
     "description": "Build high-impact civic technology and smart municipal infrastructure solutions for Chennai and metropolitan India.",
     "matched_problem_ids": [
@@ -453,5 +453,528 @@
       "sih-1850",
       "sih-1804"
     ]
+  },
+  {
+    "id": "hack-defy27-vit-chennai",
+    "name": "Defy'27 — VIT Chennai 24-Hour Hackathon",
+    "organizer": "Vellore Institute of Technology (VIT), Chennai",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "9 – 10 January 2027 (Onsite 24-Hour Finale)",
+    "registration_deadline": "2026-12-15T23:59:00+05:30",
+    "status": "Ongoing",
+    "badge": "Tamil Nadu • Open Now",
+    "eligibility": "Undergraduate & Postgraduate students across India",
+    "team_size": "4 to 6 members",
+    "prize_pool": "₹1,00,000",
+    "themes": [
+      "DeFi",
+      "Public Goods",
+      "Open Innovation",
+      "Blockchain & AI"
+    ],
+    "judging_criteria": [
+      "Innovation",
+      "Technical Execution",
+      "Track Impact"
+    ],
+    "official_url": "https://unstop.com/hackathons/defy27-vellore-institute-of-technology-vit-chennai-1806122",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "Round 1 idea submission online by Dec 15, 2026 across 3 tracks (DeFi, Public Goods, Open Innovation), followed by the 24-hour onsite finale at VIT Chennai.",
+    "matched_problem_ids": [
+      "sih-26001",
+      "sih-26253"
+    ]
+  },
+  {
+    "id": "hack-simats-hack2027-chennai",
+    "name": "HACK.2027 — SIMATS Engineering National Hackathon",
+    "organizer": "SIMATS Engineering (Saveetha School of Engineering)",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "18 – 19 February 2027 (Finale)",
+    "registration_deadline": "2027-01-25T23:59:00+05:30",
+    "status": "Upcoming",
+    "badge": "Tamil Nadu • Devfolio",
+    "eligibility": "Student innovators & developers across India",
+    "team_size": "2 to 4 members",
+    "prize_pool": "Cash Prizes & Track Awards",
+    "themes": [
+      "Artificial Intelligence",
+      "Software Engineering",
+      "Hardware & Smart Systems"
+    ],
+    "judging_criteria": [
+      "Originality",
+      "Technical Depth",
+      "Real-World Impact"
+    ],
+    "official_url": "https://hack2027.devfolio.co",
+    "fallback_url": "https://devfolio.co/hackathons",
+    "verification_status": "Verified via Devfolio",
+    "checked_date": "2026-11-29",
+    "description": "Flagship 24-hour national hybrid hackathon at SIMATS Engineering Chennai with online PPT screening (late Jan 2027) shortlisting top 75 teams.",
+    "matched_problem_ids": [
+      "sih-26255"
+    ]
+  },
+  {
+    "id": "hack-mec-hft2026-kochi",
+    "name": "Hack For Tomorrow 2026 — Govt. MEC Kochi",
+    "organizer": "Excel • Govt. Model Engineering College (MEC), Kochi",
+    "location": "Ernakulam / Kochi, Kerala",
+    "city": "Kochi",
+    "state": "Kerala",
+    "country": "India",
+    "region": "South India",
+    "format": "In-person",
+    "dates": "2 – 3 January 2027",
+    "registration_deadline": "2026-12-06T23:59:00+05:30",
+    "status": "Ongoing",
+    "badge": "South India • Closing Soon",
+    "eligibility": "College students nationwide",
+    "team_size": "2 to 4 members",
+    "prize_pool": "Cash Prizes & Partner Perks",
+    "themes": [
+      "Beyond Intelligence: AI Cognition",
+      "Social Impact",
+      "Developer Tools"
+    ],
+    "judging_criteria": [
+      "Problem Depth",
+      "Working Prototype",
+      "Presentation"
+    ],
+    "official_url": "https://hft2026.devfolio.co",
+    "fallback_url": "https://devfolio.co/hackathons",
+    "verification_status": "Verified via Devfolio",
+    "checked_date": "2026-11-29",
+    "description": "24-hour offline flagship hackathon of Excel fest at Govt. Model Engineering College Kochi focused on applied AI & cognition.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-ait-innerve-11-pune",
+    "name": "Innerve 11.0 — Army Institute of Technology, Pune",
+    "organizer": "AIT Open Source Software Club, Pune",
+    "location": "Pune, Maharashtra",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "29 – 30 January 2027",
+    "registration_deadline": "2026-12-31T23:59:00+05:30",
+    "status": "Ongoing",
+    "badge": "₹12L+ Pool • Zero Fee",
+    "eligibility": "Undergraduate students across India (zero fee)",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹12,00,000+ total prizes & bounties",
+    "themes": [
+      "AI/ML",
+      "Cybersecurity",
+      "FinTech",
+      "Hardware & IoT",
+      "Open Innovation"
+    ],
+    "judging_criteria": [
+      "Code Quality",
+      "Feasibility",
+      "Sponsor Track Alignment"
+    ],
+    "official_url": "https://innerve-11.devfolio.co",
+    "fallback_url": "https://devfolio.co/hackathons",
+    "verification_status": "Verified via Devfolio",
+    "checked_date": "2026-11-29",
+    "description": "India’s large student-driven 24-hour hackathon across 9 themes with zero registration fees and ₹12L+ in prizes and sponsor bounties.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-nexus-2027-nagpur",
+    "name": "Hack Nexus 2027 — 36-Hour Student Hackathon",
+    "organizer": "Hack Nexus Community Organizers",
+    "location": "Nagpur, Maharashtra",
+    "city": "Nagpur",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "In-person",
+    "dates": "30 – 31 January 2027",
+    "registration_deadline": "2027-01-20T23:59:00+05:30",
+    "status": "Upcoming",
+    "badge": "36-Hour • Zero Fee",
+    "eligibility": "University & college students (2-4 members)",
+    "team_size": "2 to 4 members",
+    "prize_pool": "Cash Prizes & Mentorship Awards",
+    "themes": [
+      "Emerging Tech",
+      "Web & Mobile Systems",
+      "Applied AI"
+    ],
+    "judging_criteria": [
+      "Originality",
+      "Completeness",
+      "User Experience"
+    ],
+    "official_url": "https://hack-nexus.devfolio.co",
+    "fallback_url": "https://devfolio.co/hackathons",
+    "verification_status": "Verified via Devfolio",
+    "checked_date": "2026-11-29",
+    "description": "36-hour free student hackathon bringing 300+ student builders together in Nagpur with live mentor checkpoints.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-iitb-campus-to-cloud-2026",
+    "name": "Campus to Cloud Hackathon — IIT Bombay Techfest x AWS",
+    "organizer": "Techfest, IIT Bombay & Amazon Web Services (AWS)",
+    "location": "Mumbai, Maharashtra (Hybrid)",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "16 – 18 December 2026 (Techfest Finale)",
+    "registration_deadline": "2026-12-10T23:59:00+05:30",
+    "status": "Ongoing",
+    "badge": "IIT Bombay • Cloud Track",
+    "eligibility": "College students aged 18+ enrolled in Indian institutions",
+    "team_size": "1 to 4 members",
+    "prize_pool": "₹1,50,000 + AWS Credits & Exam Vouchers",
+    "themes": [
+      "Cloud Engineering",
+      "Serverless Architecture",
+      "Applied AI on AWS"
+    ],
+    "judging_criteria": [
+      "Cloud Scalability",
+      "Security Best Practices",
+      "Real-World Utility"
+    ],
+    "official_url": "https://unstop.com/hackathons/campus-to-cloud-hackathon-iit-bombay-1818968",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "Official AWS-backed cloud engineering hackathon at Techfest IIT Bombay 2026–27; top 35 teams qualify for the on-campus finale in Mumbai.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-codeunited-india-2026",
+    "name": "CodeUnited India — National Online Hackathon",
+    "organizer": "HackWithPune",
+    "location": "Online (Pan-India)",
+    "city": "Online",
+    "state": "Pan-India",
+    "country": "India",
+    "region": "Online",
+    "format": "Online",
+    "dates": "3 – 18 December 2026",
+    "registration_deadline": "2026-12-16T23:59:00+05:30",
+    "status": "Ongoing",
+    "badge": "Online • Paid Internships",
+    "eligibility": "UG/PG Engineering, Arts, Science & Commerce students",
+    "team_size": "1 to 6 members",
+    "prize_pool": "₹30,000 + Paid Internship Opportunities",
+    "themes": [
+      "Agentic AI",
+      "Full Stack Development",
+      "Software Engineering"
+    ],
+    "judging_criteria": [
+      "Solution Depth",
+      "Working Demo",
+      "Architecture"
+    ],
+    "official_url": "https://unstop.com/hackathons/codeunited-india-national-hackathon-hackwithpune-1817749",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "Free 3-round national online hackathon featuring Agentic AI and Full Stack software tracks with Round 1 PDF submissions open mid-December 2026.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-khacks-40-anna-univ-2026",
+    "name": "K! Hacks 4.0 — Kurukshetra, Anna University Chennai",
+    "organizer": "Anna University (CEG), Chennai",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "17 – 18 December 2026 (24-Hr Offline Finale)",
+    "registration_deadline": "2026-11-26T23:59:00+05:30",
+    "status": "Upcoming",
+    "badge": "Tamil Nadu • ₹6L Pool",
+    "eligibility": "UG/PG Engineering students nationwide",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹6,00,000",
+    "themes": [
+      "Applied AI",
+      "Agentic AI Systems",
+      "Product Innovation"
+    ],
+    "judging_criteria": [
+      "Novelty",
+      "System Robustness",
+      "Presentation"
+    ],
+    "official_url": "https://unstop.com/hackathons/k-hacks-40-anna-university-au-chennai-1772496",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "Flagship 24-hour AI & Agentic Systems hackathon hosted at Anna University CEG campus Chennai with ₹6,00,000 total prize pool.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-isro-bah-2026",
+    "name": "Bharatiya Antariksh Hackathon 2026 — ISRO",
+    "organizer": "Indian Space Research Organisation (ISRO) & Hack2skill",
+    "location": "Pan-India (Online + Grand Finale)",
+    "city": "Bengaluru / Pan-India",
+    "state": "Pan-India",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "June – 7 August 2026 (2026 Edition)",
+    "registration_deadline": "2026-07-01T23:59:00+05:30",
+    "status": "Closed",
+    "badge": "ISRO Official • 15 Space Problems",
+    "eligibility": "UG/PG & PhD students in Indian institutions (zero fee)",
+    "team_size": "3 to 4 members",
+    "prize_pool": "ISRO Internships & Sponsored Finalist Travel",
+    "themes": [
+      "Satellite Imagery AI",
+      "Climate Digital Twin",
+      "Lunar Polar Ice",
+      "Smart Agriculture"
+    ],
+    "judging_criteria": [
+      "Scientific Validity",
+      "AI/ML Accuracy",
+      "Space-Tech Relevance"
+    ],
+    "official_url": "https://hack2skill.com/event/bah2026",
+    "fallback_url": "https://www.isro.gov.in",
+    "verification_status": "Verified via Hack2skill",
+    "checked_date": "2026-11-29",
+    "description": "Annual national space-tech innovation challenge by ISRO featuring 15 curated satellite, climate, lunar exploration, and geospatial AI problem statements.",
+    "matched_problem_ids": [
+      "isro-bah26-01",
+      "isro-bah26-02",
+      "isro-bah26-06"
+    ]
+  },
+  {
+    "id": "hack-ai4dev26-psg-coimbatore",
+    "name": "AI4Dev '26 — PSG College of Technology, Coimbatore",
+    "organizer": "Coding Club, PSG College of Technology (PSGCT)",
+    "location": "Coimbatore, Tamil Nadu",
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "27 – 28 March 2026 (Annual Spring Edition)",
+    "registration_deadline": "2026-03-07T23:59:00+05:30",
+    "status": "Closed",
+    "badge": "Coimbatore • PSG Tech",
+    "eligibility": "UG/PG engineering & technology students across India",
+    "team_size": "2 to 3 members",
+    "prize_pool": "₹60,000 + Accommodation for Finalists",
+    "themes": [
+      "Applied AI",
+      "AI-Enabled Global Development",
+      "Working PoC (TRL 3+)"
+    ],
+    "judging_criteria": [
+      "PoC Readiness",
+      "Real-World Impact",
+      "Model Quality"
+    ],
+    "official_url": "https://unstop.com/hackathons/ai4dev-26-national-level-hackathon-psg-college-of-technology-psgct-coimbatore-1638394",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "National-level Applied AI hackathon in Coimbatore focused on TRL 3+ working proofs of concept for real-world development challenges.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-pragyan26-nit-trichy",
+    "name": "NextGen Hackathon — Pragyan 2026 (NIT Tiruchirappalli)",
+    "organizer": "National Institute of Technology (NIT), Tiruchirappalli",
+    "location": "Tiruchirappalli, Tamil Nadu",
+    "city": "Tiruchirappalli",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "February 2026 (Pragyan Fest Annual Edition)",
+    "registration_deadline": "2026-02-13T23:59:00+05:30",
+    "status": "Closed",
+    "badge": "NIT Trichy • Pragyan",
+    "eligibility": "UG/PG Engineering students",
+    "team_size": "1 to 4 members",
+    "prize_pool": "₹1,55,000 Cash",
+    "themes": [
+      "Software Development",
+      "Open Innovation",
+      "24-Hour Rapid Build"
+    ],
+    "judging_criteria": [
+      "Code Execution",
+      "Scalability",
+      "Creativity"
+    ],
+    "official_url": "https://unstop.com/hackathons/nextgen-hackathon-pragyan-2026-pragyan26-national-institute-of-technology-nit-tiruchirappalli-1641599",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "24-hour coding showdown held during Pragyan at NIT Tiruchirappalli with ₹1.55 Lakh prize pool.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-iitb-agentic-ai-bfsi-2026",
+    "name": "Agentic AI in BFSI Hackathon — IIT Bombay x Perfios",
+    "organizer": "Techfest IIT Bombay & Perfios",
+    "location": "Mumbai, Maharashtra (Hybrid)",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "November – December 2026",
+    "registration_deadline": "2026-11-24T23:59:00+05:30",
+    "status": "Closed",
+    "badge": "IIT Bombay • TechFin",
+    "eligibility": "UG/PG students across India",
+    "team_size": "1 to 4 members",
+    "prize_pool": "₹1,00,000",
+    "themes": [
+      "Agentic AI",
+      "Applied AI",
+      "BFSI Automation"
+    ],
+    "judging_criteria": [
+      "Agent Autonomy",
+      "Security & Guardrails",
+      "Financial Domain Fit"
+    ],
+    "official_url": "https://unstop.com/hackathons/agentic-ai-in-bfsi-hackathon-iit-bombay-1800857",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "National fintech hackathon co-hosted by Perfios and Techfest IIT Bombay focused on safe Agentic AI workflows in banking and finance.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-fusion26-cit-chennai",
+    "name": "Hack Fusion 2026 — Chennai Institute of Technology",
+    "organizer": "Dept. of CSE, Chennai Institute of Technology (CIT)",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "27 – 28 August 2026",
+    "registration_deadline": "2026-08-17T00:00:00+05:30",
+    "status": "Closed",
+    "badge": "Chennai • 24-Hr Finale",
+    "eligibility": "Undergraduate Engineering students",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹1,00,000",
+    "themes": [
+      "Cyber Security",
+      "Artificial Intelligence",
+      "Software Prototypes"
+    ],
+    "judging_criteria": [
+      "Technical Feasibility",
+      "Security",
+      "Working Demo"
+    ],
+    "official_url": "https://unstop.com/hackathons/hack-fusion-2026-chennai-institute-of-technology-1730112",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "National-level 24-hour offline software hackathon hosted by CIT Chennai focusing on AI and Cybersecurity.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-cognix26-sathyabama-chennai",
+    "name": "Cognix Hackathon 2026 — Sathyabama Institute (Hardware)",
+    "organizer": "Sathyabama Institute of Science and Technology",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "September 2026 Edition",
+    "registration_deadline": "2026-09-08T12:40:00+05:30",
+    "status": "Closed",
+    "badge": "Chennai • Hardware",
+    "eligibility": "UG/PG Engineering students",
+    "team_size": "1 to 5 members",
+    "prize_pool": "Track Awards & Certificates",
+    "themes": [
+      "Robotics Engineering",
+      "IoT & Embedded Hardware",
+      "Sensor Prototypes"
+    ],
+    "judging_criteria": [
+      "Hardware Reliability",
+      "Innovation",
+      "Design Craft"
+    ],
+    "official_url": "https://unstop.com/hackathons/cognix-hackathon-2026-cognix-2026-sathyabama-institute-of-science-and-technology-chennai-tamil-nadu-1745574",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "Offline hardware and robotics hackathon hosted in Chennai by Sathyabama Institute of Science and Technology.",
+    "matched_problem_ids": []
+  },
+  {
+    "id": "hack-cyberthon26-srm-chennai",
+    "name": "Cyberthon'26 — SRM IST Ramapuram, Chennai",
+    "organizer": "SRM Institute of Science and Technology, Ramapuram",
+    "location": "Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "13 – 14 March 2026",
+    "registration_deadline": "2026-03-09T23:59:00+05:30",
+    "status": "Closed",
+    "badge": "Chennai • Cybersecurity",
+    "eligibility": "Students & Cybersecurity Builders",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹1,00,000",
+    "themes": [
+      "Blue/Red Team Security",
+      "Hardware Hacking",
+      "AI Security"
+    ],
+    "judging_criteria": [
+      "Security Depth",
+      "Exploit/Defense Proof",
+      "Impact"
+    ],
+    "official_url": "https://unstop.com/hackathons/cyberthon26-srm-university-ramapuram-chennai-1647960",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified via Unstop",
+    "checked_date": "2026-11-29",
+    "description": "24-hour national cybersecurity hackathon in Chennai for blue-teamers, red-teamers, hardware hackers, and AI-security builders.",
+    "matched_problem_ids": []
   }
 ]

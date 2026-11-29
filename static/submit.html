@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submit a Real-World Problem — BuildersFrame</title>
+  <meta name="description" content="Submit a real-world community, civic, agricultural, healthcare, or engineering problem statement for editorial verification on BuildersFrame.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2316241B'/><text x='50%' y='66%' font-size='52' font-weight='700' fill='%23FAF9EF' text-anchor='middle' font-family='sans-serif'>BF</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261126b">
+  <style>
+    .submit-shell {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+    .submit-header {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .submit-header-links {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .submit-main {
+      flex: 1;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 3.25rem 1.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+    .submit-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+    }
+    .submit-aside h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      line-height: 1.12;
+      color: var(--text-main);
+    }
+    .submit-aside p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .submit-guidelines {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .submit-guidelines h2 {
+      font-size: 0.92rem;
+      color: var(--text-main);
+      margin-bottom: 0.1rem;
+    }
+    .submit-guidelines ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .submit-guidelines li {
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--border-sage);
+    }
+    .submit-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      padding: 1.65rem 1.75rem;
+      box-shadow: var(--shadow-lg);
+      min-width: 0;
+    }
+    .submit-field {
+      margin-bottom: 1rem;
+    }
+    .submit-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.32rem;
+    }
+    .submit-field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .submit-optional-tag {
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      font-weight: 500;
+    }
+    .submit-hint {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+      margin-top: 0.28rem;
+    }
+    .submit-input,
+    .submit-select,
+    .submit-textarea {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-medium);
+      background: var(--bg-surface-subtle);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color var(--dur-fast), box-shadow var(--dur-fast), background var(--dur-fast);
+    }
+    .submit-input:focus-visible,
+    .submit-select:focus-visible,
+    .submit-textarea:focus-visible {
+      background: var(--bg-surface);
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(163, 177, 156, 0.35);
+    }
+    .submit-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+    .submit-alert {
+      display: none;
+      padding: 0.8rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .submit-alert.error {
+      display: block;
+      background: var(--color-danger-soft);
+      color: var(--color-danger);
+      border: 1px solid rgba(153, 27, 27, 0.28);
+    }
+    .submit-alert.success {
+      display: block;
+      background: var(--color-success-soft);
+      color: var(--color-success);
+      border: 1px solid rgba(26, 92, 56, 0.28);
+    }
+    .honeypot-wrap {
+      position: absolute;
+      left: -10000px;
+      top: auto;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .char-counter {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-subtle);
+    }
+    .submission-receipt {
+      display: none;
+      padding: 1.25rem;
+      border-radius: var(--radius-md);
+      background: var(--color-success-soft);
+      border: 1px solid rgba(26, 92, 56, 0.28);
+      color: var(--text-main);
+    }
+    .submission-receipt h2 {
+      font-size: 1.15rem;
+      color: var(--color-success);
+      margin-bottom: 0.45rem;
+    }
+    @media (max-width: 900px) {
+      .submit-main {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+        padding: 1rem 1rem 2.5rem 1rem;
+      }
+    }
+    @media (max-width: 600px) {
+      .submit-header {
+        padding: 0.85rem 1rem;
+      }
+      .submit-card {
+        padding: 1.25rem 1rem;
+      }
+      .submit-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#submitMain">Skip to submission form</a>
+
+  <div class="submit-shell">
+    <header class="submit-header">
+      <a href="/" class="brand-wrapper" style="text-decoration:none;">
+        <span class="brand-logo" aria-hidden="true">BF</span>
+        <span class="brand-text">
+          <span class="brand-title">BuildersFrame</span>
+          <span class="brand-tagline">Student Challenge Workspace</span>
+        </span>
+      </a>
+      <nav class="submit-header-links" aria-label="Submission page navigation">
+        <a href="/" class="btn btn-outline btn-sm">← Explore Challenges</a>
+        <a href="/login" class="btn btn-outline btn-sm" id="navLoginLink">Sign In</a>
+      </nav>
+    </header>
+
+    <main id="submitMain" class="submit-main">
+      <aside class="submit-aside">
+        <p class="hero-eyebrow">Community Ground-Truth Intake</p>
+        <h1>Submit a real-world problem worth solving.</h1>
+        <p>
+          Share an everyday operational bottleneck, civic gap, rural infrastructure need, or field challenge. Every submission enters a private verification queue before appearing publicly.
+        </p>
+
+        <section class="submit-guidelines" aria-labelledby="reviewProcessTitle">
+          <h2 id="reviewProcessTitle">How verification works</h2>
+          <ul>
+            <li><strong>Private Until Approved:</strong> New entries are saved with status <code>pending</code> and stay hidden from public search until a reviewer approves them.</li>
+            <li><strong>Reviewer Notification:</strong> Submitting triggers an internal reviewer notification linking only to the protected admin review queue.</li>
+            <li><strong>Privacy Preserved:</strong> Optional submitter emails are only visible inside the protected reviewer workspace and are never shown publicly.</li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="submit-card" aria-labelledby="submitFormHeading">
+        <h2 id="submitFormHeading" style="font-size:1.25rem; font-family:var(--font-display); margin-bottom:0.25rem;">Real-World Problem Form</h2>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:1.15rem;">
+          Fields marked with <span aria-hidden="true">*</span><span class="sr-only">an asterisk</span> are required.
+        </p>
+
+        <div id="submitAlertBox" class="submit-alert" role="alert" aria-live="polite"></div>
+
+        <div id="submissionReceiptBox" class="submission-receipt" aria-live="polite">
+          <h2>Submission Received (Pending Review)</h2>
+          <p id="receiptSummary" style="font-size:0.9rem; margin-bottom:0.85rem;"></p>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem;">
+            Reference Code: <code id="receiptCode" style="font-weight:700;"></code> • Status: <strong>pending</strong>
+          </p>
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="resetForAnotherSubmission()">Submit Another Problem</button>
+            <a href="/" class="btn btn-outline btn-sm">Browse Published Challenges →</a>
+          </div>
+        </div>
+
+        <form id="realWorldProblemForm" novalidate onsubmit="event.preventDefault(); handleProblemSubmit();">
+          <!-- Honeypot field for automated bots -->
+          <div class="honeypot-wrap" aria-hidden="true">
+            <label for="subCompanyWebsite">Leave this field empty</label>
+            <input type="text" id="subCompanyWebsite" name="company_website" tabindex="-1" autocomplete="off" value="">
+          </div>
+
+          <div class="submit-field">
+            <div class="submit-label-row">
+              <label for="subTitle">Problem Title *</label>
+              <span class="char-counter" id="titleCounter">0 / 200</span>
+            </div>
+            <input type="text" id="subTitle" name="title" class="submit-input" required minlength="8" maxlength="200"
+                   placeholder="e.g. Manual Cold-Storage Temperature Logging Causes Vegetable Spoilage in Pollachi"
+                   aria-describedby="subTitleHint">
+            <span class="submit-hint" id="subTitleHint">Keep it specific and concrete (8 to 200 characters).</span>
+          </div>
+
+          <div class="submit-field">
+            <div class="submit-label-row">
+              <label for="subDescription">Detailed Description *</label>
+              <span class="char-counter" id="descCounter">0 / 4000</span>
+            </div>
+            <textarea id="subDescription" name="description" class="submit-textarea" rows="5" required minlength="25" maxlength="4000"
+                      placeholder="Describe what goes wrong in practice, who is impacted, current workarounds, and any practical constraints (budget, power, offline use, language)..."
+                      aria-describedby="subDescHint"></textarea>
+            <span class="submit-hint" id="subDescHint">Minimum 25 characters. Plain text only; HTML tags are stripped automatically.</span>
+          </div>
+
+          <div class="submit-grid-2">
+            <div class="submit-field">
+              <div class="submit-label-row">
+                <label for="subCategory">Category *</label>
+              </div>
+              <select id="subCategory" name="domain" class="submit-select" required>
+                <option value="Smart Agriculture">Agriculture &amp; Food Supply</option>
+                <option value="Healthcare & Biomedical">Healthcare &amp; Clinics</option>
+                <option value="Clean Water & Sanitation">Clean Water &amp; Sanitation</option>
+                <option value="Smart Mobility & Transport">Mobility &amp; Transit</option>
+                <option value="Renewable Energy">Renewable Energy &amp; Grids</option>
+                <option value="Smart Education">Education &amp; Skilling</option>
+                <option value="Civic & Rural Infrastructure">Civic &amp; Rural Infrastructure</option>
+                <option value="Disaster Management">Disaster Response &amp; Safety</option>
+                <option value="Cyber Security & Defence">Digital Safety &amp; Privacy</option>
+                <option value="Other Real-World Problem">Other Real-World Challenge</option>
+              </select>
+            </div>
+
+            <div class="submit-field">
+              <div class="submit-label-row">
+                <label for="subTrackType">Solution Scope <span class="submit-optional-tag">(Optional)</span></label>
+              </div>
+              <select id="subTrackType" name="track_type" class="submit-select">
+                <option value="Software">Software / Data / Web / Mobile</option>
+                <option value="Hardware">Hardware / Sensors / Embedded</option>
+                <option value="Both">Both (Software + Hardware)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="submit-field">
+            <div class="submit-label-row">
+              <label for="subLocation">Location or Affected Community <span class="submit-optional-tag">(Optional)</span></label>
+            </div>
+            <input type="text" id="subLocation" name="location_or_community" class="submit-input" maxlength="200"
+                   placeholder="e.g. Smallholder dairy co-ops in Erode district, Tamil Nadu">
+          </div>
+
+          <div class="submit-field">
+            <div class="submit-label-row">
+              <label for="subSourceUrl">Source or Supporting Link <span class="submit-optional-tag">(Optional)</span></label>
+            </div>
+            <input type="url" id="subSourceUrl" name="source_url" class="submit-input" maxlength="500"
+                   placeholder="https://..." aria-describedby="subSourceHint">
+            <span class="submit-hint" id="subSourceHint">Public news article, municipal notice, dataset, or field report (must start with https:// or http://).</span>
+          </div>
+
+          <div class="submit-grid-2">
+            <div class="submit-field">
+              <div class="submit-label-row">
+                <label for="subSubmitterName">Your Name <span class="submit-optional-tag">(Optional)</span></label>
+              </div>
+              <input type="text" id="subSubmitterName" name="submitter_name" class="submit-input" maxlength="120"
+                     placeholder="e.g. Ananya S." autocomplete="name">
+            </div>
+
+            <div class="submit-field">
+              <div class="submit-label-row">
+                <label for="subSubmitterEmail">Your Email <span class="submit-optional-tag">(Optional, kept private)</span></label>
+              </div>
+              <input type="email" id="subSubmitterEmail" name="submitter_email" class="submit-input" maxlength="160"
+                     placeholder="you@domain.com" autocomplete="email">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="submitProblemFormBtn" style="width:100%; justify-content:center; margin-top:0.25rem;">
+            Submit Problem for Review →
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const formLoadedAt = Date.now() / 1000;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindCounter('subTitle', 'titleCounter', 200);
+      bindCounter('subDescription', 'descCounter', 4000);
+      prefillFromSession();
+    });
+
+    function bindCounter(inputId, counterId, maxLen) {
+      const el = document.getElementById(inputId);
+      const out = document.getElementById(counterId);
+      if (!el || !out) return;
+      const update = () => { out.textContent = `${el.value.length} / ${maxLen}`; };
+      el.addEventListener('input', update);
+      update();
+    }
+
+    async function prefillFromSession() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        if (data.authenticated && data.user) {
+          const nameInput = document.getElementById('subSubmitterName');
+          const emailInput = document.getElementById('subSubmitterEmail');
+          if (nameInput && !nameInput.value && data.user.full_name) nameInput.value = data.user.full_name;
+          if (emailInput && !emailInput.value && data.user.email) emailInput.value = data.user.email;
+          const loginLink = document.getElementById('navLoginLink');
+          if (loginLink) {
+            loginLink.textContent = data.user.is_developer ? 'Open Admin Review' : data.user.full_name;
+            loginLink.href = data.user.is_developer ? '/review' : '/login';
+          }
+        }
+      } catch (e) {
+        // Optional session check failure leaves anonymous submission enabled
+      }
+    }
+
+    function showSubmitAlert(message, type = 'error') {
+      const box = document.getElementById('submitAlertBox');
+      box.textContent = message;
+      box.className = `submit-alert ${type}`;
+      box.focus?.();
+    }
+
+    function hideSubmitAlert() {
+      const box = document.getElementById('submitAlertBox');
+      box.className = 'submit-alert';
+      box.textContent = '';
+    }
+
+    function resetForAnotherSubmission() {
+      hideSubmitAlert();
+      document.getElementById('submissionReceiptBox').style.display = 'none';
+      const form = document.getElementById('realWorldProblemForm');
+      form.style.display = 'block';
+      form.reset();
+      bindCounter('subTitle', 'titleCounter', 200);
+      bindCounter('subDescription', 'descCounter', 4000);
+      prefillFromSession();
+      document.getElementById('subTitle')?.focus();
+    }
+
+    async function handleProblemSubmit() {
+      hideSubmitAlert();
+      const title = document.getElementById('subTitle').value.trim();
+      const description = document.getElementById('subDescription').value.trim();
+      const domain = document.getElementById('subCategory').value;
+      const trackType = document.getElementById('subTrackType').value;
+      const location = document.getElementById('subLocation').value.trim();
+      const sourceUrl = document.getElementById('subSourceUrl').value.trim();
+      const submitterName = document.getElementById('subSubmitterName').value.trim();
+      const submitterEmail = document.getElementById('subSubmitterEmail').value.trim();
+      const honeypot = document.getElementById('subCompanyWebsite').value;
+
+      if (title.length < 8) {
+        showSubmitAlert('Please enter a Problem Title of at least 8 characters.');
+        document.getElementById('subTitle').focus();
+        return;
+      }
+      if (description.length < 25) {
+        showSubmitAlert('Please provide a Detailed Description of at least 25 characters.');
+        document.getElementById('subDescription').focus();
+        return;
+      }
+      if (sourceUrl && !/^https?:\/\//i.test(sourceUrl)) {
+        showSubmitAlert('Source or Supporting Link must begin with http:// or https://.');
+        document.getElementById('subSourceUrl').focus();
+        return;
+      }
+
+      const btn = document.getElementById('submitProblemFormBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      try {
+        const res = await fetch('/api/submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            description,
+            domain,
+            track_type: trackType,
+            location_or_community: location,
+            source_url: sourceUrl,
+            submitter_name: submitterName,
+            submitter_email: submitterEmail,
+            company_website: honeypot,
+            form_loaded_at: formLoadedAt
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showSubmitAlert(data.message || `Submission failed (HTTP ${res.status}).`);
+          return;
+        }
+
+        document.getElementById('realWorldProblemForm').style.display = 'none';
+        const receipt = document.getElementById('submissionReceiptBox');
+        receipt.style.display = 'block';
+        document.getElementById('receiptCode').textContent = data.code || '';
+        const notifyNote = data.notification && data.notification.notified
+          ? 'The designated reviewer has been notified by email.'
+          : 'Your submission is safely stored in the pending queue for reviewer moderation.';
+        document.getElementById('receiptSummary').textContent = `${data.message} ${notifyNote}`;
+      } catch (err) {
+        showSubmitAlert('Network error while submitting problem. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Problem for Review →';
+      }
+    }
+  </script>
+</body>
+</html>

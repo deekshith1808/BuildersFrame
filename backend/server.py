@@ -1,11 +1,16 @@
 import os
+import re
 import sys
 import json
+import hmac
+import time
 import sqlite3
 import secrets
+from collections import defaultdict
 import tornado.ioloop
 import tornado.web
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 
 # Add project root to sys.path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,9 +20,79 @@ if BASE_DIR not in sys.path:
 from backend.database import get_db, init_db, hash_password, verify_password
 from backend.ai_engine import calculate_personalization_match, ProblemResearchAgent
 from backend.fetcher import fetch_and_ingest_problems
+from backend.mailer import (
+    load_dotenv_if_present,
+    get_smtp_config,
+    get_public_email_diagnostics,
+    send_email,
+    send_otp_email,
+    send_submission_notification,
+)
+
+load_dotenv_if_present()
 
 STATIC_DIR = os.path.join(BASE_DIR, 'static')
 SESSION_COOKIE_NAME = 'bf_session'
+DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026')
+PUBLIC_APPROVED_SQL = "COALESCE(moderation_status, 'published') IN ('published', 'approved')"
+
+# Sliding-window per-IP rate limiting for public problem submissions
+SUBMISSION_RATE_LIMITER = defaultdict(list)
+RATE_LIMIT_MAX_SUBMISSIONS = 5
+RATE_LIMIT_WINDOW_SECONDS = 600
+EMAIL_REGEX = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
+TAG_STRIP_REGEX = re.compile(r"<[^>]+>")
+
+
+def _strip_plain_text(value, max_len=500):
+    if value is None:
+        return ''
+    text = TAG_STRIP_REGEX.sub('', str(value))
+    text = text.replace('\x00', '').replace('\r\n', '\n').replace('\r', '\n')
+    text = re.sub(r'[ \t]+', ' ', text)
+    text = re.sub(r'\n{3,}', '\n\n', text)
+    return text.strip()[:max_len]
+
+
+def _is_valid_http_url(url):
+    if not url:
+        return True
+    parsed = urlparse(url)
+    return parsed.scheme in ('http', 'https') and bool(parsed.netloc)
+
+
+def _serialize_problem_row(row, include_private=False):
+    d = dict(row)
+    d['required_skills'] = json.loads(d['required_skills']) if d.get('required_skills') else []
+    d['sources'] = json.loads(d['sources']) if d.get('sources') else []
+    d['previous_prototypes'] = json.loads(d['previous_prototypes']) if d.get('previous_prototypes') else []
+    mod = d.get('moderation_status') or 'published'
+    if mod == 'pending_review':
+        mod = 'pending'
+    d['moderation_status'] = mod
+    if not include_private:
+        d.pop('submitter_email', None)
+        d.pop('review_notes', None)
+    return d
+
+
+def _issue_and_send_otp(email, purpose='register'):
+    """Generate a 6-digit OTP, store its salted hash in SQLite, and send via SMTP if configured."""
+    code = f"{secrets.randbelow(900000) + 100000}"
+    code_hash = hash_password(code)
+    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).replace(tzinfo=None).isoformat()
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE otp_codes SET consumed = 1 WHERE email = ? AND purpose = ? AND consumed = 0", (email, purpose))
+    cursor.execute(
+        "INSERT INTO otp_codes (email, purpose, code_hash, expires_at) VALUES (?, ?, ?, ?)",
+        (email, purpose, code_hash, expires_at)
+    )
+    conn.commit()
+    conn.close()
+
+    return send_otp_email(email, code, expires_minutes=10)
 
 
 def serialize_user(row):
@@ -25,6 +100,8 @@ def serialize_user(row):
         return None
     u = dict(row)
     u.pop('password_hash', None)
+    u['email_verified'] = bool(u.get('email_verified', 1))
+    u['is_developer'] = bool(u.get('is_developer', 0))
     try:
         u['skills'] = json.loads(u.get('skills') or '[]')
     except Exception:
@@ -108,6 +185,187 @@ class BaseHandler(tornado.web.RequestHandler):
         self.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, path="/", samesite="Lax", expires_days=14)
         return token
 
+    def get_client_ip(self):
+        forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return forwarded or getattr(self.request, "remote_ip", None) or "127.0.0.1"
+
+    def require_reviewer(self):
+        user = self.get_current_user()
+        if user and user.get('is_developer'):
+            return user
+        dev_key = (self.request.headers.get("X-Dev-Key") or "").strip()
+        if not dev_key and self.request.method in ("POST", "PUT", "PATCH"):
+            dev_key = (self.get_json_body().get("dev_key") or "").strip()
+        if dev_key and DEV_VERIFICATION_KEY and hmac.compare_digest(dev_key, DEV_VERIFICATION_KEY):
+            return user or {"id": "key-reviewer", "full_name": "Authorized Reviewer", "email": "", "is_developer": True}
+
+        if user:
+            self.write_json({
+                "status": "error",
+                "message": "Forbidden: Authorized reviewer account required."
+            }, status=403)
+        else:
+            self.write_json({
+                "status": "error",
+                "message": "Authentication required: Please sign in as an authorized reviewer."
+            }, status=401)
+        return None
+
+
+def _create_problem_submission(handler, body):
+    """Shared validated, sanitized, spam-protected submission pipeline for public forms & API."""
+    # 1. Honeypot anti-spam trap (hidden fields expected empty from real users)
+    honeypot = (body.get('company_website') or body.get('website_honeypot') or '').strip()
+    if honeypot:
+        handler.write_json({"status": "error", "message": "Submission rejected by anti-spam protection."}, status=400)
+        return
+
+    # 2. Minimum form fill duration anti-bot check (when form_loaded_at timestamp is provided by UI)
+    raw_loaded_at = body.get('form_loaded_at')
+    if raw_loaded_at is not None and str(raw_loaded_at).strip() != '':
+        try:
+            loaded_ts = float(raw_loaded_at)
+            elapsed = time.time() - loaded_ts
+            if elapsed < 1.5 or elapsed > 86400 * 7:
+                handler.write_json({"status": "error", "message": "Please spend a moment reviewing the form before submitting."}, status=400)
+                return
+        except (TypeError, ValueError):
+            handler.write_json({"status": "error", "message": "Invalid form session token."}, status=400)
+            return
+
+    # 3. Sliding-window per-IP rate limiting
+    client_ip = handler.get_client_ip()
+    now_ts = time.time()
+    recent = [t for t in SUBMISSION_RATE_LIMITER[client_ip] if now_ts - t < RATE_LIMIT_WINDOW_SECONDS]
+    SUBMISSION_RATE_LIMITER[client_ip] = recent
+    if len(recent) >= RATE_LIMIT_MAX_SUBMISSIONS:
+        handler.set_header("Retry-After", str(RATE_LIMIT_WINDOW_SECONDS))
+        handler.write_json({
+            "status": "error",
+            "message": "Too many problem submissions from your network. Please try again in a few minutes."
+        }, status=429)
+        return
+
+    # 4. Sanitize and validate all input fields
+    code = _strip_plain_text(body.get('code') or '', 24).upper()
+    if code and not re.match(r'^[A-Z0-9_-]{2,24}$', code):
+        handler.write_json({"status": "error", "message": "Code may contain only letters, numbers, dashes, or underscores."}, status=400)
+        return
+
+    title = _strip_plain_text(body.get('title') or '', 200)
+    raw_description = body.get('description') if body.get('description') is not None else body.get('summary')
+    description = _strip_plain_text(raw_description or '', 4000)
+    category_or_domain = _strip_plain_text(body.get('domain') or body.get('category') or 'Community Real-World Problem', 100) or 'Community Real-World Problem'
+    track_type = _strip_plain_text(body.get('track_type') or (body.get('category') if body.get('domain') else 'Software') or 'Software', 40)
+    if track_type not in ('Software', 'Hardware', 'Both'):
+        track_type = 'Software'
+
+    location_or_community = _strip_plain_text(
+        body.get('location_or_community') if body.get('location_or_community') is not None else (body.get('affected_group') or ''),
+        200
+    ) or 'Community / General Public'
+    organization = _strip_plain_text(body.get('organization') or 'Public Real-World Submission', 160)
+    constraints = _strip_plain_text(body.get('constraints') or '', 600)
+    source_url = (body.get('source_url') or '').strip()[:500]
+    difficulty = _strip_plain_text(body.get('difficulty') or 'Intermediate', 30)
+    if difficulty not in ('Beginner', 'Intermediate', 'Advanced'):
+        difficulty = 'Intermediate'
+
+    required_skills = body.get('required_skills') or []
+    if isinstance(required_skills, str):
+        required_skills = [_strip_plain_text(s, 40) for s in required_skills.split(',') if _strip_plain_text(s, 40)]
+    elif isinstance(required_skills, list):
+        required_skills = [_strip_plain_text(s, 40) for s in required_skills if _strip_plain_text(s, 40)][:12]
+    else:
+        required_skills = []
+
+    current_user = handler.get_current_user()
+    raw_submitter_name = body.get('submitter_name') if body.get('submitter_name') is not None else body.get('submitted_by')
+    submitter_name = _strip_plain_text(
+        raw_submitter_name or (current_user.get('full_name') if current_user else '') or 'Anonymous Submitter',
+        120
+    )
+    submitter_email = _strip_plain_text(
+        body.get('submitter_email') or (current_user.get('email') if current_user else '') or '',
+        160
+    ).lower()
+
+    if len(title) < 8:
+        handler.write_json({"status": "error", "message": "Problem title must be at least 8 characters long."}, status=400)
+        return
+    if len(description) < 25:
+        handler.write_json({"status": "error", "message": "Detailed description must be at least 25 characters long."}, status=400)
+        return
+    if source_url and not _is_valid_http_url(source_url):
+        handler.write_json({"status": "error", "message": "Source or supporting link must start with http:// or https://"}, status=400)
+        return
+    if submitter_email and not EMAIL_REGEX.match(submitter_email):
+        handler.write_json({"status": "error", "message": "Please enter a valid submitter email address or leave it blank."}, status=400)
+        return
+
+    # 5. Spam link flood guard
+    link_count = len(re.findall(r'https?://', description, flags=re.IGNORECASE))
+    if link_count > 4:
+        handler.write_json({"status": "error", "message": "Description contains too many external links."}, status=400)
+        return
+
+    now_utc = datetime.now(timezone.utc)
+    new_id = f"prob-{now_utc.strftime('%Y%m%d%H%M%S')}-{secrets.token_hex(2)}"
+    final_code = code or f"BF{now_utc.strftime('%m%d')}{secrets.token_hex(2).upper()}"
+    checked_str = now_utc.strftime('%Y-%m-%d')
+    summary_snippet = description[:800]
+    sources = [{"name": organization, "url": source_url, "checked_date": checked_str}] if source_url else []
+
+    conn = get_db()
+    cursor = conn.cursor()
+    # Prevent rapid duplicate pending submissions with exact same title
+    cursor.execute(
+        "SELECT id FROM problems WHERE LOWER(title) = ? AND COALESCE(moderation_status, 'published') IN ('pending', 'pending_review')",
+        (title.lower(),)
+    )
+    if cursor.fetchone():
+        conn.close()
+        handler.write_json({"status": "error", "message": "A pending submission with this title is already queued for review."}, status=409)
+        return
+
+    try:
+        cursor.execute('''
+        INSERT INTO problems (
+            id, code, title, organization, domain, category,
+            affected_group, summary, context, constraints,
+            required_skills, difficulty, evidence_strength,
+            builders_rating, feasibility_notes, sources,
+            checked_date, status, moderation_status, submitted_by, submitter_email, review_notes,
+            hints, previous_prototypes, sample_solution_direction, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Medium', 8.0, '', ?, ?, 'Pending', 'pending', ?, ?, '', '', '[]', '', ?)
+        ''', (
+            new_id, final_code, title, organization, category_or_domain, track_type,
+            location_or_community, summary_snippet, description, constraints,
+            json.dumps(required_skills), difficulty, json.dumps(sources),
+            checked_str, submitter_name, submitter_email, now_utc.replace(tzinfo=None).isoformat()
+        ))
+        conn.commit()
+    except sqlite3.IntegrityError:
+        conn.close()
+        handler.write_json({"status": "error", "message": "A problem with that code already exists"}, status=409)
+        return
+    conn.close()
+
+    SUBMISSION_RATE_LIMITER[client_ip].append(now_ts)
+    notification = send_submission_notification(
+        submission_code=final_code,
+        category=category_or_domain,
+        submitted_at_iso=now_utc.strftime('%Y-%m-%d %H:%M:%S UTC')
+    )
+    handler.write_json({
+        "status": "success",
+        "moderation_status": "pending",
+        "message": "Your real-world problem has been submitted as pending review. An authorized reviewer has been notified.",
+        "id": new_id,
+        "code": final_code,
+        "notification": notification,
+    })
+
 
 class ProblemsListHandler(BaseHandler):
     def get(self):
@@ -120,7 +378,7 @@ class ProblemsListHandler(BaseHandler):
         category = self.get_argument('category', '').strip()
         status = self.get_argument('status', '').strip()
 
-        sql = "SELECT * FROM problems WHERE 1=1"
+        sql = f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL}"
         params = []
 
         if query:
@@ -165,67 +423,18 @@ class ProblemsListHandler(BaseHandler):
         cursor.execute(sql, params)
         rows = cursor.fetchall()
 
-        results = []
-        for r in rows:
-            d = dict(r)
-            d['required_skills'] = json.loads(d['required_skills']) if d['required_skills'] else []
-            d['sources'] = json.loads(d['sources']) if d['sources'] else []
-            d['previous_prototypes'] = json.loads(d['previous_prototypes']) if d['previous_prototypes'] else []
-            results.append(d)
+        results = [_serialize_problem_row(r, include_private=False) for r in rows]
 
         conn.close()
         self.write_json({"status": "success", "count": len(results), "problems": results})
 
     def post(self):
-        body = self.get_json_body()
-        code = (body.get('code') or '').strip().upper()[:24]
-        title = (body.get('title') or '').strip()[:240]
-        organization = (body.get('organization') or 'Student / Community Submission').strip()[:160]
-        domain = (body.get('domain') or 'Smart Agriculture').strip()[:100]
-        category = (body.get('category') or 'Software').strip()
-        affected_group = (body.get('affected_group') or 'Targeted end users').strip()[:240]
-        summary = (body.get('summary') or '').strip()[:800]
-        context = (body.get('context') or summary).strip()[:1200]
-        constraints = (body.get('constraints') or '').strip()[:600]
-        required_skills = body.get('required_skills') or []
-        if isinstance(required_skills, str):
-            required_skills = [s.strip() for s in required_skills.split(',') if s.strip()]
-        difficulty = (body.get('difficulty') or 'Intermediate').strip()
-        source_url = (body.get('source_url') or '').strip()
+        _create_problem_submission(self, self.get_json_body())
 
-        if not title or not summary:
-            self.write_json({"status": "error", "message": "Title and summary are required"}, status=400)
-            return
 
-        new_id = f"prob-{datetime.now().strftime('%Y%m%d%H%M%S')}"
-        final_code = code or f"BF{datetime.now().strftime('%m%d%H%M')}"
-        sources = [{"name": organization, "url": source_url, "checked_date": datetime.now().strftime('%Y-%m-%d')}] if source_url else []
-
-        conn = get_db()
-        cursor = conn.cursor()
-        try:
-            cursor.execute('''
-            INSERT INTO problems (
-                id, code, title, organization, domain, category,
-                affected_group, summary, context, constraints,
-                required_skills, difficulty, evidence_strength,
-                builders_rating, feasibility_notes, sources,
-                checked_date, status, hints, previous_prototypes,
-                sample_solution_direction
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Medium', 8.0, '', ?, ?, 'Active', '', '[]', '')
-            ''', (
-                new_id, final_code, title, organization, domain, category,
-                affected_group, summary, context, constraints,
-                json.dumps(required_skills), difficulty, json.dumps(sources),
-                datetime.now().strftime('%Y-%m-%d')
-            ))
-            conn.commit()
-        except sqlite3.IntegrityError:
-            conn.close()
-            self.write_json({"status": "error", "message": "A problem with that code already exists"}, status=409)
-            return
-        conn.close()
-        self.write_json({"status": "success", "message": "Problem stored in database", "id": new_id, "code": final_code})
+class SubmissionsCreateHandler(BaseHandler):
+    def post(self):
+        _create_problem_submission(self, self.get_json_body())
 
 
 class ProblemDetailHandler(BaseHandler):
@@ -239,10 +448,16 @@ class ProblemDetailHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Problem not found"}, status=404)
             return
 
-        problem = dict(row)
-        problem['required_skills'] = json.loads(problem['required_skills']) if problem['required_skills'] else []
-        problem['sources'] = json.loads(problem['sources']) if problem['sources'] else []
-        problem['previous_prototypes'] = json.loads(problem['previous_prototypes']) if problem['previous_prototypes'] else []
+        mod_status = (row['moderation_status'] or 'published')
+        is_public = mod_status in ('published', 'approved')
+        current_user = self.get_current_user()
+        is_reviewer = bool(current_user and current_user.get('is_developer'))
+        if not is_public and not is_reviewer:
+            conn.close()
+            self.write_json({"status": "error", "message": "Problem not found"}, status=404)
+            return
+
+        problem = _serialize_problem_row(row, include_private=is_reviewer)
 
         # Fetch community message count
         cursor.execute("SELECT COUNT(*) as msg_count FROM community_messages WHERE problem_id = ?", (problem['id'],))
@@ -254,6 +469,296 @@ class ProblemDetailHandler(BaseHandler):
 
         conn.close()
         self.write_json({"status": "success", "problem": problem})
+
+
+def _fetch_submission_counts(cursor):
+    cursor.execute('''
+        SELECT
+            SUM(CASE WHEN COALESCE(moderation_status, 'published') IN ('pending', 'pending_review') THEN 1 ELSE 0 END) AS pending,
+            SUM(CASE WHEN moderation_status = 'needs_changes' THEN 1 ELSE 0 END) AS needs_changes,
+            SUM(CASE WHEN COALESCE(moderation_status, 'published') IN ('approved', 'published') THEN 1 ELSE 0 END) AS approved,
+            SUM(CASE WHEN moderation_status = 'rejected' THEN 1 ELSE 0 END) AS rejected,
+            COUNT(*) AS total
+        FROM problems
+    ''')
+    c = cursor.fetchone()
+    return {
+        "pending": int(c['pending'] or 0),
+        "needs_changes": int(c['needs_changes'] or 0),
+        "approved": int(c['approved'] or 0),
+        "rejected": int(c['rejected'] or 0),
+        "total": int(c['total'] or 0),
+    }
+
+
+class ProblemsPendingHandler(BaseHandler):
+    """Protected reviewer queue endpoint. Never exposes unapproved submissions publicly."""
+    def get(self):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+
+        status_filter = (self.get_argument('status', 'pending') or 'pending').strip().lower()
+        include_rejected = self.get_argument('include_rejected', '0') == '1'
+        search_q = (self.get_argument('q', '') or '').strip().lower()
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        sql = "SELECT * FROM problems WHERE 1=1"
+        params = []
+
+        if status_filter == 'pending':
+            if include_rejected:
+                sql += " AND COALESCE(moderation_status, 'published') IN ('pending', 'pending_review', 'rejected')"
+            else:
+                sql += " AND COALESCE(moderation_status, 'published') IN ('pending', 'pending_review')"
+        elif status_filter == 'needs_changes':
+            sql += " AND moderation_status = 'needs_changes'"
+        elif status_filter in ('approved', 'published'):
+            sql += " AND COALESCE(moderation_status, 'published') IN ('approved', 'published')"
+        elif status_filter == 'rejected':
+            sql += " AND moderation_status = 'rejected'"
+        elif status_filter == 'queue':
+            sql += " AND COALESCE(moderation_status, 'published') IN ('pending', 'pending_review', 'needs_changes', 'rejected')"
+
+        if search_q:
+            sql += " AND (LOWER(title) LIKE ? OR LOWER(code) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(submitted_by) LIKE ? OR LOWER(domain) LIKE ?)"
+            q_pat = f"%{search_q}%"
+            params.extend([q_pat, q_pat, q_pat, q_pat, q_pat])
+
+        sql += " ORDER BY created_at DESC"
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
+        counts = _fetch_submission_counts(cursor)
+        conn.close()
+
+        results = [_serialize_problem_row(r, include_private=True) for r in rows]
+        self.write_json({
+            "status": "success",
+            "pending_count": counts['pending'],
+            "counts": counts,
+            "count": len(results),
+            "problems": results
+        })
+
+
+class AdminSubmissionDetailHandler(BaseHandler):
+    """Protected endpoint allowing authorized reviewers to edit or update a submission."""
+    def _update_submission(self, problem_id):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+
+        body = self.get_json_body()
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM problems WHERE id = ? OR code = ?", (problem_id, problem_id))
+        existing = cursor.fetchone()
+        if not existing:
+            conn.close()
+            self.write_json({"status": "error", "message": "Submission not found"}, status=404)
+            return
+
+        target_id = existing['id']
+        title = _strip_plain_text(body.get('title') if 'title' in body else existing['title'], 200)
+        raw_desc = body.get('description') if 'description' in body else (body.get('summary') if 'summary' in body else (existing['context'] or existing['summary']))
+        description = _strip_plain_text(raw_desc, 4000)
+        domain = _strip_plain_text(body.get('domain') if 'domain' in body else existing['domain'], 100)
+        track_type = _strip_plain_text(body.get('track_type') if 'track_type' in body else existing['category'], 40)
+        if track_type not in ('Software', 'Hardware', 'Both'):
+            track_type = existing['category'] or 'Software'
+        location_or_community = _strip_plain_text(
+            body.get('location_or_community') if 'location_or_community' in body else (
+                body.get('affected_group') if 'affected_group' in body else existing['affected_group']
+            ),
+            200
+        ) or 'Community / General Public'
+        organization = _strip_plain_text(body.get('organization') if 'organization' in body else existing['organization'], 160)
+        difficulty = _strip_plain_text(body.get('difficulty') if 'difficulty' in body else existing['difficulty'], 30)
+        if difficulty not in ('Beginner', 'Intermediate', 'Advanced'):
+            difficulty = existing['difficulty'] or 'Intermediate'
+        review_notes = _strip_plain_text(body.get('review_notes') if 'review_notes' in body else (existing['review_notes'] or ''), 600)
+
+        if len(title) < 8:
+            conn.close()
+            self.write_json({"status": "error", "message": "Problem title must be at least 8 characters."}, status=400)
+            return
+        if len(description) < 25:
+            conn.close()
+            self.write_json({"status": "error", "message": "Detailed description must be at least 25 characters."}, status=400)
+            return
+
+        existing_sources = json.loads(existing['sources']) if existing['sources'] else []
+        if 'source_url' in body:
+            source_url = (body.get('source_url') or '').strip()[:500]
+            if source_url and not _is_valid_http_url(source_url):
+                conn.close()
+                self.write_json({"status": "error", "message": "Source URL must start with http:// or https://"}, status=400)
+                return
+            checked_str = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+            sources = [{"name": organization, "url": source_url, "checked_date": checked_str}] if source_url else []
+        else:
+            sources = existing_sources
+
+        if 'required_skills' in body:
+            skills_in = body.get('required_skills')
+            if isinstance(skills_in, str):
+                skills_list = [_strip_plain_text(s, 40) for s in skills_in.split(',') if _strip_plain_text(s, 40)]
+            elif isinstance(skills_in, list):
+                skills_list = [_strip_plain_text(s, 40) for s in skills_in if _strip_plain_text(s, 40)][:12]
+            else:
+                skills_list = []
+        else:
+            skills_list = json.loads(existing['required_skills']) if existing['required_skills'] else []
+
+        mod_status = existing['moderation_status'] or 'pending'
+        status_label = existing['status']
+        if 'moderation_status' in body:
+            req_status = (body.get('moderation_status') or '').strip().lower()
+            if req_status in ('approve', 'approved', 'publish', 'published'):
+                mod_status = 'approved'
+                status_label = 'Active'
+            elif req_status == 'needs_changes':
+                mod_status = 'needs_changes'
+                status_label = 'Needs Changes'
+            elif req_status == 'rejected':
+                mod_status = 'rejected'
+                status_label = 'Rejected'
+            elif req_status == 'pending':
+                mod_status = 'pending'
+                status_label = 'Pending'
+
+        now_utc = datetime.now(timezone.utc)
+        cursor.execute('''
+            UPDATE problems
+            SET title = ?, organization = ?, domain = ?, category = ?, affected_group = ?,
+                summary = ?, context = ?, required_skills = ?, difficulty = ?, sources = ?,
+                review_notes = ?, moderation_status = ?, status = ?, checked_date = ?, updated_at = ?
+            WHERE id = ?
+        ''', (
+            title, organization, domain, track_type, location_or_community,
+            description[:800], description, json.dumps(skills_list), difficulty, json.dumps(sources),
+            review_notes, mod_status, status_label, now_utc.strftime('%Y-%m-%d'),
+            now_utc.replace(tzinfo=None).isoformat(), target_id
+        ))
+        conn.commit()
+        cursor.execute("SELECT * FROM problems WHERE id = ?", (target_id,))
+        updated = _serialize_problem_row(cursor.fetchone(), include_private=True)
+        counts = _fetch_submission_counts(cursor)
+        conn.close()
+
+        self.write_json({
+            "status": "success",
+            "message": "Submission updated cleanly.",
+            "problem": updated,
+            "counts": counts
+        })
+
+    def put(self, problem_id):
+        self._update_submission(problem_id)
+
+    def patch(self, problem_id):
+        self._update_submission(problem_id)
+
+    def post(self, problem_id):
+        self._update_submission(problem_id)
+
+
+class ProblemReviewHandler(BaseHandler):
+    def post(self):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+
+        body = self.get_json_body()
+        problem_id = (body.get('problem_id') or '').strip()
+        action = (body.get('action') or '').strip().lower()
+        review_notes = _strip_plain_text(body.get('review_notes') or '', 600)
+
+        action_map = {
+            'publish': ('approved', 'Active', "Approved & published '{title}' to the live website."),
+            'approve': ('approved', 'Active', "Approved & published '{title}' to the live website."),
+            'needs_changes': ('needs_changes', 'Needs Changes', "Marked '{title}' as needing changes."),
+            'reject': ('rejected', 'Rejected', "Rejected submission '{title}'."),
+            'pending': ('pending', 'Pending', "Moved '{title}' back to pending review."),
+        }
+
+        if not problem_id or action not in action_map:
+            self.write_json({
+                "status": "error",
+                "message": "Valid problem_id and action ('approve', 'needs_changes', 'reject', or 'pending') are required"
+            }, status=400)
+            return
+
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, title FROM problems WHERE id = ?", (problem_id,))
+        row = cursor.fetchone()
+        if not row:
+            conn.close()
+            self.write_json({"status": "error", "message": "Problem not found"}, status=404)
+            return
+
+        mod_status, status_label, msg_template = action_map[action]
+        now_utc = datetime.now(timezone.utc)
+        cursor.execute('''
+            UPDATE problems
+            SET moderation_status = ?, status = ?, review_notes = ?, checked_date = ?, updated_at = ?
+            WHERE id = ?
+        ''', (
+            mod_status, status_label, review_notes,
+            now_utc.strftime('%Y-%m-%d'), now_utc.replace(tzinfo=None).isoformat(),
+            problem_id
+        ))
+        conn.commit()
+        counts = _fetch_submission_counts(cursor)
+        conn.close()
+
+        self.write_json({
+            "status": "success",
+            "message": msg_template.format(title=row['title']),
+            "problem_id": problem_id,
+            "moderation_status": mod_status,
+            "pending_count": counts['pending'],
+            "counts": counts
+        })
+
+
+class AdminEmailStatusHandler(BaseHandler):
+    def get(self):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+        diagnostics = get_public_email_diagnostics()
+        self.write_json({"status": "success", "email": diagnostics})
+
+
+class AdminTestEmailHandler(BaseHandler):
+    def post(self):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+        body = self.get_json_body()
+        cfg = get_smtp_config()
+        target = _strip_plain_text(body.get('to_email') or '', 160)
+        recipients = [target] if (target and EMAIL_REGEX.match(target)) else cfg['reviewer_emails']
+        if not recipients:
+            self.write_json({
+                "status": "error",
+                "message": "No REVIEWER_EMAIL is configured in environment variables."
+            }, status=400)
+            return
+        res = send_email(
+            recipients,
+            subject="[BuildersFrame] SMTP Test Notification",
+            text_body=(
+                "This is a test notification from BuildersFrame Admin Review.\n\n"
+                f"Review URL: {cfg['site_base_url']}/review\n"
+            )
+        )
+        status_code = 200 if res['sent'] else 400
+        self.write_json({"status": "success" if res['sent'] else "error", **res}, status=status_code)
 
 
 class ProblemFetchHandler(BaseHandler):
@@ -441,8 +946,8 @@ class PersonalizationMatchHandler(BaseHandler):
             ))
             conn.commit()
 
-        # Load all active problems
-        cursor.execute("SELECT * FROM problems WHERE status = 'Active'")
+        # Load all active approved/published problems only
+        cursor.execute(f"SELECT * FROM problems WHERE status = 'Active' AND {PUBLIC_APPROVED_SQL}")
         prob_rows = cursor.fetchall()
 
         # Load all hackathons
@@ -887,8 +1392,9 @@ class FetchLogsHandler(BaseHandler):
         self.write_json({"status": "success", "logs": logs})
 
 
-class LoginPageHandler(tornado.web.RequestHandler):
+class LoginPageHandler(BaseHandler):
     def get(self):
+        self.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         login_path = os.path.join(STATIC_DIR, 'login.html')
         if os.path.exists(login_path):
             self.set_header("Content-Type", "text/html; charset=utf-8")
@@ -897,6 +1403,53 @@ class LoginPageHandler(tornado.web.RequestHandler):
         else:
             self.set_status(404)
             self.write("Login page not found")
+
+
+class SubmitPageHandler(BaseHandler):
+    def get(self):
+        self.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        submit_path = os.path.join(STATIC_DIR, 'submit.html')
+        if os.path.exists(submit_path):
+            self.set_header("Content-Type", "text/html; charset=utf-8")
+            with open(submit_path, 'r', encoding='utf-8') as f:
+                self.write(f.read())
+        else:
+            self.set_status(404)
+            self.write("Submission page not found")
+
+
+class ReviewPageHandler(BaseHandler):
+    def get(self):
+        self.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        user = self.get_current_user()
+        if not user:
+            self.redirect("/login?next=/review")
+            return
+        if not user.get('is_developer'):
+            self.set_status(403)
+            self.set_header("Content-Type", "text/html; charset=utf-8")
+            self.write("""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reviewer Access Required — BuildersFrame</title>
+<link rel="stylesheet" href="/style.css?v=20261126b"></head>
+<body><main style="max-width:560px; margin:4rem auto; padding:2rem; background:#fff; border:1px solid rgba(22,36,27,0.2); border-radius:16px;">
+<p class="hero-eyebrow">Protected Admin Area</p>
+<h1 style="font-size:1.55rem; margin-bottom:0.65rem;">Authorized Reviewer Access Required</h1>
+<p style="color:#2B3A2F; margin-bottom:1.25rem;">You are currently signed in with a standard student account. Sign in with an authorized reviewer account (<code>dev@buildersframe.local</code>) to access pending problem moderation.</p>
+<div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+<a href="/login?next=/review" class="btn btn-primary">Switch to Reviewer Account →</a>
+<a href="/" class="btn btn-outline">← Return to Home</a>
+</div></main></body></html>""")
+            return
+
+        review_path = os.path.join(STATIC_DIR, 'review.html')
+        if os.path.exists(review_path):
+            self.set_header("Content-Type", "text/html; charset=utf-8")
+            with open(review_path, 'r', encoding='utf-8') as f:
+                self.write(f.read())
+        else:
+            self.set_status(404)
+            self.write("Review page not found")
 
 
 class AuthRegisterHandler(BaseHandler):
@@ -931,23 +1484,29 @@ class AuthRegisterHandler(BaseHandler):
         cursor = conn.cursor()
         try:
             cursor.execute('''
-                INSERT INTO users (id, full_name, email, password_hash, college, level, skills, domains, location, team_size)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO users (id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
             ''', (
                 user_id, full_name, email, pw_hash, college, level,
                 json.dumps(skills), json.dumps(domains), location, team_size
             ))
             conn.commit()
-            cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
-            user = serialize_user(cursor.fetchone())
         except sqlite3.IntegrityError:
             conn.close()
             self.write_json({"status": "error", "message": "An account with this email already exists"}, status=409)
             return
         conn.close()
 
-        self.create_session_cookie(user_id)
-        self.write_json({"status": "success", "authenticated": True, "user": user})
+        otp_delivery = _issue_and_send_otp(email, purpose='register')
+        self.write_json({
+            "status": "otp_required",
+            "otp_required": True,
+            "authenticated": False,
+            "purpose": "register",
+            "email": email,
+            "message": "Account created! Confirm the 6-digit OTP to verify your email and enter the workspace.",
+            **otp_delivery
+        })
 
 
 class AuthLoginHandler(BaseHandler):
@@ -955,6 +1514,7 @@ class AuthLoginHandler(BaseHandler):
         body = self.get_json_body()
         email = (body.get('email') or '').strip().lower()
         password = body.get('password') or ''
+        require_otp = bool(body.get('require_otp', False))
 
         if not email or not password:
             self.write_json({"status": "error", "message": "Email and password are required"}, status=400)
@@ -970,9 +1530,139 @@ class AuthLoginHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Invalid email or password"}, status=401)
             return
 
+        if row['email_verified'] == 0:
+            otp_delivery = _issue_and_send_otp(email, purpose='register')
+            self.write_json({
+                "status": "otp_required",
+                "otp_required": True,
+                "authenticated": False,
+                "purpose": "register",
+                "email": email,
+                "message": "Your email is not verified yet. Enter the 6-digit OTP to activate your account.",
+                **otp_delivery
+            })
+            return
+
+        if require_otp:
+            otp_delivery = _issue_and_send_otp(email, purpose='login')
+            self.write_json({
+                "status": "otp_required",
+                "otp_required": True,
+                "authenticated": False,
+                "purpose": "login",
+                "email": email,
+                "message": "Password verified. Enter the 6-digit login confirmation OTP.",
+                **otp_delivery
+            })
+            return
+
         user = serialize_user(row)
         self.create_session_cookie(user['id'])
         self.write_json({"status": "success", "authenticated": True, "user": user})
+
+
+class AuthSendOTPHandler(BaseHandler):
+    def post(self):
+        body = self.get_json_body()
+        email = (body.get('email') or '').strip().lower()[:160]
+        purpose = (body.get('purpose') or 'login').strip().lower()
+        if purpose not in ('login', 'register'):
+            purpose = 'login'
+
+        if not email or '@' not in email:
+            self.write_json({"status": "error", "message": "Please enter a valid email address"}, status=400)
+            return
+
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            self.write_json({"status": "error", "message": "No account found with this email"}, status=404)
+            return
+
+        otp_delivery = _issue_and_send_otp(email, purpose=purpose)
+        self.write_json({
+            "status": "otp_required",
+            "otp_required": True,
+            "authenticated": False,
+            "purpose": purpose,
+            "email": email,
+            "message": f"A 6-digit OTP has been issued for {email}.",
+            **otp_delivery
+        })
+
+
+class AuthVerifyOTPHandler(BaseHandler):
+    def post(self):
+        body = self.get_json_body()
+        email = (body.get('email') or '').strip().lower()[:160]
+        code = (body.get('code') or '').strip()
+        purpose = (body.get('purpose') or 'register').strip().lower()
+        if purpose not in ('login', 'register'):
+            purpose = 'register'
+
+        if not email or not code or len(code) != 6 or not code.isdigit():
+            self.write_json({"status": "error", "message": "Enter the valid 6-digit numeric OTP code"}, status=400)
+            return
+
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute('''
+            SELECT * FROM otp_codes
+            WHERE email = ? AND purpose = ? AND consumed = 0
+            ORDER BY id DESC LIMIT 1
+        ''', (email, purpose))
+        otp_row = cursor.fetchone()
+
+        if not otp_row:
+            conn.close()
+            self.write_json({"status": "error", "message": "No active OTP found. Request a new code."}, status=400)
+            return
+
+        now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        if otp_row['expires_at'] < now_iso:
+            cursor.execute("UPDATE otp_codes SET consumed = 1 WHERE id = ?", (otp_row['id'],))
+            conn.commit()
+            conn.close()
+            self.write_json({"status": "error", "message": "OTP expired. Please request a fresh code."}, status=400)
+            return
+
+        if otp_row['attempts'] >= 5:
+            cursor.execute("UPDATE otp_codes SET consumed = 1 WHERE id = ?", (otp_row['id'],))
+            conn.commit()
+            conn.close()
+            self.write_json({"status": "error", "message": "Too many incorrect OTP attempts. Request a new code."}, status=429)
+            return
+
+        if not verify_password(code, otp_row['code_hash']):
+            cursor.execute("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?", (otp_row['id'],))
+            conn.commit()
+            conn.close()
+            self.write_json({"status": "error", "message": "Incorrect OTP code. Please try again."}, status=401)
+            return
+
+        cursor.execute("UPDATE otp_codes SET consumed = 1 WHERE id = ?", (otp_row['id'],))
+        cursor.execute("UPDATE users SET email_verified = 1, updated_at = CURRENT_TIMESTAMP WHERE email = ?", (email,))
+        conn.commit()
+        cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+        user_row = cursor.fetchone()
+        conn.close()
+
+        if not user_row:
+            self.write_json({"status": "error", "message": "Account not found"}, status=404)
+            return
+
+        user = serialize_user(user_row)
+        self.create_session_cookie(user['id'])
+        self.write_json({
+            "status": "success",
+            "authenticated": True,
+            "message": "OTP verified! Entering BuildersFrame workspace...",
+            "user": user
+        })
 
 
 class AuthLogoutHandler(BaseHandler):
@@ -1047,12 +1737,25 @@ class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
 def make_app():
     return tornado.web.Application([
         (r"/login", LoginPageHandler),
+        (r"/submit", SubmitPageHandler),
+        (r"/review", ReviewPageHandler),
+        (r"/admin/review", ReviewPageHandler),
         (r"/api/auth/register", AuthRegisterHandler),
         (r"/api/auth/login", AuthLoginHandler),
+        (r"/api/auth/send-otp", AuthSendOTPHandler),
+        (r"/api/auth/verify-otp", AuthVerifyOTPHandler),
         (r"/api/auth/logout", AuthLogoutHandler),
         (r"/api/auth/me", AuthMeHandler),
         (r"/api/auth/profile", AuthProfileHandler),
+        (r"/api/submissions", SubmissionsCreateHandler),
+        (r"/api/admin/submissions", ProblemsPendingHandler),
+        (r"/api/admin/submissions/review", ProblemReviewHandler),
+        (r"/api/admin/submissions/([a-zA-Z0-9_\-]+)", AdminSubmissionDetailHandler),
+        (r"/api/admin/email-status", AdminEmailStatusHandler),
+        (r"/api/admin/test-email", AdminTestEmailHandler),
         (r"/api/problems", ProblemsListHandler),
+        (r"/api/problems/pending", ProblemsPendingHandler),
+        (r"/api/problems/review", ProblemReviewHandler),
         (r"/api/problems/fetch", ProblemFetchHandler),
         (r"/api/problems/([a-zA-Z0-9_\-]+)", ProblemDetailHandler),
         (r"/api/hackathons", HackathonsListHandler),

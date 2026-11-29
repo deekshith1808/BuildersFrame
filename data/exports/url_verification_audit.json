@@ -1,0 +1,72 @@
+{
+  "checked_date": "2026-11-29",
+  "live_urls_tested": 53,
+  "live_urls_succeeded": 53,
+  "live_urls_failed": 0,
+  "fixed_problem_source_urls": [
+    {
+      "code": "SIH1645",
+      "old": "https://nhai.gov.in",
+      "new": "https://sih.gov.in/sih2026PS"
+    },
+    {
+      "code": "SIH1930",
+      "old": "https://cybercrime.gov.in",
+      "new": "https://www.india.gov.in/services/details/indian-cybercrime-coordination-centre-i4c"
+    },
+    {
+      "code": "BF301",
+      "old": "https://agmarknet.gov.in",
+      "new": "https://www.india.gov.in/category/agriculture-rural-environment/subcategory/agricultural-produce/details/website-of-agmarknet"
+    },
+    {
+      "code": "BF312",
+      "old": "https://www.aicte-india.org",
+      "new": "https://sih.gov.in/sih2026PS"
+    },
+    {
+      "code": "BF313",
+      "old": "https://www.cert-in.org.in",
+      "new": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298336&reg=48&lang=1"
+    }
+  ],
+  "fixed_hackathon_urls": [
+    {
+      "id": "hack-flipkart-grid-2026",
+      "old_official": "https://unstop.com/competitions/flipkart-grid",
+      "new_official": "https://unstop.com/college-fests/flipkart-grid-60-flipkart-256521",
+      "old_fallback": "https://unstop.com/hackathons",
+      "new_fallback": "https://unstop.com/hackathons"
+    },
+    {
+      "id": "hack-tnsic-2026",
+      "old_official": "https://editn.in",
+      "new_official": "https://tce.edu/tbi/outreach-programmes",
+      "old_fallback": "https://www.editn.in/programmes/tnsi",
+      "new_fallback": "https://unstop.com/hackathons"
+    },
+    {
+      "id": "hack-mlh-season-2026",
+      "old_official": "https://mlh.io",
+      "new_official": "https://mlh.io",
+      "old_fallback": "https://mlh.io/seasons/2025/events",
+      "new_fallback": "https://www.mlh.com/seasons/2027/events"
+    },
+    {
+      "id": "hack-google-solution-2027",
+      "old_official": "https://developers.google.com/community/gdg-on-campus",
+      "new_official": "https://developers.google.com/community/gdsc-solution-challenge",
+      "old_fallback": "https://developers.google.com/community/gdsc-solution-challenge",
+      "new_fallback": "https://developers.google.com/community"
+    },
+    {
+      "id": "hack-shaastra-neurohack",
+      "old_official": "https://shaastra.org",
+      "new_official": "https://unstop.com/hackathons/neurohack-2027-iit-madras-1781449",
+      "old_fallback": "https://www.iitm.ac.in",
+      "new_fallback": "https://shaastra.org"
+    }
+  ],
+  "new_verified_problems_count": 50,
+  "new_verified_hackathons_count": 15
+}

@@ -697,21 +697,31 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   letter-spacing: -0.03em;
   color: var(--text-main);
+  background: linear-gradient(
+    112deg,
+    #16241B 0%,
+    #16241B 24%,
+    #2D5E40 42%,
+    #6B936E 50%,
+    #2D5E40 58%,
+    #16241B 76%,
+    #16241B 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   line-height: 1.08;
   margin-bottom: 1.1rem;
   max-width: 14ch;
-  animation: heroTextRise 600ms var(--ease-out) 110ms both;
+  animation: heroTextRise 600ms var(--ease-out) 110ms both, heroTextShimmer 4.8s ease-in-out infinite;
 }
 
 .hero-accent-sweep {
   position: relative;
   display: inline-block;
-  background: linear-gradient(110deg, var(--text-main) 15%, #2D533B 45%, var(--text-main) 78%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: heroTextShimmer 6.5s ease-in-out infinite;
+  color: inherit;
+  -webkit-text-fill-color: inherit;
 }
 .hero-accent-sweep::after {
   content: '';
@@ -3270,10 +3280,11 @@ h1, h2, h3, h4, h5, h6 {
     transform: none !important;
     animation: none !important;
   }
+  .home-hero-title,
   .hero-accent-sweep {
     background: none !important;
     color: var(--text-main) !important;
-    -webkit-text-fill-color: currentColor;
+    -webkit-text-fill-color: currentColor !important;
   }
   .hero-accent-sweep::after {
     animation: none !important;

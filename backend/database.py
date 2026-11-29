@@ -53,11 +53,16 @@ def init_db():
         feasibility_notes TEXT,
         sources TEXT, -- JSON array
         checked_date TEXT NOT NULL,
-        status TEXT NOT NULL, -- Active, Upcoming, Historical
+        status TEXT NOT NULL, -- Active, Upcoming, Historical, Pending, Needs Changes, Rejected
+        moderation_status TEXT DEFAULT 'published', -- pending, needs_changes, approved, published, rejected
+        submitted_by TEXT DEFAULT '',
+        submitter_email TEXT DEFAULT '',
+        review_notes TEXT DEFAULT '',
         hints TEXT,
         previous_prototypes TEXT, -- JSON array
         sample_solution_direction TEXT,
-        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
     ''')
 
@@ -173,10 +178,50 @@ def init_db():
         domains TEXT DEFAULT '["Smart Agriculture", "Smart Mobility & Transport", "Healthcare & Biomedical"]',
         location TEXT DEFAULT 'Coimbatore, Tamil Nadu',
         team_size INTEGER DEFAULT 4,
+        email_verified INTEGER DEFAULT 1,
+        is_developer INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
     ''')
+
+    # One-Time Passcodes (OTP Confirmation)
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS otp_codes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT NOT NULL,
+        purpose TEXT NOT NULL, -- register, login
+        code_hash TEXT NOT NULL,
+        attempts INTEGER DEFAULT 0,
+        expires_at TEXT NOT NULL,
+        consumed INTEGER DEFAULT 0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+    ''')
+
+    # Idempotent column migrations for existing buildersframe.db instances
+    cursor.execute("PRAGMA table_info(problems)")
+    problem_cols = {row['name'] for row in cursor.fetchall()}
+    if 'moderation_status' not in problem_cols:
+        cursor.execute("ALTER TABLE problems ADD COLUMN moderation_status TEXT DEFAULT 'published'")
+    if 'submitted_by' not in problem_cols:
+        cursor.execute("ALTER TABLE problems ADD COLUMN submitted_by TEXT DEFAULT ''")
+    if 'submitter_email' not in problem_cols:
+        cursor.execute("ALTER TABLE problems ADD COLUMN submitter_email TEXT DEFAULT ''")
+    if 'review_notes' not in problem_cols:
+        cursor.execute("ALTER TABLE problems ADD COLUMN review_notes TEXT DEFAULT ''")
+    if 'updated_at' not in problem_cols:
+        cursor.execute("ALTER TABLE problems ADD COLUMN updated_at TEXT DEFAULT ''")
+
+    # Normalize any legacy 'pending_review' status to 'pending'
+    cursor.execute("UPDATE problems SET moderation_status = 'pending', status = 'Pending' WHERE moderation_status = 'pending_review'")
+
+    cursor.execute("PRAGMA table_info(users)")
+    user_cols = {row['name'] for row in cursor.fetchall()}
+    if 'email_verified' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 1")
+    if 'is_developer' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN is_developer INTEGER DEFAULT 0")
 
     # Persistent Auth Sessions Table
     cursor.execute('''
@@ -193,6 +238,7 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_problems_domain ON problems(domain)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_problems_difficulty ON problems(difficulty)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_problems_status ON problems(status)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_problems_moderation ON problems(moderation_status)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_hackathons_region ON hackathons(region)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_hackathons_status ON hackathons(status)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_user_stacks_user ON user_stacks(user_id)')
@@ -200,6 +246,7 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_collab_problem ON collaboration_posts(problem_id)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_otp_email ON otp_codes(email, purpose)')
 
     conn.commit()
 
@@ -208,8 +255,8 @@ def init_db():
     if cursor.fetchone()['count'] == 0:
         cursor.execute('''
         INSERT OR IGNORE INTO users (
-            id, full_name, email, password_hash, college, level, skills, domains, location, team_size
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
         ''', (
             'user-demo-builder',
             'Deekshith M D',
@@ -222,7 +269,26 @@ def init_db():
             'Coimbatore, Tamil Nadu',
             4
         ))
-        conn.commit()
+
+    # Ensure website developer reviewer account exists non-destructively
+    cursor.execute('''
+    INSERT OR IGNORE INTO users (
+        id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)
+    ''', (
+        'user-dev-reviewer',
+        'BuildersFrame Developer',
+        'dev@buildersframe.local',
+        hash_password('devreview2026'),
+        'BuildersFrame Core Maintainer',
+        'Advanced',
+        json.dumps(['Python', 'Tornado', 'SQLite', 'Security', 'System Design']),
+        json.dumps(['Smart Agriculture', 'Smart Mobility & Transport', 'Cyber Security & Defence']),
+        'Coimbatore, Tamil Nadu',
+        4
+    ))
+    cursor.execute("UPDATE users SET is_developer = 1, email_verified = 1 WHERE email = 'dev@buildersframe.local'")
+    conn.commit()
 
     # Sync seed problems non-destructively (INSERT OR IGNORE preserves existing DB edits)
     seed_problems_path = os.path.join(DATA_DIR, 'seed_problems.json')

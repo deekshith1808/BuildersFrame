@@ -3,11 +3,13 @@ import inspect
 import json
 import os
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 import tornado.concurrent
 import tornado.httputil
 
-from backend import database, server
+from backend import database, mailer, server
 
 
 class _InMemoryConnection(tornado.httputil.HTTPConnection):
@@ -77,10 +79,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory()
         self._orig_db_path = database.DB_PATH
         database.DB_PATH = os.path.join(self._tmpdir.name, 'api_test.db')
+        server.SUBMISSION_RATE_LIMITER.clear()
         database.init_db()
         self.app = server.make_app()
 
     def tearDown(self):
+        server.SUBMISSION_RATE_LIMITER.clear()
         database.DB_PATH = self._orig_db_path
         self._tmpdir.cleanup()
 
@@ -100,12 +104,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert hdrs.get('X-Frame-Options') == 'SAMEORIGIN'
         probs_data = json.loads(body)
         assert probs_data['status'] == 'success'
-        assert probs_data['count'] == 25
+        assert probs_data['count'] == 75
 
         code, _, body = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200
         hacks_data = json.loads(body)
-        assert hacks_data['count'] == 11
+        assert hacks_data['count'] == 26
 
     def test_stack_brief_and_community_endpoints(self):
         code, _, body = dispatch_tornado(
@@ -135,7 +139,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
 
     def test_create_problem_and_auth_session_lifecycle(self):
-        # 1. Register new student account
+        # 1. Register new student account (triggers OTP confirmation before creating session)
         reg_body = json.dumps({
             'full_name': 'Priya Test',
             'email': 'priya@kpriet.ac.in',
@@ -150,7 +154,31 @@ class TestBuildersFrameAPI(unittest.TestCase):
         code, hdrs, body = dispatch_tornado(self.app, '/api/auth/register', method='POST', body=reg_body)
         assert code == 200
         reg_data = json.loads(body)
-        assert reg_data['authenticated'] is True
+        assert reg_data['status'] == 'otp_required'
+        assert reg_data['otp_required'] is True
+        assert reg_data['authenticated'] is False
+        otp_code = reg_data['dev_otp_preview']
+        assert len(otp_code) == 6 and otp_code.isdigit()
+
+        # 1b. Wrong OTP must fail
+        code, _, body = dispatch_tornado(
+            self.app,
+            '/api/auth/verify-otp',
+            method='POST',
+            body=json.dumps({'email': 'priya@kpriet.ac.in', 'purpose': 'register', 'code': '000000'}),
+        )
+        assert code == 401
+
+        # 1c. Confirm valid OTP activates session cookie
+        code, hdrs, body = dispatch_tornado(
+            self.app,
+            '/api/auth/verify-otp',
+            method='POST',
+            body=json.dumps({'email': 'priya@kpriet.ac.in', 'purpose': 'register', 'code': otp_code}),
+        )
+        assert code == 200
+        verify_data = json.loads(body)
+        assert verify_data['authenticated'] is True
         cookie = hdrs.get('Set-Cookie', '').split(';', 1)[0]
         assert 'bf_session=' in cookie
 
@@ -161,7 +189,25 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert me_data['authenticated'] is True
         assert me_data['user']['email'] == 'priya@kpriet.ac.in'
 
-        # 3. Create a new problem statement in DB
+        # 2b. Check Email OTP Login flow
+        code, _, body = dispatch_tornado(
+            self.app,
+            '/api/auth/send-otp',
+            method='POST',
+            body=json.dumps({'email': 'priya@kpriet.ac.in', 'purpose': 'login'}),
+        )
+        assert code == 200
+        login_otp = json.loads(body)['dev_otp_preview']
+        code, login_hdrs, body = dispatch_tornado(
+            self.app,
+            '/api/auth/verify-otp',
+            method='POST',
+            body=json.dumps({'email': 'priya@kpriet.ac.in', 'purpose': 'login', 'code': login_otp}),
+        )
+        assert code == 200
+        assert json.loads(body)['authenticated'] is True
+
+        # 3. Student submits new problem -> enters private pending queue
         new_prob = json.dumps({
             'code': 'BF901',
             'title': 'Campus Energy Audit Tracker',
@@ -171,9 +217,70 @@ class TestBuildersFrameAPI(unittest.TestCase):
             'summary': 'Track lab AC and lighting idle draw across academic blocks.',
             'required_skills': ['Python', 'React'],
         })
-        code, _, body = dispatch_tornado(self.app, '/api/problems', method='POST', body=new_prob)
+        code, _, body = dispatch_tornado(self.app, '/api/problems', method='POST', headers={'Cookie': cookie}, body=new_prob)
         assert code == 200
-        assert json.loads(body)['code'] == 'BF901'
+        created = json.loads(body)
+        assert created['code'] == 'BF901'
+        assert created['moderation_status'] == 'pending'
+        created_id = created['id']
+
+        # Public catalog and detail endpoint must NOT expose pending submission
+        _, _, list_body = dispatch_tornado(self.app, '/api/problems')
+        assert json.loads(list_body)['count'] == 75
+        pub_detail_code, _, _ = dispatch_tornado(self.app, f'/api/problems/{created_id}')
+        assert pub_detail_code == 404
+
+        # Unauthenticated & student callers cannot read pending queue
+        code, _, _ = dispatch_tornado(self.app, '/api/problems/pending')
+        assert code == 401
+        code, _, _ = dispatch_tornado(self.app, '/api/problems/pending', headers={'Cookie': cookie})
+        assert code == 403
+
+        # Non-developer student cannot publish without dev credentials
+        code, _, _ = dispatch_tornado(
+            self.app,
+            '/api/problems/review',
+            method='POST',
+            headers={'Cookie': cookie},
+            body=json.dumps({'problem_id': created_id, 'action': 'publish'}),
+        )
+        assert code == 403
+
+        # Website developer logs in and inspects/approves BF901
+        code, dev_hdrs, dev_login_body = dispatch_tornado(
+            self.app,
+            '/api/auth/login',
+            method='POST',
+            body=json.dumps({'email': 'dev@buildersframe.local', 'password': 'devreview2026'}),
+        )
+        assert code == 200
+        assert json.loads(dev_login_body)['user']['is_developer'] is True
+        dev_cookie = dev_hdrs.get('Set-Cookie', '').split(';', 1)[0]
+
+        code, _, pending_body = dispatch_tornado(self.app, '/api/problems/pending', headers={'Cookie': dev_cookie})
+        assert code == 200
+        pending_data = json.loads(pending_body)
+        assert pending_data['pending_count'] == 1
+        assert pending_data['problems'][0]['code'] == 'BF901'
+
+        code, _, review_body = dispatch_tornado(
+            self.app,
+            '/api/problems/review',
+            method='POST',
+            headers={'Cookie': dev_cookie},
+            body=json.dumps({'problem_id': created_id, 'action': 'approve', 'review_notes': 'Verified feasible'}),
+        )
+        assert code == 200
+        review_data = json.loads(review_body)
+        assert review_data['moderation_status'] == 'approved'
+        assert review_data['pending_count'] == 0
+
+        # Public catalog now includes BF901 (76 problems) without leaking submitter_email
+        _, _, published_list_body = dispatch_tornado(self.app, '/api/problems')
+        pub_list = json.loads(published_list_body)
+        assert pub_list['count'] == 76
+        bf901_pub = next(p for p in pub_list['problems'] if p['code'] == 'BF901')
+        assert 'submitter_email' not in bf901_pub
 
         # 4. Run profile-aware recommendations & starter planner
         code, _, body = dispatch_tornado(
@@ -186,7 +293,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         rec_data = json.loads(body)
         assert rec_data['authenticated'] is True
-        assert len(rec_data['ranked_problems']) == 26
+        assert len(rec_data['ranked_problems']) == 76
         assert 'score_breakdown' in rec_data['ranked_problems'][0]['personalization']
 
         code, _, body = dispatch_tornado(
@@ -205,3 +312,208 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         _, _, me_after_body = dispatch_tornado(self.app, '/api/auth/me', headers={'Cookie': cookie})
         assert json.loads(me_after_body)['authenticated'] is False
+
+    def test_real_world_submission_spam_smtp_and_protected_review(self):
+        # 1. Public /submit renders; /review redirects anonymous users to /login?next=/review
+        code, _, body = dispatch_tornado(self.app, '/submit')
+        assert code == 200
+        assert b'Submit a real-world problem' in body
+
+        code, hdrs, _ = dispatch_tornado(self.app, '/review')
+        assert code == 302
+        assert '/login?next=/review' in hdrs.get('Location', '')
+
+        # 2. Validation & anti-spam checks
+        # Short title/description rejected
+        code, _, _ = dispatch_tornado(
+            self.app,
+            '/api/submissions',
+            method='POST',
+            body=json.dumps({'title': 'Too', 'description': 'Short'}),
+        )
+        assert code == 400
+
+        # Invalid URL scheme rejected
+        code, _, _ = dispatch_tornado(
+            self.app,
+            '/api/submissions',
+            method='POST',
+            body=json.dumps({
+                'title': 'Unsafe Link Real World Challenge',
+                'description': 'Detailed description exceeding the minimum character limit cleanly.',
+                'source_url': 'javascript:alert(1)'
+            }),
+        )
+        assert code == 400
+
+        # Honeypot triggered -> rejected
+        code, _, _ = dispatch_tornado(
+            self.app,
+            '/api/submissions',
+            method='POST',
+            body=json.dumps({
+                'title': 'Spam Bot Challenge Title',
+                'description': 'Detailed description exceeding minimum character count for spam check.',
+                'company_website': 'https://spam-bot.invalid'
+            }),
+        )
+        assert code == 400
+
+        # Instant form submit (<1.5s) rejected
+        code, _, _ = dispatch_tornado(
+            self.app,
+            '/api/submissions',
+            method='POST',
+            body=json.dumps({
+                'title': 'Fast Bot Submission Title',
+                'description': 'Detailed description exceeding minimum character count for timing check.',
+                'form_loaded_at': time.time() - 0.1
+            }),
+        )
+        assert code == 400
+
+        # 3. Valid public submission with mocked SMTP delivery to REVIEWER_EMAIL
+        sent_messages = []
+
+        class _DummySMTP:
+            def __init__(self, host, port, timeout=12):
+                self.host = host
+                self.port = port
+            def __enter__(self):
+                return self
+            def __exit__(self, exc_type, exc, tb):
+                return False
+            def ehlo(self):
+                pass
+            def starttls(self):
+                pass
+            def login(self, user, password):
+                pass
+            def send_message(self, msg):
+                sent_messages.append(msg)
+
+        env_patch = {
+            'SMTP_HOST': 'smtp.example-relay.test',
+            'SMTP_PORT': '587',
+            'SMTP_USER': 'mailer@buildersframe.test',
+            'SMTP_PASS': 'super-secret-smtp-password',
+            'SMTP_FROM': 'BuildersFrame <noreply@buildersframe.test>',
+            'REVIEWER_EMAIL': 'chief-reviewer@buildersframe.test',
+            'SITE_BASE_URL': 'https://buildersframe.test',
+        }
+        with patch.dict(os.environ, env_patch, clear=False), patch.object(mailer.smtplib, 'SMTP', _DummySMTP):
+            code, _, body = dispatch_tornado(
+                self.app,
+                '/api/submissions',
+                method='POST',
+                body=json.dumps({
+                    'title': '<b>Cold-Chain</b> Vegetable Spoilage Alerting',
+                    'description': '<script>alert(1)</script>Local mandi cooperatives lose 22% produce overnight due to unmonitored cooling unit failures.',
+                    'domain': 'Smart Agriculture',
+                    'track_type': 'Both',
+                    'location_or_community': 'Pollachi Farmers Cooperative',
+                    'source_url': 'https://agmarknet.gov.in/',
+                    'submitter_name': 'Karthik',
+                    'submitter_email': 'karthik@farm.test',
+                    'form_loaded_at': time.time() - 10,
+                }),
+            )
+            assert code == 200
+            sub_res = json.loads(body)
+            assert sub_res['moderation_status'] == 'pending'
+            assert sub_res['notification']['notified'] is True
+            assert len(sent_messages) == 1
+
+            sent = sent_messages[0]
+            assert sent['To'] == 'chief-reviewer@buildersframe.test'
+            sent_plain = sent.get_body(preferencelist=('plain',)).get_content()
+            assert 'https://buildersframe.test/review' in sent_plain
+            # Sensitive full submission & submitter email stay out of the email notification
+            assert 'karthik@farm.test' not in sent_plain
+            assert 'unmonitored cooling unit failures' not in sent_plain
+
+            # 4. Protected review workflow: login as reviewer -> check masked diagnostics -> edit -> needs_changes -> approve
+            code, dev_hdrs, _ = dispatch_tornado(
+                self.app,
+                '/api/auth/login',
+                method='POST',
+                body=json.dumps({'email': 'dev@buildersframe.local', 'password': 'devreview2026'}),
+            )
+            assert code == 200
+            dev_cookie = dev_hdrs.get('Set-Cookie', '').split(';', 1)[0]
+
+            # Protected /review loads 200 for authorized reviewer
+            code, _, review_html = dispatch_tornado(self.app, '/review', headers={'Cookie': dev_cookie})
+            assert code == 200
+            assert b'Real-World Problem Review Queue' in review_html
+
+            # Email diagnostics never expose SMTP_PASS
+            code, _, diag_body = dispatch_tornado(self.app, '/api/admin/email-status', headers={'Cookie': dev_cookie})
+            assert code == 200
+            assert 'super-secret-smtp-password' not in diag_body.decode('utf-8')
+            assert json.loads(diag_body)['email']['smtp_configured'] is True
+
+            # Verify sanitized storage & private submitter_email only in admin API
+            code, _, admin_list_body = dispatch_tornado(self.app, '/api/admin/submissions?status=pending', headers={'Cookie': dev_cookie})
+            assert code == 200
+            pending_rows = json.loads(admin_list_body)['problems']
+            target = next(p for p in pending_rows if p['id'] == sub_res['id'])
+            assert '<script>' not in target['context']
+            assert target['title'] == 'Cold-Chain Vegetable Spoilage Alerting'
+            assert target['submitter_email'] == 'karthik@farm.test'
+
+            # Reviewer edits submission & marks needs_changes -> stays hidden publicly
+            code, _, edit_body = dispatch_tornado(
+                self.app,
+                f"/api/admin/submissions/{sub_res['id']}",
+                method='PUT',
+                headers={'Cookie': dev_cookie},
+                body=json.dumps({
+                    'title': 'Cold-Chain Produce Spoilage Early Alert',
+                    'moderation_status': 'needs_changes',
+                    'review_notes': 'Please confirm sensor battery budget.',
+                }),
+            )
+            assert code == 200
+            assert json.loads(edit_body)['problem']['moderation_status'] == 'needs_changes'
+            _, _, pub_after_edit = dispatch_tornado(self.app, '/api/problems')
+            assert json.loads(pub_after_edit)['count'] == 75
+
+            # Reviewer approves submission -> appears on public site
+            code, _, app_body = dispatch_tornado(
+                self.app,
+                '/api/admin/submissions/review',
+                method='POST',
+                headers={'Cookie': dev_cookie},
+                body=json.dumps({'problem_id': sub_res['id'], 'action': 'approve', 'review_notes': 'Approved for catalog'}),
+            )
+            assert code == 200
+            assert json.loads(app_body)['moderation_status'] == 'approved'
+
+            _, _, pub_after_approve = dispatch_tornado(self.app, '/api/problems')
+            pub_probs = json.loads(pub_after_approve)['problems']
+            assert len(pub_probs) == 76
+            assert any(p['title'] == 'Cold-Chain Produce Spoilage Early Alert' for p in pub_probs)
+
+            # 5. Rate limiter blocks > 5 rapid submissions from same IP
+            for idx in range(4):
+                code, _, _ = dispatch_tornado(
+                    self.app,
+                    '/api/submissions',
+                    method='POST',
+                    body=json.dumps({
+                        'title': f'Unique Rate Limit Test Problem {idx}',
+                        'description': 'Substantive problem description for testing rate limit enforcement cleanly.',
+                    }),
+                )
+                assert code == 200
+            code, _, _ = dispatch_tornado(
+                self.app,
+                '/api/submissions',
+                method='POST',
+                body=json.dumps({
+                    'title': 'Sixth Blocked Rapid Submission Problem',
+                    'description': 'Substantive problem description exceeding per-IP sliding window limit.',
+                }),
+            )
+            assert code == 429

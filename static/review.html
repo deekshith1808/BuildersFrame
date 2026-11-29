@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Review Queue — BuildersFrame</title>
+  <meta name="description" content="Protected reviewer workspace to inspect, edit, approve, reject, or request changes on submitted real-world problems.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2316241B'/><text x='50%' y='66%' font-size='52' font-weight='700' fill='%23FAF9EF' text-anchor='middle' font-family='sans-serif'>BF</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261126b">
+  <style>
+    .review-shell {
+      min-height: 100svh;
+      position: relative;
+      z-index: 1;
+    }
+    .review-header {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .review-main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem 3.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .review-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .review-banner h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      color: var(--text-main);
+      margin-bottom: 0.25rem;
+    }
+    .smtp-status-card {
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      min-width: 280px;
+      max-width: 440px;
+      flex: 1 1 300px;
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .review-controls-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .status-tab-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .status-tab-btn {
+      border: 1px solid var(--border-medium);
+      background: var(--bg-surface-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.42rem 0.8rem;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+    }
+    .status-tab-btn.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: var(--text-inverse);
+    }
+    .submissions-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+    .submission-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .submission-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.55rem;
+    }
+    .mod-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-full);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .mod-pill.pending { background: var(--color-warning-soft); color: var(--color-warning); }
+    .mod-pill.needs_changes { background: #EBF2F7; color: #1E4E68; }
+    .mod-pill.approved, .mod-pill.published { background: var(--color-success-soft); color: var(--color-success); }
+    .mod-pill.rejected { background: var(--color-danger-soft); color: var(--color-danger); }
+    .submission-details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.65rem;
+      padding: 0.7rem 0.85rem;
+      margin: 0.7rem 0;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.8rem;
+    }
+    .submission-actions-row {
+      display: flex;
+      gap: 0.55rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .review-alert {
+      display: none;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .review-alert.error { display: block; background: var(--color-danger-soft); color: var(--color-danger); }
+    .review-alert.success { display: block; background: var(--color-success-soft); color: var(--color-success); }
+    @media (max-width: 640px) {
+      .review-header, .review-main {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      .review-banner, .submission-item {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#reviewMain">Skip to submission queue</a>
+
+  <div class="review-shell">
+    <header class="review-header">
+      <a href="/" class="brand-wrapper" style="text-decoration:none;">
+        <span class="brand-logo" aria-hidden="true">BF</span>
+        <span class="brand-text">
+          <span class="brand-title">BuildersFrame</span>
+          <span class="brand-tagline">Protected Reviewer Console</span>
+        </span>
+      </a>
+      <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+        <a href="/submit" class="btn btn-outline btn-sm">Public Submit Form</a>
+        <a href="/" class="btn btn-outline btn-sm">Live Website</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="reviewerSignOut()">Sign out</button>
+      </div>
+    </header>
+
+    <main id="reviewMain" class="review-main">
+      <section class="review-banner">
+        <div style="flex:1 1 360px; min-width:0;">
+          <p class="hero-eyebrow">Protected Moderation Area</p>
+          <h1>Real-World Problem Review Queue</h1>
+          <p style="color:var(--text-muted); font-size:0.9rem;" id="reviewerIdentityText">Verifying authorized reviewer session...</p>
+        </div>
+
+        <aside class="smtp-status-card" aria-label="SMTP Email Diagnostics">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <strong>SMTP &amp; Notification Config</strong>
+            <button type="button" class="btn btn-soft btn-sm" id="testEmailBtn" onclick="sendTestNotification()">Send Test Email</button>
+          </div>
+          <div id="smtpDiagnosticsText" style="color:var(--text-muted); line-height:1.45;">Loading email configuration status...</div>
+        </aside>
+      </section>
+
+      <div id="reviewAlertBox" class="review-alert" role="alert" aria-live="polite"></div>
+
+      <section class="review-controls-bar" aria-label="Filter submissions">
+        <div class="status-tab-row" role="tablist" aria-label="Filter by moderation status">
+          <button type="button" class="status-tab-btn active" data-status="pending" onclick="selectStatusTab('pending')">Pending (<span id="countPending">0</span>)</button>
+          <button type="button" class="status-tab-btn" data-status="needs_changes" onclick="selectStatusTab('needs_changes')">Needs Changes (<span id="countNeedsChanges">0</span>)</button>
+          <button type="button" class="status-tab-btn" data-status="approved" onclick="selectStatusTab('approved')">Approved (<span id="countApproved">0</span>)</button>
+          <button type="button" class="status-tab-btn" data-status="rejected" onclick="selectStatusTab('rejected')">Rejected (<span id="countRejected">0</span>)</button>
+          <button type="button" class="status-tab-btn" data-status="all" onclick="selectStatusTab('all')">All (<span id="countTotal">0</span>)</button>
+        </div>
+
+        <div style="display:flex; gap:0.5rem; align-items:center; flex:1 1 240px; max-width:340px;">
+          <label for="reviewSearchInput" class="sr-only">Search submissions</label>
+          <input type="search" id="reviewSearchInput" class="search-input" style="padding-left:0.85rem;" placeholder="Search title, code, submitter..." oninput="debouncedLoadSubmissions()">
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadSubmissions()">Refresh</button>
+        </div>
+      </section>
+
+      <section class="submissions-list" id="submissionsContainer" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Accessible Edit Submission Modal -->
+  <div class="modal-overlay" id="editSubmissionModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-sheet" style="max-width:680px;">
+      <div class="modal-header">
+        <div>
+          <p class="section-kicker" style="margin-bottom:0.15rem;">Reviewer Edit</p>
+          <h2 id="editModalTitle" style="font-size:1.15rem; font-weight:700;">Edit Problem Submission</h2>
+        </div>
+        <button type="button" class="close-btn" onclick="closeEditModal()" aria-label="Close edit modal">✕</button>
+      </div>
+      <form id="editSubmissionForm" onsubmit="event.preventDefault(); saveEditedSubmission();">
+        <div class="modal-body">
+          <input type="hidden" id="editSubId">
+          <div class="wizard-group">
+            <label for="editSubTitle">Problem Title</label>
+            <input type="text" id="editSubTitle" class="search-input" style="padding-left:0.85rem;" required minlength="8" maxlength="200">
+          </div>
+          <div class="wizard-group">
+            <label for="editSubDescription">Detailed Description</label>
+            <textarea id="editSubDescription" class="search-input" style="padding-left:0.85rem;" rows="5" required minlength="25" maxlength="4000"></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem;">
+            <div class="wizard-group">
+              <label for="editSubDomain">Category / Domain</label>
+              <input type="text" id="editSubDomain" class="search-input" style="padding-left:0.85rem;" maxlength="100" required>
+            </div>
+            <div class="wizard-group">
+              <label for="editSubTrack">Solution Scope</label>
+              <select id="editSubTrack" class="filter-select" style="width:100%;">
+                <option value="Software">Software</option>
+                <option value="Hardware">Hardware</option>
+                <option value="Both">Both</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem;">
+            <div class="wizard-group">
+              <label for="editSubLocation">Location / Affected Community</label>
+              <input type="text" id="editSubLocation" class="search-input" style="padding-left:0.85rem;" maxlength="200">
+            </div>
+            <div class="wizard-group">
+              <label for="editSubDifficulty">Capability Level</label>
+              <select id="editSubDifficulty" class="filter-select" style="width:100%;">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="editSubSourceUrl">Source or Supporting Link</label>
+            <input type="url" id="editSubSourceUrl" class="search-input" style="padding-left:0.85rem;" maxlength="500" placeholder="https://...">
+          </div>
+          <div class="wizard-group">
+            <label for="editSubStatus">Moderation Status</label>
+            <select id="editSubStatus" class="filter-select" style="width:100%;">
+              <option value="pending">Pending</option>
+              <option value="needs_changes">Needs Changes</option>
+              <option value="approved">Approved (Published Publicly)</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="wizard-group">
+            <label for="editSubNotes">Reviewer Notes</label>
+            <textarea id="editSubNotes" class="search-input" style="padding-left:0.85rem;" rows="2" maxlength="600" placeholder="Feedback or verification notes..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Edits</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let activeStatus = 'pending';
+    let loadedItems = [];
+    let searchTimer = null;
+    let lastFocused = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeEditModal();
+      });
+      await Promise.all([loadReviewerMe(), loadEmailDiagnostics(), loadSubmissions()]);
+    });
+
+    function showReviewAlert(msg, type = 'success') {
+      const box = document.getElementById('reviewAlertBox');
+      box.textContent = msg;
+      box.className = `review-alert ${type}`;
+    }
+
+    async function loadReviewerMe() {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = await res.json();
+        const el = document.getElementById('reviewerIdentityText');
+        if (!data.authenticated || !data.user || !data.user.is_developer) {
+          window.location.href = '/login?next=/review';
+          return;
+        }
+        el.textContent = `Signed in as ${data.user.full_name} (${data.user.email}) — Authorized Reviewer`;
+      } catch (e) {
+        showReviewAlert('Unable to verify session.', 'error');
+      }
+    }
+
+    async function loadEmailDiagnostics() {
+      const el = document.getElementById('smtpDiagnosticsText');
+      try {
+        const res = await fetch('/api/admin/email-status');
+        if (!res.ok) {
+          el.textContent = 'Unavailable without reviewer authorization.';
+          return;
+        }
+        const data = await res.json();
+        const d = data.email;
+        const smtpBadge = d.smtp_configured ? `Configured (${escapeHtml(d.smtp_host_masked)}:${d.smtp_port}, ${escapeHtml(d.transport)})` : 'Not configured (set SMTP_HOST in .env)';
+        const revBadge = d.reviewer_configured ? escapeHtml(d.reviewer_email_masked) : 'Not configured (set REVIEWER_EMAIL in .env)';
+        el.innerHTML = `
+          <div><strong>SMTP:</strong> ${smtpBadge}</div>
+          <div><strong>Reviewer Inbox:</strong> ${revBadge}</div>
+          <div><strong>Link Base:</strong> <code>${escapeHtml(d.site_base_url)}/review</code></div>
+        `;
+      } catch (e) {
+        el.textContent = 'Could not load SMTP diagnostics.';
+      }
+    }
+
+    async function sendTestNotification() {
+      const btn = document.getElementById('testEmailBtn');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/admin/test-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        showReviewAlert(data.message || 'Test request completed.', res.ok ? 'success' : 'error');
+      } catch (e) {
+        showReviewAlert('Network error sending test email.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Test Email';
+      }
+    }
+
+    function selectStatusTab(status) {
+      activeStatus = status;
+      document.querySelectorAll('.status-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.status === status);
+      });
+      loadSubmissions();
+    }
+
+    function debouncedLoadSubmissions() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadSubmissions, 200);
+    }
+
+    async function loadSubmissions() {
+      const container = document.getElementById('submissionsContainer');
+      const q = encodeURIComponent(document.getElementById('reviewSearchInput')?.value.trim() || '');
+      try {
+        const res = await fetch(`/api/admin/submissions?status=${encodeURIComponent(activeStatus)}&q=${q}`);
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = '/login?next=/review';
+          return;
+        }
+        const data = await res.json();
+        loadedItems = data.problems || [];
+        if (data.counts) {
+          document.getElementById('countPending').textContent = String(data.counts.pending || 0);
+          document.getElementById('countNeedsChanges').textContent = String(data.counts.needs_changes || 0);
+          document.getElementById('countApproved').textContent = String(data.counts.approved || 0);
+          document.getElementById('countRejected').textContent = String(data.counts.rejected || 0);
+          document.getElementById('countTotal').textContent = String(data.counts.total || 0);
+        }
+        renderSubmissionsList();
+      } catch (e) {
+        container.innerHTML = `<div class="submission-item">Failed to load submissions.</div>`;
+      }
+    }
+
+    function isSafeHttpUrl(url) {
+      if (!url) return false;
+      try {
+        const u = new URL(url);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function renderSubmissionsList() {
+      const container = document.getElementById('submissionsContainer');
+      if (!loadedItems.length) {
+        container.innerHTML = `
+          <div class="submission-item" style="text-align:center; color:var(--text-muted);">
+            No submissions found under status <strong>${escapeHtml(activeStatus)}</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = loadedItems.map(p => {
+        const modStatus = (p.moderation_status || 'published').toLowerCase();
+        const firstSource = Array.isArray(p.sources) && p.sources[0] && isSafeHttpUrl(p.sources[0].url) ? p.sources[0].url : '';
+        const fullDesc = p.context || p.summary || '';
+        const emailDisplay = p.submitter_email ? ` (${escapeHtml(p.submitter_email)})` : '';
+        return `
+          <article class="submission-item" aria-labelledby="title-${escapeHtml(p.id)}">
+            <div class="submission-meta-row">
+              <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+                <span class="mod-pill ${escapeHtml(modStatus)}">${escapeHtml(modStatus.replace('_', ' '))}</span>
+                <span class="chip">${escapeHtml(p.code || p.id)}</span>
+                <span class="chip">${escapeHtml(p.domain)}</span>
+                <span class="chip">${escapeHtml(p.category || 'Software')}</span>
+                <span class="chip">${escapeHtml(p.difficulty || 'Intermediate')}</span>
+              </div>
+              <span style="font-size:0.76rem; color:var(--text-subtle);">Checked: ${escapeHtml(p.checked_date || '')}</span>
+            </div>
+
+            <h2 id="title-${escapeHtml(p.id)}" style="font-size:1.12rem; margin-bottom:0.4rem;">${escapeHtml(p.title)}</h2>
+            <p style="font-size:0.9rem; color:var(--text-muted); white-space:pre-line;">${escapeHtml(fullDesc)}</p>
+
+            <div class="submission-details-grid">
+              <div><strong>Location / Community:</strong><br>${escapeHtml(p.affected_group || 'Unspecified')}</div>
+              <div><strong>Submitter:</strong><br>${escapeHtml(p.submitted_by || 'Anonymous')}${emailDisplay}</div>
+              <div><strong>Supporting Link:</strong><br>${firstSource ? `<a href="${escapeHtml(firstSource)}" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);">Open source link ↗</a>` : 'None provided'}</div>
+            </div>
+
+            <div class="wizard-group" style="margin-bottom:0.5rem;">
+              <label for="note-${escapeHtml(p.id)}" style="font-size:0.78rem;">Reviewer Notes</label>
+              <input type="text" id="note-${escapeHtml(p.id)}" class="search-input" style="padding-left:0.8rem; font-size:0.84rem;" value="${escapeHtml(p.review_notes || '')}" placeholder="Reason or requested edits...">
+            </div>
+
+            <div class="submission-actions-row">
+              <button type="button" class="btn btn-primary btn-sm" onclick="moderateSubmission('${escapeHtml(p.id)}', 'approve')">Approve &amp; Publish</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="moderateSubmission('${escapeHtml(p.id)}', 'needs_changes')">Needs Changes</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="moderateSubmission('${escapeHtml(p.id)}', 'reject')">Reject</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openEditModal('${escapeHtml(p.id)}')">Edit Details</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function moderateSubmission(problemId, action) {
+      const noteEl = document.getElementById(`note-${problemId}`);
+      const reviewNotes = noteEl ? noteEl.value.trim() : '';
+      try {
+        const res = await fetch('/api/admin/submissions/review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ problem_id: problemId, action, review_notes: reviewNotes })
+        });
+        const data = await res.json();
+        showReviewAlert(data.message || 'Status updated.', res.ok ? 'success' : 'error');
+        if (res.ok) await loadSubmissions();
+      } catch (e) {
+        showReviewAlert('Network error updating submission.', 'error');
+      }
+    }
+
+    function openEditModal(problemId) {
+      const item = loadedItems.find(p => p.id === problemId);
+      if (!item) return;
+      lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.getElementById('editSubId').value = item.id;
+      document.getElementById('editSubTitle').value = item.title || '';
+      document.getElementById('editSubDescription').value = item.context || item.summary || '';
+      document.getElementById('editSubDomain').value = item.domain || '';
+      document.getElementById('editSubTrack').value = item.category || 'Software';
+      document.getElementById('editSubLocation').value = item.affected_group || '';
+      document.getElementById('editSubDifficulty').value = item.difficulty || 'Intermediate';
+      const firstSource = Array.isArray(item.sources) && item.sources[0] ? item.sources[0].url : '';
+      document.getElementById('editSubSourceUrl').value = firstSource || '';
+      const mod = item.moderation_status === 'published' ? 'approved' : (item.moderation_status || 'pending');
+      document.getElementById('editSubStatus').value = mod;
+      document.getElementById('editSubNotes').value = item.review_notes || '';
+
+      const modal = document.getElementById('editSubmissionModal');
+      modal.classList.add('active');
+      requestAnimationFrame(() => document.getElementById('editSubTitle')?.focus());
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('editSubmissionModal');
+      if (modal) modal.classList.remove('active');
+      if (lastFocused && typeof lastFocused.focus === 'function') {
+        lastFocused.focus();
+        lastFocused = null;
+      }
+    }
+
+    async function saveEditedSubmission() {
+      const id = document.getElementById('editSubId').value;
+      const btn = document.getElementById('saveEditBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/admin/submissions/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('editSubTitle').value.trim(),
+            description: document.getElementById('editSubDescription').value.trim(),
+            domain: document.getElementById('editSubDomain').value.trim(),
+            track_type: document.getElementById('editSubTrack').value,
+            location_or_community: document.getElementById('editSubLocation').value.trim(),
+            difficulty: document.getElementById('editSubDifficulty').value,
+            source_url: document.getElementById('editSubSourceUrl').value.trim(),
+            moderation_status: document.getElementById('editSubStatus').value,
+            review_notes: document.getElementById('editSubNotes').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showReviewAlert(data.message || 'Unable to save edits.', 'error');
+          return;
+        }
+        closeEditModal();
+        showReviewAlert(data.message || 'Submission updated.', 'success');
+        await loadSubmissions();
+      } catch (e) {
+        showReviewAlert('Network error saving submission.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function reviewerSignOut() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

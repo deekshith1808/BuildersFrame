@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=20261126b">
   <style>
     .auth-page-shell {
       min-height: 100svh;
@@ -27,6 +27,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
+      flex-wrap: wrap;
     }
     .auth-main {
       flex: 1;
@@ -35,7 +36,7 @@
       margin: 0 auto;
       padding: 1.5rem 1.5rem 3rem 1.5rem;
       display: grid;
-      grid-template-columns: 1fr 1.05fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
       gap: 3rem;
       align-items: center;
     }
@@ -43,6 +44,7 @@
       display: flex;
       flex-direction: column;
       gap: 1rem;
+      min-width: 0;
     }
     .auth-intro-col h1 {
       font-size: clamp(1.85rem, 3.2vw, 2.55rem);
@@ -82,7 +84,7 @@
     }
     .auth-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.35rem;
       background: var(--bg-surface-subtle);
       border: 1px solid var(--border-subtle);
@@ -103,6 +105,32 @@
     .auth-tab-btn.active {
       background: var(--color-primary);
       color: var(--text-inverse);
+    }
+    .auth-mode-switch {
+      display: inline-flex;
+      gap: 0.35rem;
+      padding: 0.2rem;
+      border-radius: var(--radius-xs);
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 1rem;
+      width: 100%;
+    }
+    .auth-mode-pill {
+      flex: 1 1 0;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.42rem 0.6rem;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+    }
+    .auth-mode-pill.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: var(--shadow-xs);
     }
     .auth-field {
       margin-bottom: 0.9rem;
@@ -131,8 +159,79 @@
     }
     .auth-grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.75rem;
+    }
+    .otp-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+    .otp-header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-primary);
+      background: var(--bg-sage-wash);
+      border: 1px solid var(--border-sage);
+      border-radius: 99px;
+      padding: 0.25rem 0.7rem;
+      width: fit-content;
+    }
+    .otp-digit-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .otp-digit-input {
+      width: 100%;
+      min-width: 0;
+      height: 52px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-medium);
+      background: var(--bg-surface-subtle);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+    }
+    .otp-digit-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(45, 94, 64, 0.16);
+      transform: translateY(-1px);
+    }
+    .otp-preview-banner {
+      display: none;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      background: rgba(163, 177, 156, 0.18);
+      border: 1px dashed var(--border-sage);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .otp-preview-banner.visible {
+      display: flex;
+    }
+    .otp-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
     }
     .auth-alert {
       padding: 0.65rem 0.85rem;
@@ -184,6 +283,13 @@
       }
       .auth-header {
         padding: 0.85rem 1rem;
+      }
+      .otp-digit-grid {
+        gap: 0.35rem;
+      }
+      .otp-digit-input {
+        height: 46px;
+        font-size: 1.15rem;
       }
     }
   </style>
@@ -238,13 +344,18 @@
 
           <!-- Sign In Form -->
           <form id="loginForm" onsubmit="event.preventDefault(); submitLogin();">
+            <div class="auth-mode-switch" role="group" aria-label="Sign in method">
+              <button type="button" class="auth-mode-pill active" id="modePasswordBtn" onclick="setLoginMethod('password')">Password Sign In</button>
+              <button type="button" class="auth-mode-pill" id="modeOtpBtn" onclick="setLoginMethod('otp')">Email OTP Sign In</button>
+            </div>
+
             <div class="auth-field">
               <label for="loginEmail">Email Address</label>
               <input type="email" id="loginEmail" class="auth-input" placeholder="you@college.edu" required autocomplete="email">
             </div>
-            <div class="auth-field">
+            <div class="auth-field" id="loginPasswordField">
               <label for="loginPassword">Password</label>
-              <input type="password" id="loginPassword" class="auth-input" placeholder="Enter your password" required autocomplete="current-password">
+              <input type="password" id="loginPassword" class="auth-input" placeholder="Enter your password" autocomplete="current-password">
             </div>
             <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.35rem;" id="loginSubmitBtn">
               Sign In to Workspace →
@@ -252,10 +363,14 @@
 
             <div class="demo-account-box">
               <div>
-                <strong>Sample DB Student Account:</strong><br>
-                <code>builder@kpriet.ac.in</code> / <code>builders2026</code>
+                <strong>Sample DB Accounts:</strong><br>
+                <code>builder@kpriet.ac.in</code> / <code>builders2026</code><br>
+                <span style="font-size:0.74rem;">Dev Reviewer: <code>dev@buildersframe.local</code></span>
               </div>
-              <button type="button" class="btn btn-soft btn-sm" onclick="fillAndLoginDemo()">Use Sample Account</button>
+              <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-soft btn-sm" onclick="fillAndLoginDemo()">Student Demo</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="fillAndLoginDev()">Dev Account</button>
+              </div>
             </div>
           </form>
 
@@ -310,8 +425,48 @@
             </div>
 
             <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;" id="regSubmitBtn">
-              Create Account &amp; Enter Workspace →
+              Create Account &amp; Send OTP →
             </button>
+          </form>
+
+          <!-- 6-Digit OTP Confirmation Panel -->
+          <form id="otpVerifyPanel" class="otp-panel" style="display:none;" onsubmit="event.preventDefault(); submitOtpVerification();">
+            <span class="otp-header-badge">OTP Confirmation</span>
+            <div>
+              <h2 style="font-size:1.22rem; margin-bottom:0.25rem;" id="otpHeading">Verify Your 6-Digit Code</h2>
+              <p style="font-size:0.84rem; color:var(--text-muted);">
+                Enter the 6-digit verification code for <strong id="otpTargetEmail" style="color:var(--text-main);"></strong>.
+              </p>
+            </div>
+
+            <div id="otpPreviewBanner" class="otp-preview-banner">
+              <div>
+                <strong>Local Preview Mode</strong> (SMTP not configured):<br>
+                Code: <code id="otpPreviewCode" style="font-size:0.95rem; font-weight:700;"></code>
+              </div>
+              <button type="button" class="btn btn-soft btn-sm" onclick="fillPreviewOtp()">Auto-Fill OTP</button>
+            </div>
+
+            <div class="auth-field" style="margin-bottom:0.25rem;">
+              <label for="otpDigit0">6-Digit OTP Code</label>
+              <div class="otp-digit-grid" id="otpDigitGrid">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit0" class="otp-digit-input" autocomplete="one-time-code" aria-label="OTP digit 1">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit1" class="otp-digit-input" aria-label="OTP digit 2">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit2" class="otp-digit-input" aria-label="OTP digit 3">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit3" class="otp-digit-input" aria-label="OTP digit 4">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit4" class="otp-digit-input" aria-label="OTP digit 5">
+                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit5" class="otp-digit-input" aria-label="OTP digit 6">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="verifyOtpBtn">
+              Confirm OTP &amp; Enter Workspace →
+            </button>
+
+            <div class="otp-actions-row">
+              <button type="button" class="btn btn-outline btn-sm" id="resendOtpBtn" onclick="resendOtpCode()">Resend OTP</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="exitOtpPanel()">← Back to Forms</button>
+            </div>
           </form>
         </div>
       </section>
@@ -326,11 +481,137 @@
       'YOLOv8/v11', 'UI/UX (Figma)', 'Docker'
     ];
     let selectedRegSkills = ['Python', 'React', 'FastAPI'];
+    let loginMethod = 'password';
+    let otpState = { email: '', purpose: 'register', previewCode: '', returnTab: 'login' };
+    let resendCooldownTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       renderRegSkills();
+      setupOtpInputs();
       checkCurrentSession();
     });
+
+    function setupOtpInputs() {
+      const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
+      inputs.forEach((input, idx) => {
+        input.addEventListener('input', (e) => {
+          const digits = (e.target.value || '').replace(/\D/g, '');
+          if (digits.length > 1) {
+            digits.slice(0, 6).split('').forEach((d, offset) => {
+              if (inputs[offset]) inputs[offset].value = d;
+            });
+            inputs[Math.min(digits.length - 1, 5)].focus();
+            return;
+          }
+          e.target.value = digits;
+          if (digits && idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+          }
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !input.value && idx > 0) {
+            inputs[idx - 1].focus();
+          }
+        });
+        input.addEventListener('paste', (e) => {
+          const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+          if (text) {
+            e.preventDefault();
+            text.slice(0, 6).split('').forEach((d, offset) => {
+              if (inputs[offset]) inputs[offset].value = d;
+            });
+            inputs[Math.min(text.length, 6) - 1]?.focus();
+          }
+        });
+      });
+    }
+
+    function getEnteredOtpCode() {
+      return Array.from(document.querySelectorAll('.otp-digit-input')).map(el => el.value.trim()).join('');
+    }
+
+    function clearOtpDigits() {
+      document.querySelectorAll('.otp-digit-input').forEach(el => { el.value = ''; });
+    }
+
+    function fillPreviewOtp() {
+      if (!otpState.previewCode) return;
+      const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
+      otpState.previewCode.split('').slice(0, 6).forEach((d, i) => {
+        if (inputs[i]) inputs[i].value = d;
+      });
+      inputs[5]?.focus();
+    }
+
+    function setLoginMethod(method) {
+      loginMethod = method;
+      hideAlert();
+      document.getElementById('modePasswordBtn').classList.toggle('active', method === 'password');
+      document.getElementById('modeOtpBtn').classList.toggle('active', method === 'otp');
+      const pwField = document.getElementById('loginPasswordField');
+      const pwInput = document.getElementById('loginPassword');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      if (method === 'otp') {
+        pwField.style.display = 'none';
+        pwInput.required = false;
+        submitBtn.textContent = 'Send 6-Digit Login OTP →';
+      } else {
+        pwField.style.display = 'block';
+        pwInput.required = true;
+        submitBtn.textContent = 'Sign In to Workspace →';
+      }
+    }
+
+    function enterOtpPanel(data, returnTab) {
+      otpState = {
+        email: data.email || '',
+        purpose: data.purpose || 'register',
+        previewCode: data.dev_otp_preview || '',
+        returnTab: returnTab || 'login'
+      };
+      clearOtpDigits();
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('otpVerifyPanel').style.display = 'flex';
+      document.getElementById('otpTargetEmail').textContent = otpState.email;
+      document.getElementById('otpHeading').textContent =
+        otpState.purpose === 'register' ? 'Confirm Your Email with OTP' : 'Sign-In OTP Confirmation';
+
+      const banner = document.getElementById('otpPreviewBanner');
+      if (otpState.previewCode) {
+        document.getElementById('otpPreviewCode').textContent = otpState.previewCode;
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+      startResendCooldown(20);
+      setTimeout(() => document.getElementById('otpDigit0')?.focus(), 50);
+    }
+
+    function exitOtpPanel() {
+      document.getElementById('otpVerifyPanel').style.display = 'none';
+      switchAuthTab(otpState.returnTab || 'login');
+    }
+
+    function startResendCooldown(seconds) {
+      const btn = document.getElementById('resendOtpBtn');
+      if (!btn) return;
+      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+      let remaining = seconds;
+      btn.disabled = true;
+      btn.textContent = `Resend OTP (${remaining}s)`;
+      resendCooldownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = 'Resend OTP';
+        } else {
+          btn.textContent = `Resend OTP (${remaining}s)`;
+        }
+      }, 1000);
+    }
 
     function renderRegSkills() {
       const box = document.getElementById('regSkillsPicker');
@@ -350,6 +631,7 @@
 
     function switchAuthTab(tab) {
       hideAlert();
+      document.getElementById('otpVerifyPanel').style.display = 'none';
       document.querySelectorAll('.auth-tab-btn').forEach(b => {
         const active = b.dataset.authTab === tab;
         b.classList.toggle('active', active);
@@ -371,16 +653,31 @@
       box.textContent = '';
     }
 
+    function getSafeNextUrl() {
+      const next = new URLSearchParams(window.location.search).get('next') || '/';
+      return (next.startsWith('/') && !next.startsWith('//')) ? next : '/';
+    }
+
     async function checkCurrentSession() {
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
         if (data.authenticated && data.user) {
+          const nextUrl = getSafeNextUrl();
+          if (nextUrl === '/review' && data.user.is_developer) {
+            window.location.href = '/review';
+            return;
+          }
           document.getElementById('authFormsWrapper').style.display = 'none';
           document.getElementById('alreadySignedInView').style.display = 'block';
           document.getElementById('signedInUserName').textContent = `Signed in as ${data.user.full_name}`;
+          const roleTag = data.user.is_developer ? ' • Authorized Reviewer' : '';
           document.getElementById('signedInUserMeta').textContent =
-            `${data.user.email} • ${data.user.level} • ${data.user.college || data.user.location}`;
+            `${data.user.email} • ${data.user.level} • ${data.user.college || data.user.location}${roleTag}`;
+          if (nextUrl === '/review' && !data.user.is_developer) {
+            document.getElementById('signedInUserMeta').textContent +=
+              ' — Reviewer privileges required for /review. Sign out to switch accounts.';
+          }
         }
       } catch (e) {
         // Stay on auth forms if session check fails
@@ -391,19 +688,39 @@
       hideAlert();
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true;
+      const email = document.getElementById('loginEmail').value.trim();
       try {
+        if (loginMethod === 'otp') {
+          const res = await fetch('/api/auth/send-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, purpose: 'login' })
+          });
+          const data = await res.json();
+          if (data.otp_required) {
+            showAlert(data.message || '6-digit OTP ready for verification.', 'success');
+            enterOtpPanel(data, 'login');
+          } else {
+            showAlert(data.message || 'Could not send login OTP');
+          }
+          return;
+        }
+
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            email: document.getElementById('loginEmail').value,
+            email,
             password: document.getElementById('loginPassword').value
           })
         });
         const data = await res.json();
-        if (data.status === 'success') {
-          showAlert('Signed in! Redirecting to workspace...', 'success');
-          window.location.href = '/';
+        if (data.status === 'success' && data.authenticated) {
+          showAlert('Signed in! Redirecting...', 'success');
+          window.location.href = getSafeNextUrl();
+        } else if (data.otp_required) {
+          showAlert(data.message || 'Please confirm the OTP code to continue.', 'success');
+          enterOtpPanel(data, 'login');
         } else {
           showAlert(data.message || 'Sign in failed');
         }
@@ -415,8 +732,16 @@
     }
 
     function fillAndLoginDemo() {
+      setLoginMethod('password');
       document.getElementById('loginEmail').value = 'builder@kpriet.ac.in';
       document.getElementById('loginPassword').value = 'builders2026';
+      submitLogin();
+    }
+
+    function fillAndLoginDev() {
+      setLoginMethod('password');
+      document.getElementById('loginEmail').value = 'dev@buildersframe.local';
+      document.getElementById('loginPassword').value = 'devreview2026';
       submitLogin();
     }
 
@@ -439,7 +764,10 @@
           })
         });
         const data = await res.json();
-        if (data.status === 'success') {
+        if (data.otp_required) {
+          showAlert(data.message || 'Enter the 6-digit OTP to verify your account.', 'success');
+          enterOtpPanel(data, 'register');
+        } else if (data.status === 'success' && data.authenticated) {
           showAlert('Account created! Redirecting to workspace...', 'success');
           window.location.href = '/';
         } else {
@@ -447,6 +775,63 @@
         }
       } catch (err) {
         showAlert('Network error contacting authentication server');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function resendOtpCode() {
+      hideAlert();
+      const btn = document.getElementById('resendOtpBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: otpState.email, purpose: otpState.purpose })
+        });
+        const data = await res.json();
+        if (data.otp_required) {
+          showAlert('Fresh 6-digit OTP issued.', 'success');
+          enterOtpPanel(data, otpState.returnTab);
+        } else {
+          showAlert(data.message || 'Failed to resend OTP');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        showAlert('Network error while resending OTP');
+        btn.disabled = false;
+      }
+    }
+
+    async function submitOtpVerification() {
+      hideAlert();
+      const code = getEnteredOtpCode();
+      if (code.length !== 6) {
+        showAlert('Please enter all 6 digits of your OTP code.');
+        return;
+      }
+      const btn = document.getElementById('verifyOtpBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: otpState.email,
+            purpose: otpState.purpose,
+            code
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success' && data.authenticated) {
+          showAlert(data.message || 'OTP verified! Redirecting...', 'success');
+          window.location.href = getSafeNextUrl();
+        } else {
+          showAlert(data.message || 'OTP verification failed');
+        }
+      } catch (err) {
+        showAlert('Network error verifying OTP');
       } finally {
         btn.disabled = false;
       }

@@ -1,0 +1,1715 @@
+[
+  {
+    "id": "sih-26240",
+    "code": "SIH26240",
+    "title": "AI-Based Spring Revival and Recharge Planning for Tribal Areas",
+    "organization": "Ministry of Tribal Affairs",
+    "domain": "Smart Agriculture",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Tribal Affairs (Agriculture, FoodTech & Rural Development track)",
+    "summary": "I. Description A. Background Springs are an important source of water for communities in hilly and tribal regions. The availability and sustainability of spring water depends on the recharge of the underlying aquifer. However, the recharge zone from which rainfall contributes to a particular spring is often difficult to identify through surface observations alone. Groundwater movement is influenced by terrain...",
+    "context": "I. Description A. Background Springs are an important source of water for communities in hilly and tribal regions. The availability and sustainability of spring water depends on the recharge of the underlying aquifer. However, the recharge zone from which rainfall contributes to a particular spring is often difficult to identify through surface observations alone. Groundwater movement is influenced by terrain, geological structures, slope, drainage patterns, rainfall and land-use characteristics. Identification of the recharge zone and selection of suitable locations for recharge interventions therefore requires integration of multiple spatial and hydrogeological parameters along with field-based assessment. At present, identification of recharge zones and suitable locations for recharge interventions often requires site-specific field surveys and specialised hydrogeological expertise. This can be time-consuming and difficult to scale across remote and geographically challenging tribal areas. There is a need for a technology-enabled decision-support mechanism that can help field agencies identify and prioritise potential recharge areas and intervention sites using available data. B",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "FastAPI"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26240) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26240)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Tribal Affairs's stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26231",
+    "code": "SIH26231",
+    "title": "Digital Companion for Field Drug Testing",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Healthcare & Biomedical",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (MedTech / BioTech / HealthTech track)",
+    "summary": "Background: Field drug-testing kits currently in use rely on visual interpretation of a colour-change reaction. This makes results subjective, difficult to standardise across officers, and leaves no verifiable record that a test was actually conducted at a given place and time. As a result, field test outcomes cannot presently be relied upon as documentary evidence. Description: Participants are to build a mobile...",
+    "context": "Background: Field drug-testing kits currently in use rely on visual interpretation of a colour-change reaction. This makes results subjective, difficult to standardise across officers, and leaves no verifiable record that a test was actually conducted at a given place and time. As a result, field test outcomes cannot presently be relied upon as documentary evidence. Description: Participants are to build a mobile application that works alongside existing colorimetric field-test kits (no new hardware). The application should: Expected Deliverables: A working mobile/web application prototype demonstrating image capture, automated result classification, and generation of a signed digital record. Note to Participants: The output of this application is a presumptive field-test result and a supporting digital record; it does not replace laboratory confirmatory testing.",
+    "constraints": "A working mobile/web application prototype demonstrating image capture, automated result classification, and generation of a signed digital record. Note to Participants: The output of this application is a presumptive field-test result and a supporting digital record; it does not replace laboratory confirmatory testing.",
+    "required_skills": [
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "React",
+      "Flutter",
+      "Embedded C/ESP32"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26231) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26231)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining TensorFlow/PyTorch + OpenCV + React tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "sih-26255",
+    "code": "SIH26255",
+    "title": "Development of a solution using AI and ML to monitor the functionality of FHTC in real time at both the Gram Panchayat and household levels. This solution should provide alerts on water quality issues",
+    "organization": "Ministry of Jal Shakti (MoJS)",
+    "domain": "Clean Water & Sanitation",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Jal Shakti (MoJS) (Clean & Green Technology track)",
+    "summary": "Expected Outcomes: 1\\. Development of an AI and Machine Learning-enabled platform for real-time monitoring of Functional Household Tap Connections and rural water supply service delivery. 2. Early identification and prediction of service disruptions, water quality issues, and infrastructure failures, enabling timely corrective actions. 3. Strengthened community participation through mobile-based citizen feedback...",
+    "context": "Expected Outcomes: 1\\. Development of an AI and Machine Learning-enabled platform for real-time monitoring of Functional Household Tap Connections and rural water supply service delivery. 2. Early identification and prediction of service disruptions, water quality issues, and infrastructure failures, enabling timely corrective actions. 3. Strengthened community participation through mobile-based citizen feedback, grievance reporting, and service validation mechanisms. 4. Automatic integration of monitoring data with IMIS, Sujal Gaon IDs,and other Jal Jeevan Mission digital platforms for seamless data management. 5. Improved operational efficiency, preventive maintenance planning,transparency, and evidence-based decision-making for sustainable rural drinking water service delivery. 6. Enhanced reliability, accountability, and long-term sustainability of Functional Household Tap Connections through continuous AI-assisted monitoring and analytics.",
+    "constraints": "1\\. Development of an AI and Machine Learning-enabled platform for real-time monitoring of Functional Household Tap Connections and rural water supply service delivery. 2. Early identification and prediction of service disruptions, water quality issues, and infrastructure failures, enabling timely corrective actions. 3. Strengthened community participation through mobile-based citizen feedback, gr",
+    "required_skills": [
+      "Python",
+      "Time Series Forecasting",
+      "React",
+      "FastAPI",
+      "Flutter"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26255) under theme 'Clean & Green Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26255)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Jal Shakti (MoJS)'s stated Clean & Green Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + Time Series Forecasting + React tailored to Clean & Green Technology."
+  },
+  {
+    "id": "sih-26185",
+    "code": "SIH26185",
+    "title": "Helmet mounted conformal antenna for tactical communications in urban CQB environments.",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Renewable Energy",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Robotics and Drones track)",
+    "summary": "Background During high-intensity urban counter-terrorism (CT) and Close-Quarter Battle (CQB) operations, the National Security Guard (NSG) operates in highly restrictive indoor spaces like closed rooms, basement areas, narrow corridors and stairwells. For seamless communication, commandos rely on vest-mounted handheld tactical radios. These systems traditionally use rigid, protruding omnidirectional whip antennas...",
+    "context": "Background During high-intensity urban counter-terrorism (CT) and Close-Quarter Battle (CQB) operations, the National Security Guard (NSG) operates in highly restrictive indoor spaces like closed rooms, basement areas, narrow corridors and stairwells. For seamless communication, commandos rely on vest-mounted handheld tactical radios. These systems traditionally use rigid, protruding omnidirectional whip antennas mounted on top of the radio itself. In fast-paced operations in confined spaces, these external whip antennas not only restricts ranges but also present an obstruction or cause frequent snagging on obstacles like door frames, windows or loose and hanging objects which can damage the the radio interface or obstruct his tactical movement. Description Traditional whip antennas pose significant operational limitations. When an assault team enters a reinforced concrete or steel/glass-framed building, the RF signals radiated from a vest-mounted antenna suffers from severe attenuation and fading as the signals are tend to be blocked by virtue of its low positioning. Additionally, omnidirectional radiation patterns make the team vulnerable to electronic eavesdropping or directiona",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "FastAPI",
+      "Embedded C/ESP32",
+      "Signal Processing"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26185) under theme 'Robotics and Drones'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26185)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Robotics and Drones workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + OpenCV + FastAPI tailored to Robotics and Drones."
+  },
+  {
+    "id": "sih-26237",
+    "code": "SIH26237",
+    "title": "Cryptographic Attribution and Immutable Decryption Provenance for Multi-Recipient Encrypted Document Distribution",
+    "organization": "Ministry of Defence",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Defence (Blockchain & Cybersecurity track)",
+    "summary": "Description Sensitive documents are often distributed under a broadcast-encrypt, individually-decrypt model, where a sender encrypts a file once and each recipient decrypts it independently using their own credentials. When such a file is shared with a single recipient, a leak is trivially attributable. However, when the same file is distributed to a group of recipients, every recipient who was capable of decrypting...",
+    "context": "Description Sensitive documents are often distributed under a broadcast-encrypt, individually-decrypt model, where a sender encrypts a file once and each recipient decrypts it independently using their own credentials. When such a file is shared with a single recipient, a leak is trivially attributable. However, when the same file is distributed to a group of recipients, every recipient who was capable of decrypting it becomes an equally plausible suspect if the file leaks, since the decrypted content is identical for all of them and carries no trace of which specific decryption produced the leaked copy. Existing safeguards such as server-side access logs and static watermarks applied before distribution do not solve this. Access logs can be altered by a privileged administrator, and a watermark that is identical across all recipients reproduces the same attribution problem it is meant to solve. Expected Outcome Teams are expected to build a system that generates a unique, invisible forensic watermark at the moment of decryption, specific to each recipient's session, so that every decrypted copy is visually identical but forensically distinct. Each decryption event must be cryptogr",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "FastAPI",
+      "Flutter",
+      "Embedded C/ESP32",
+      "Web3 / Cryptography"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26237) under theme 'Blockchain & Cybersecurity'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26237)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Defence's stated Blockchain & Cybersecurity workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + FastAPI + Flutter tailored to Blockchain & Cybersecurity."
+  },
+  {
+    "id": "sih-26192",
+    "code": "SIH26192",
+    "title": "Flash Flood Prediction System for Hilly Regions using Multi-Source Data",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Disaster Management track)",
+    "summary": "Background Hilly states in India are highly vulnerable to landslides and flash floods,which often occur with very short warning times. These sudden events result in significant loss of lives and property, and current early warning mechanisms are inadequate for hyper-local prediction and timely evacuation. Description The proposed initiative aims to develop a predictive system that integrates multiple data sources -...",
+    "context": "Background Hilly states in India are highly vulnerable to landslides and flash floods,which often occur with very short warning times. These sudden events result in significant loss of lives and property, and current early warning mechanisms are inadequate for hyper-local prediction and timely evacuation. Description The proposed initiative aims to develop a predictive system that integrates multiple data sources - rainfall data, soil moisture sensors,slope stability models, historical landslide inventories, and real-time IoT inputs. By combining these datasets, the system will generate hyper-local forecasts at the village or ward level, providing sufficient lead time for evacuation and risk mitigation. Expected Solution A comprehensive flash flood prediction system that Integrates rainfall,soil moisture, slope stability, and historical disaster data, utilizes IoT sensors for real-time monitoring, issues hyper-local early warnings at village/ward level, and provides actionable lead time for evacuation and disaster preparedness.",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "Time Series Forecasting",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26192) under theme 'Disaster Management'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26192)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Disaster Management workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + Time Series Forecasting + IoT / Sensors tailored to Disaster Management."
+  },
+  {
+    "id": "sih-26262",
+    "code": "SIH26262",
+    "title": "Integrated AICTE Approval Workflow Automation, Compliance Monitoring and Alert Management System",
+    "organization": "AICTE",
+    "domain": "Smart Education",
+    "category": "Software",
+    "affected_group": "Stakeholders under AICTE (Smart Automation track)",
+    "summary": "Background AICTE processes applications from technical institutions through different stages, including scrutiny/re-scrutiny, Expert Visit Committee (EVC), SAC/SHC and other stages prescribed under the applicable Approval Process Handbook (APH). Certain approvals are also granted subject to time-bound undertakings and compliance requirements, including the submission and renewal of prescribed documents such as lease...",
+    "context": "Background AICTE processes applications from technical institutions through different stages, including scrutiny/re-scrutiny, Expert Visit Committee (EVC), SAC/SHC and other stages prescribed under the applicable Approval Process Handbook (APH). Certain approvals are also granted subject to time-bound undertakings and compliance requirements, including the submission and renewal of prescribed documents such as lease documents. Monitoring application movement, stage-wise pendency, EVC scheduling, institutional undertakings, compliance submissions and document validity across different Regions and responsible officials involves coordination and follow-up. There is a need for a unified digital platform that automates approval-related workflows, monitors institutional compliance and generates timely alerts for pending, upcoming and overdue actions. Problem Statement Develop an integrated, secure and configurable digital platform for end-to-end automation and monitoring of AICTE approval-related workflows, covering application routing, scrutiny stages, EVC scheduling, pendency monitoring, time-bound undertakings, institutional compliance and validity of prescribed documents. The system ",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React",
+      "FastAPI",
+      "Flutter"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26262) under theme 'Smart Automation'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26262)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with AICTE's stated Smart Automation workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React + FastAPI tailored to Smart Automation."
+  },
+  {
+    "id": "sih-26179",
+    "code": "SIH26179",
+    "title": "To build an AI-powered retail intelligence platform that delivers real-time shopper analytics, automated inventory visibility, and proactive queue management through on-device AI,enabling retailers to",
+    "organization": "Qualcomm Inc",
+    "domain": "Smart Mobility & Transport",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Qualcomm Inc (Miscellaneous track)",
+    "summary": "Background India's retail sector includes millions of neighborhood stores, supermarkets,pharmacies, and large-format retail outlets that serve high customer volumes every day. Retailers face challenges such as inventory shrinkage, stock-outs, long billing queues, inefficient shelf replenishment, and limited visibility into shopper behavior. Many stores, especially in Tier-2 and Tier-3 cities, also operate with...",
+    "context": "Background India's retail sector includes millions of neighborhood stores, supermarkets,pharmacies, and large-format retail outlets that serve high customer volumes every day. Retailers face challenges such as inventory shrinkage, stock-outs, long billing queues, inefficient shelf replenishment, and limited visibility into shopper behavior. Many stores, especially in Tier-2 and Tier-3 cities, also operate with constrained internet connectivity and require solutions that can function reliably without continuous cloud access. Recent advances in edge AI allow cameras and sensors to perform real-time analytics directly on local devices, enabling faster decisions, improved privacy,reduced bandwidth consumption, and uninterrupted operation even during connectivity outages. Hybrid and edge AI approaches are increasingly being adopted for real-time monitoring and decision support across multiple industries. Description Design an Intelligent Retail Analytics System that uses smart cameras and on-device AI to monitor retail operations in real time. The system should analyze shopper movement, inventory levels, and checkout queues without requiring constant cloud processing.The solution should",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26179) under theme 'Miscellaneous'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26179)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Qualcomm Inc's stated Miscellaneous workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + OpenCV tailored to Miscellaneous."
+  },
+  {
+    "id": "sih-26236",
+    "code": "SIH26236",
+    "title": "AI-based Intelligent Food Packaging Material Recommendation System for Food Commodities",
+    "organization": "Ministry of Food Processing Industries (MoFPI)",
+    "domain": "Smart Agriculture",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Food Processing Industries (MoFPI) (Agriculture, FoodTech & Rural Development track)",
+    "summary": "The proposed project aims to develop an AI-powered intelligent packaging recommendation application that suggests suitable packaging materials and packaging specifications for different food commodities. The system will take input parameters such as commodity type, moisture content, oil/fat content, pH, respiration rate, desired shelf life, storage temperature, relative humidity, transportation conditions, and...",
+    "context": "Background: Packaging plays a very important role in maintaining the quality, safety, and shelf life of food products during storage, transportation, and distribution. Different food commodities require different packaging materials depending on their physical, chemical, and biological properties. Selection of improper packaging material may result in moisture absorption, oxidation, microbial spoilage, texture degradation, nutrient loss, and reduced shelf life. At present, packaging material selection is mostly dependent on expert knowledge and manual analysis. Small food industries, startups, farmers, and local manufacturers often face difficulties in selecting suitable packaging materials because of the lack of technical knowledge regarding barrier properties, permeability, storage conditions, and food-packaging compatibility. Fresh fruits and vegetables also continue respiration after harvesting, which further complicates packaging selection because oxygen and carbon dioxide transmission through packaging films must be properly controlled. Therefore, there is a need for an intelligent software system that can automatically recommend optimized packaging materials and packaging sp",
+    "constraints": "The expected solution is an intelligent software platform capable of automatically recommending optimized food packaging materials and packaging specifications for different commodities. The system should: The developed application should function as a smart decision-support tool for the food processing and packaging industry.",
+    "required_skills": [
+      "Python",
+      "Time Series Forecasting",
+      "React",
+      "Flutter"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26236) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26236)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Food Processing Industries (MoFPI)'s stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + Time Series Forecasting + React tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26230",
+    "code": "SIH26230",
+    "title": "Breath-Based Detection Device for Drug Consumption",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Healthcare & Biomedical",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (MedTech / BioTech / HealthTech track)",
+    "summary": "Background: Law enforcement agencies currently lack a reliable, portable, non-invasive method to detect recent drug consumption in the field, comparable to a breathalyzer used for alcohol detection. Existing methods — urine or blood testing — are invasive, time-consuming, and unsuitable for rapid field screening. Breath, saliva, and sweat are known to contain biomarkers correlating with recent drug use, but no...",
+    "context": "Background: Law enforcement agencies currently lack a reliable, portable, non-invasive method to detect recent drug consumption in the field, comparable to a breathalyzer used for alcohol detection. Existing methods — urine or blood testing — are invasive, time-consuming, and unsuitable for rapid field screening. Breath, saliva, and sweat are known to contain biomarkers correlating with recent drug use, but no indigenous, field-ready device presently exists to read them reliably. Description: Participants are to design and build a prototype handheld device capable of detecting the presence of common narcotic substances (such as opioids, cannabis, and synthetic drugs) through breath-sample analysis, using electrochemical or equivalent sensing technology. The device should: Expected Deliverables: A working hardware prototype capable of demonstrating breath-sample analysis and producing a result, along with a brief technical explanation of the sensing method used and its accuracy on a provided or self-generated test set. Note to Participants: This is a proof-of-concept prototype intended to demonstrate technical feasibility. It is not expected to be a forensically validated or field-c",
+    "constraints": "A working hardware prototype capable of demonstrating breath-sample analysis and producing a result, along with a brief technical explanation of the sensing method used and its accuracy on a provided or self-generated test set. Note to Participants: This is a proof-of-concept prototype intended to demonstrate technical feasibility. It is not expected to be a forensically validated or field-certifi",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "FastAPI",
+      "Embedded C/ESP32",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26230) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26230)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + FastAPI tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "sih-26254",
+    "code": "SIH26254",
+    "title": "Development of Indigenous Leak Detection Sensor Systems for Operation & Maintenance of Water Supply Pipelines",
+    "organization": "Ministry of Jal Shakti (MoJS)",
+    "domain": "Clean Water & Sanitation",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Jal Shakti (MoJS) (Clean & Green Technology track)",
+    "summary": "Expected Outcomes: 1\\. Development of indigenous leak detection sensor systems suitable for water distribution networks. 2. Early identification and localization of pipeline leakages. 3. Reduction in non-revenue water and operational losses. 4. Improved efficiency of operation and maintenance activities. 5. Enhanced reliability, sustainability, and service delivery of water supply systems.",
+    "context": "Expected Outcomes: 1\\. Development of indigenous leak detection sensor systems suitable for water distribution networks. 2. Early identification and localization of pipeline leakages. 3. Reduction in non-revenue water and operational losses. 4. Improved efficiency of operation and maintenance activities. 5. Enhanced reliability, sustainability, and service delivery of water supply systems.",
+    "constraints": "1\\. Development of indigenous leak detection sensor systems suitable for water distribution networks. 2. Early identification and localization of pipeline leakages. 3. Reduction in non-revenue water and operational losses. 4. Improved efficiency of operation and maintenance activities. 5. Enhanced reliability, sustainability, and service delivery of water supply systems.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26254) under theme 'Clean & Green Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26254)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Jal Shakti (MoJS)'s stated Clean & Green Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + IoT / Sensors tailored to Clean & Green Technology."
+  },
+  {
+    "id": "sih-26174",
+    "code": "SIH26174",
+    "title": "AI Human Activity Recognition for On-board BAS Experiments",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Renewable Energy",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Space Technology track)",
+    "summary": "Background As humanity aims for space missions such as BAS and lunar missions, real-time ground support becomes impossible due to communication delays. An AI-based HAR system acts as an on-board assistant that supports the execution of scientific experiments, ensuring the success of science beyond Earth's orbit. In the space environment, AI-based HAR system may act as mission-critical support for astronauts. By...",
+    "context": "Background As humanity aims for space missions such as BAS and lunar missions, real-time ground support becomes impossible due to communication delays. An AI-based HAR system acts as an on-board assistant that supports the execution of scientific experiments, ensuring the success of science beyond Earth's orbit. In the space environment, AI-based HAR system may act as mission-critical support for astronauts. By tracking astronaut movements and activities in real time, HAR ensures scientific experiments and related protocols are executed flawlessly without requiring constant, high-bandwidth communication with mission control. Description Challenge is to design and train an AI model that recognizes and validates the sequence of a pre-defined experiment using human activity recognition techniques. Standalone operation: Space stations operate on restricted data bandwidth to Earth. Rather than streaming raw video to ground control, data is processed locally at the 'edge.' Inputs are given from fixed-payload cameras. Dataset generation to train model for object detection, pose estimation and hand-object interaction based on the steps of the experiment. Optional: Another challenge is that",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "Flutter"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26174) under theme 'Space Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26174)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Space Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + TensorFlow/PyTorch + OpenCV tailored to Space Technology."
+  },
+  {
+    "id": "sih-26190",
+    "code": "SIH26190",
+    "title": "Secure Digital Document Management System for Legal and Investigation Documents",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Blockchain & Cybersecurity track)",
+    "summary": "Background Law enforcement agencies, courts, legal departments, and investigative organizations handle vast amounts of sensitive documents throughout the lifecycle of a case. These documents may include: FIRs and police reports Investigation records Witness statements Charge sheets Court filings Evidence records Forensic reports Legal notices and judgments Many organizations still rely on paper-based systems or...",
+    "context": "Background Law enforcement agencies, courts, legal departments, and investigative organizations handle vast amounts of sensitive documents throughout the lifecycle of a case. These documents may include: FIRs and police reports Investigation records Witness statements Charge sheets Court filings Evidence records Forensic reports Legal notices and judgments Many organizations still rely on paper-based systems or fragmented digital storage solutions. This often leads to challenges such as: Difficulty in locating documents quickly Unauthorized access to confidential information Document tampering risks Lack of version control Inefficient collaboration between departments Delays in legal and investigative processes Poor auditability and compliance tracking As the volume of legal and investigation-related data continues to grow,there is an increasing need for a secure, centralized, and intelligent document management system that ensures data integrity, accessibility,confidentiality, and efficient case management.Modern technologies such as Cloud Computing, Artificial Intelligence (AI), Blockchain, Digital Signatures, and Secure Access Control can significantly improve the management and",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React",
+      "Web3 / Cryptography"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26190) under theme 'Blockchain & Cybersecurity'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26190)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Blockchain & Cybersecurity workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React + Web3 / Cryptography tailored to Blockchain & Cybersecurity."
+  },
+  {
+    "id": "sih-26191",
+    "code": "SIH26191",
+    "title": "Intelligent Identification of Hazard-Based Red Zones, Carrying Capacity Assessment, and Immediate Relocation Needs for Vulnerable Habitations",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Disaster Management track)",
+    "summary": "Background India's disaster-prone regions face recurring hazards such as landslides,floods, coastal erosion, and cloudbursts. Vulnerable habitations often remain in unsafe zones, leading to repeated loss of lives and property.Current relocation efforts are largely reactive, initiated after disasters strike, rather than proactively planned. Description The initiative seeks to develop an intelligent, GIS-enabled...",
+    "context": "Background India's disaster-prone regions face recurring hazards such as landslides,floods, coastal erosion, and cloudbursts. Vulnerable habitations often remain in unsafe zones, leading to repeated loss of lives and property.Current relocation efforts are largely reactive, initiated after disasters strike, rather than proactively planned. Description The initiative seeks to develop an intelligent, GIS-enabled decision support platform. This platform will dynamically identify and update multi-hazard Red Zones (areas unsuitable for permanent habitation),assess the carrying capacity of safer alternative sites, and prioritize vulnerable habitations for relocation. The system will integrate hazard intensity, population vulnerability, and disaster history to guide evidence-based decisions. Expected Solution A robust, AI-driven GIS platform that Maps and updates hazard-based Red Zones in real time, assesses suitability and carrying capacity of safer relocation sites, prioritizes vulnerable habitations for immediate,short-term, and medium-term relocation and provides actionable insights to State Disaster Management Authorities for proactive planning.",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "React"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26191) under theme 'Disaster Management'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26191)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Disaster Management workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + GIS / Remote Sensing + React tailored to Disaster Management."
+  },
+  {
+    "id": "sih-26261",
+    "code": "SIH26261",
+    "title": "AI-Powered Application Validation, Document Authentication and Regulatory Compliance Verification",
+    "organization": "AICTE",
+    "domain": "Smart Education",
+    "category": "Software",
+    "affected_group": "Stakeholders under AICTE (Smart Automation track)",
+    "summary": "Background The All India Council for Technical Education (AICTE), Ministry of Education, Government of India, processes applications submitted by technical institutions for Extension of Approval (EoA) and other approval-related changes in accordance with the applicable AICTE Approval Process Handbook, regulations and administrative instructions. Processing may involve verification of institutional records, scrutiny...",
+    "context": "Background The All India Council for Technical Education (AICTE), Ministry of Education, Government of India, processes applications submitted by technical institutions for Extension of Approval (EoA) and other approval-related changes in accordance with the applicable AICTE Approval Process Handbook, regulations and administrative instructions. Processing may involve verification of institutional records, scrutiny of supporting documents, checking compliance with prescribed requirements and, where applicable, further verification or inspection. The volume and variety of applications and supporting documents can make manual checking time-consuming. Missing or expired documents, inconsistent information, suspected alterations, and difficulty in obtaining confirmation from original issuing authorities may delay processing and increase administrative effort. There is a need for a secure, integrated, AI-enabled decision-support solution that performs preliminary validation, supports document authentication and assists in checking regulatory compliance at the earliest stage. Problem Statement Develop an AI-powered platform integrated with the AICTE portal to validate application informa",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React",
+      "Flutter",
+      "Web3 / Cryptography"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26261) under theme 'Smart Automation'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26261)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with AICTE's stated Smart Automation workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React + Flutter tailored to Smart Automation."
+  },
+  {
+    "id": "sih-26168",
+    "code": "SIH26168",
+    "title": "AI-ML based Intelligent Dead Reckoning system for seamless navigation",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Smart Vehicles track)",
+    "summary": "Background Vehicle logistics, ride-hailing services, quick commerce and emergency responders heavily rely on smartphone-based navigation apps (like Google Maps or MapmyIndia) powered by GNSS (GPS/Galileo/NavIC etc). However, when a vehicle enters a long underground tunnel/ underpass, a multi-level parking lot, a dense forested highway, or a deep urban canyon surrounded by skyscrapers, GNSS connectivity drops...",
+    "context": "Background Vehicle logistics, ride-hailing services, quick commerce and emergency responders heavily rely on smartphone-based navigation apps (like Google Maps or MapmyIndia) powered by GNSS (GPS/Galileo/NavIC etc). However, when a vehicle enters a long underground tunnel/ underpass, a multi-level parking lot, a dense forested highway, or a deep urban canyon surrounded by skyscrapers, GNSS connectivity drops entirely. GNSS signals are inherently weak and vulnerable to structural blockage (urban canyons, dense foliage, tunnels, deep valleys) and unintentional electromagnetic interferences from variety of sources such as jamming. This causes navigation apps to freeze, jump erratically, or miscalculate upcoming turns, leading to missed exits, delivery delays, and safety hazards. In these environments, systems must rely on self-contained Inertial Navigation Systems (INS) built from Inertial Measurement Units (IMUs) (accelerometers and gyroscopes) to calculate position via dead reckoning during GNSS outage and switch back to GNSS aided INS after blackout. While INS is immune to external jamming, low-cost tactical or MEMS-grade IMUs suffer from inherent sensor biases, deterministic error",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React",
+      "FastAPI"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26168) under theme 'Smart Vehicles'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26168)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Smart Vehicles workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + GIS / Remote Sensing + Time Series Forecasting tailored to Smart Vehicles."
+  },
+  {
+    "id": "sih-26235",
+    "code": "SIH26235",
+    "title": "Development of a Portable Nano engineered Rapid Food Testing Kit for On-Site Detection of Food Adulterants and Contaminants",
+    "organization": "Ministry of Food Processing Industries (MoFPI)",
+    "domain": "Smart Agriculture",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Food Processing Industries (MoFPI) (Agriculture, FoodTech & Rural Development track)",
+    "summary": "Background: Food adulteration and contamination remain major challenges in ensuring food safety, public health protection, and quality assurance across the food supply chain. Conventional analytical techniques such as chromatography, spectroscopy, and molecular assays are highly sensitive but require sophisticated instrumentation, trained manpower, and centralized laboratory infrastructure, resulting in delayed...",
+    "context": "Background: Food adulteration and contamination remain major challenges in ensuring food safety, public health protection, and quality assurance across the food supply chain. Conventional analytical techniques such as chromatography, spectroscopy, and molecular assays are highly sensitive but require sophisticated instrumentation, trained manpower, and centralized laboratory infrastructure, resulting in delayed decision-making and increased operational cost. There is an urgent need for development of a rapid, portable, low-cost, and field-deployable food-testing platform capable of providing reliable results with minimal sample preparation. Existing rapid kits often suffer from limitations related to sensitivity, specificity, shelf stability, matrix interference, and real-time applicability in complex food systems. The proposed problem statement aims to encourage innovative technological solutions for development of next-generation rapid food testing kits suitable for decentralized testing and real-time monitoring applications. Objective: Scientific Novelty and Innovation: The proposed problem statement focuses on development of an innovative sensing platform based on advanced mate",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "React",
+      "FastAPI",
+      "Flutter"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26235) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26235)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Food Processing Industries (MoFPI)'s stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + React tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26186",
+    "code": "SIH26186",
+    "title": "AI-Based Predictive Personnel Stress and Welfare Monitoring System for Uniformed Forces",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Healthcare & Biomedical",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (MedTech / BioTech / HealthTech track)",
+    "summary": "Background Personnel serving in Central Armed Police Forces (CAPFs), Armed Forces, and other uniformed services operate under physically demanding, psychologically stressful, and often hazardous conditions.Extended deployments, operational pressures, separation from families,irregular working hours, and exposure to traumatic incidents can significantly impact mental well-being.Currently, stress identification...",
+    "context": "Background Personnel serving in Central Armed Police Forces (CAPFs), Armed Forces, and other uniformed services operate under physically demanding, psychologically stressful, and often hazardous conditions.Extended deployments, operational pressures, separation from families,irregular working hours, and exposure to traumatic incidents can significantly impact mental well-being.Currently, stress identification largely depends on manual observation and self-reporting, which may delay timely intervention. There is a need for a proactive, technology-driven solution that can identify early indicators of stress, burnout, and psychological distress while maintaining privacy and organizational trust. Description The proposed solution aims to develop an AI-powered Personnel Stress and Welfare Monitoring System capable of identifying potential indicators of stress, burnout, emotional fatigue, and welfare concerns through analysis of organizational and voluntarily provided wellness data.The system should: Analyze HR-related indicators such as leave patterns,deployment history, duty schedules, transfer frequency, training commitments, and workload trends. Support optional self-reporting and we",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "Time Series Forecasting",
+      "React",
+      "FastAPI",
+      "Flutter"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26186) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26186)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + Time Series Forecasting + React tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "sih-26253",
+    "code": "SIH26253",
+    "title": "Development of Strip-Based Water Quality Test Kits for Assessment of Free Residual Chlorine (FRC) with Sensitivity up to 0.1 ppm for Field-Level Applications",
+    "organization": "Ministry of Jal Shakti (MoJS)",
+    "domain": "Clean Water & Sanitation",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Jal Shakti (MoJS) (Clean & Green Technology track)",
+    "summary": "Expected Outcomes: 1\\. Development of indigenous, strip-based Free Residual Chlorine (FRC) test kits with high sensitivity and accuracy. 2. Strengthening of field-level monitoring mechanisms for effective chlorination in drinking water systems. 3. The detection range of the test kits should be aligned with prescribed drinking water quality standards (BIS 10500). 4. Promotion of enhanced community participation in...",
+    "context": "Expected Outcomes: 1\\. Development of indigenous, strip-based Free Residual Chlorine (FRC) test kits with high sensitivity and accuracy. 2. Strengthening of field-level monitoring mechanisms for effective chlorination in drinking water systems. 3. The detection range of the test kits should be aligned with prescribed drinking water quality standards (BIS 10500). 4. Promotion of enhanced community participation in water quality surveillance and monitoring. 5. Provision of a cost-effective and scalable solution for routine water quality monitoring in rural areas.",
+    "constraints": "1\\. Development of indigenous, strip-based Free Residual Chlorine (FRC) test kits with high sensitivity and accuracy. 2. Strengthening of field-level monitoring mechanisms for effective chlorination in drinking water systems. 3. The detection range of the test kits should be aligned with prescribed drinking water quality standards (BIS 10500). 4. Promotion of enhanced community participation in wa",
+    "required_skills": [
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "Flutter",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26253) under theme 'Clean & Green Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26253)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Jal Shakti (MoJS)'s stated Clean & Green Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining TensorFlow/PyTorch + OpenCV + Flutter tailored to Clean & Green Technology."
+  },
+  {
+    "id": "sih-26167",
+    "code": "SIH26167",
+    "title": "SatQuery AI - An Interactive Vision-Language Assistant for Multimodal Remote Sensing Image Analysis through Text Queries",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Renewable Energy",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Space Technology track)",
+    "summary": "Background Remote-sensing imagery is widely used for agricultural monitoring, disaster management, urban planning, forest monitoring, water-resource assessment, infrastructure mapping, and environmental analysis. However, most existing remote-sensing AI solutions are developed as isolated applications for a single predefined task, such as land-cover classification, object detection, visual question answering, or...",
+    "context": "Background Remote-sensing imagery is widely used for agricultural monitoring, disaster management, urban planning, forest monitoring, water-resource assessment, infrastructure mapping, and environmental analysis. However, most existing remote-sensing AI solutions are developed as isolated applications for a single predefined task, such as land-cover classification, object detection, visual question answering, or change detection. These systems often require users to understand satellite-data characteristics, GIS workflows, model selection, and task-specific parameters. Consequently, non-expert users may find it difficult to obtain meaningful information from satellite imagery through simple natural-language queries. Many operational remote-sensing questions cannot always be answered reliably using a single optical image. Relevant information may be distributed across paired or multiple observations acquired at different times or by different sensors. Optical and multispectral imagery provides spectral and contextual information, whereas synthetic aperture radar (SAR) provides complementary structural information and supports day-and-night acquisition through cloud cover. Multitempo",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "React"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26167) under theme 'Space Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26167)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Space Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + TensorFlow/PyTorch + OpenCV tailored to Space Technology."
+  },
+  {
+    "id": "sih-26189",
+    "code": "SIH26189",
+    "title": "AI-Powered Criminal Network Analysis System",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Blockchain & Cybersecurity track)",
+    "summary": "Background Modern criminal activities are increasingly organized and interconnected. Criminals often operate through networks involving associates, intermediaries, financial channels, communication links,locations, and events. Law enforcement agencies collect large volumes of data from sources such as: FIRs and police reports Call Detail Records (CDRs) Financial transaction records Surveillance reports Social media...",
+    "context": "Background Modern criminal activities are increasingly organized and interconnected. Criminals often operate through networks involving associates, intermediaries, financial channels, communication links,locations, and events. Law enforcement agencies collect large volumes of data from sources such as: FIRs and police reports Call Detail Records (CDRs) Financial transaction records Surveillance reports Social media intelligence Criminal history databases Intelligence agency reports Despite having access to this information, investigators frequently face challenges in identifying hidden relationships among suspects because the data is fragmented, unstructured, and distributed across multiple systems. Manual analysis can be slow, labor-intensive, and prone to missing critical connections.With advances in Artificial Intelligence (AI), Machine Learning (ML),Natural Language Processing (NLP), and Graph Analytics, it is now possible to automatically discover relationships, detect patterns, and generate insights that can assist investigators in understanding criminal networks more effectively. Description The objective is to develop an AI-powered system that can analyze large volumes of c",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26189) under theme 'Blockchain & Cybersecurity'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26189)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Blockchain & Cybersecurity workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python tailored to Blockchain & Cybersecurity."
+  },
+  {
+    "id": "sih-26178",
+    "code": "SIH26178",
+    "title": "A resilient, AI-powered environmental monitoring network that provides early detection, localized intelligence, and actionable alerts for floods, forest fires, pollution events, and other environmenta",
+    "organization": "Qualcomm Inc",
+    "domain": "Disaster Management",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Qualcomm Inc (Disaster Management track)",
+    "summary": "Background India faces a growing range of environmental and climate-related risks including urban flooding, river floods, cyclones, forest fires, air pollution, droughts, landslides, and extreme weather events. Floods remain among the most frequent disasters across states such as Assam, Bihar, Kerala, and Maharashtra, while forest fires increasingly affect Uttarakhand, Himachal Pradesh, and central Indian forests.",
+    "context": "Background India faces a growing range of environmental and climate-related risks including urban flooding, river floods, cyclones, forest fires, air pollution, droughts, landslides, and extreme weather events. Floods remain among the most frequent disasters across states such as Assam, Bihar, Kerala, and Maharashtra, while forest fires increasingly affect Uttarakhand, Himachal Pradesh, and central Indian forests. Air pollution continues to impact major urban centers, and climate change is increasing the frequency and intensity of these hazards. Government agencies such as NDMA, IMD, and ISRO already rely on environmental monitoring and early warning systems to support disaster management. Traditional monitoring systems often depend on centralized infrastructure and may not provide sufficiently localized, real-time intelligence. A distributed network of smart sensors powered by edge AI can improve early detection, reduce response times, and enable communities to act before environmental risks escalate into disasters. Description Design an Environmental Intelligence Network, a distributed system of interconnected AI-powered sensor nodes deployable across cities, rivers, forests, ind",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26178) under theme 'Disaster Management'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26178)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Qualcomm Inc's stated Disaster Management workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + GIS / Remote Sensing tailored to Disaster Management."
+  },
+  {
+    "id": "sih-26246",
+    "code": "SIH26246",
+    "title": "AI-Enabled Labour Market Intelligence and Skill Demand-Supply Forecasting Engine",
+    "organization": "Ministry of Skill Development and Entrepreneurship (MSDE)",
+    "domain": "Smart Education",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Skill Development and Entrepreneurship (MSDE) (Miscellaneous track)",
+    "summary": "Background of the Problem Statement: India's skilling ecosystem trains lakhs of candidates annually across sectors, but training capacity is frequently misaligned with actual industry demand at the district and sector level.Some trades see chronic oversupply of certified candidates relative to available jobs, while emerging and high-growth trades remain under-served by training infrastructure. This mismatch stems...",
+    "context": "Background of the Problem Statement: India's skilling ecosystem trains lakhs of candidates annually across sectors, but training capacity is frequently misaligned with actual industry demand at the district and sector level.Some trades see chronic oversupply of certified candidates relative to available jobs, while emerging and high-growth trades remain under-served by training infrastructure. This mismatch stems from the absence of a real-time, granular view of labour demand that planners can use when allocating training targets, sanctioning new centres, or revising course curricula. Existing labour market data (PLFS, NCO-based job postings, industry hiring signals, e-Shram registrations) is fragmented across sources and rarely synthesized into a decision-ready format for scheme planners. MSDE, as the apex department for skilling,requires a forecasting capability that can flag demand-supply gaps early enough to influence annual training targets, NSQF course revisions, and centre-level capacity planning, rather than discovering mismatches only after placement outcomes are reported. Description of the Problem Statement: The challenge is to build a Labour Market Intelligence System (",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "Signal Processing"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26246) under theme 'Miscellaneous'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26246)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Skill Development and Entrepreneurship (MSDE)'s stated Miscellaneous workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Miscellaneous."
+  },
+  {
+    "id": "sih-26163",
+    "code": "SIH26163",
+    "title": "Security Assessment of the World Monitor application",
+    "organization": "National Technical Research Organisation (NTRO)",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "Stakeholders under National Technical Research Organisation (NTRO) (Smart Automation track)",
+    "summary": "Background The world Monitor application is a Web/ Mobile platform that provides users with real-time monitoring, analytics, and reporting features. The application handles user authentication, data visualization, API communication, and role-based access controls. As a security analyst, the task is to evaluate the application's security posture and identify vulnerabilities that could compromise the confidentiality...",
+    "context": "Background The world Monitor application is a Web/ Mobile platform that provides users with real-time monitoring, analytics, and reporting features. The application handles user authentication, data visualization, API communication, and role-based access controls. As a security analyst, the task is to evaluate the application's security posture and identify vulnerabilities that could compromise the confidentiality, integrity, or availability of the system. Description Conduct an authorized security assessment of the World Monitor application to: 1\\. Identify security vulnerabilities in the application. 2\\. Assess the potential impact of each vulnerability. 3\\. Demonstrate proof-of-concept exploitation in a controlled environment. 4\\. Recommend remediation measures to mitigate the identified risks. Scope The assessment should focus on: Authentication and session management Authorization and access control Input validation and data handling API security Client-side security controls Secure communication mechanisms Data storage and privacy protections Success Criteria The assessment is considered successful if: At least one valid vulnerability is identified and documented. Evidence su",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React",
+      "FastAPI",
+      "Flutter",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26163) under theme 'Smart Automation'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26163)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with National Technical Research Organisation (NTRO)'s stated Smart Automation workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React + FastAPI tailored to Smart Automation."
+  },
+  {
+    "id": "sih-26234",
+    "code": "SIH26234",
+    "title": "AI-powered Smart Food Waste Reduction and Sustainable Redistribution Ecosystem for Institutional Kitchens and Food Processing Units",
+    "organization": "Ministry of Food Processing Industries (MoFPI)",
+    "domain": "Smart Agriculture",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Food Processing Industries (MoFPI) (Agriculture, FoodTech & Rural Development track)",
+    "summary": "The economic repercussions of food waste on a global scale are substantial. The resources invested in producing, transporting, and processing wasted food contribute to increased production costs. Moreover, the disposal of food waste generates environmental and social costs. These include the emission of greenhouse gases during decomposition and the inefficient use of water, land, and energy resources (Alexander et...",
+    "context": "Background: Food waste has emerged as one of the most critical economic, environmental, and social challenges across the global food supply chain. Food waste refers to the loss or disposal of edible food during production, processing, storage, distribution, retailing, and consumption stages. According to the Food and Agriculture Organization (FAO), nearly one-third of the food produced globally for human consumption is wasted every year, resulting in significant financial losses, resource inefficiencies, and environmental degradation. Description: The economic repercussions of food waste on a global scale are substantial. The resources invested in producing, transporting, and processing wasted food contribute to increased production costs. Moreover, the disposal of food waste generates environmental and social costs. These include the emission of greenhouse gases during decomposition and the inefficient use of water, land, and energy resources (Alexander et al., 2017). The economic impact of food waste in India extends beyond direct financial losses. The social costs are evident in the persistence of hunger and malnutrition, especially among vulnerable populations. Additionally, th",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26234) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26234)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Food Processing Industries (MoFPI)'s stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26181",
+    "code": "SIH26181",
+    "title": "A secure, AI-powered Personal Health Companion that delivers real-time, privacy-preserving health monitoring and early warning capabilities, helping individuals recognize health risks before they beco",
+    "organization": "Qualcomm Inc",
+    "domain": "Healthcare & Biomedical",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Qualcomm Inc (MedTech / BioTech / HealthTech track)",
+    "summary": "Background India faces recurring public health challenges during and after disasters such as heat waves, floods, cyclones, air pollution events, disease outbreaks, and extreme weather conditions. Heat stress, dehydration, respiratory illnesses, cardiovascular complications, and delayed access to healthcare are common during such events. Rural populations, elderly citizens, outdoor workers, and people with chronic...",
+    "context": "Background India faces recurring public health challenges during and after disasters such as heat waves, floods, cyclones, air pollution events, disease outbreaks, and extreme weather conditions. Heat stress, dehydration, respiratory illnesses, cardiovascular complications, and delayed access to healthcare are common during such events. Rural populations, elderly citizens, outdoor workers, and people with chronic medical conditions are particularly vulnerable. Climate-related hazards are increasing in frequency and intensity, creating a need for continuous, personalized health monitoring that can function even when connectivity and healthcare access are disrupted. Advances in edge AI now enable wearable devices and mobile phones to analyze health data locally, providing real-time insights while preserving user privacy and operating without constant cloud connectivity. Local AI processing can support health monitoring in remote and underserved areas where internet access may be limited. Description Develop a Personal Health Companion, a privacy-preserving wearable or mobile application that continuously monitors an individual's physiological and environmental data and uses on-device",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "Time Series Forecasting",
+      "React",
+      "Flutter"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26181) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26181)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Qualcomm Inc's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + Time Series Forecasting tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "sih-26252",
+    "code": "SIH26252",
+    "title": "Development of Field Test Kits for Detection and Monitoring of Emerging Contaminants (PFAS, Microplastics, etc.) in Drinking Water Sources and Water Supply Systems",
+    "organization": "Ministry of Jal Shakti (MoJS)",
+    "domain": "Clean Water & Sanitation",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Jal Shakti (MoJS) (Clean & Green Technology track)",
+    "summary": "Expected Outcomes: 1\\. Development of portable and user-friendly field test kits for screening emerging contaminants such as PFAS and microplastic in drinking water to enhanced surveillance of drinking water quality and improved public health protection. 2. Rapid identification of contamination events, enabling timely corrective actions. 3. Digital integration of test results for data-driven monitoring and...",
+    "context": "Expected Outcomes: 1\\. Development of portable and user-friendly field test kits for screening emerging contaminants such as PFAS and microplastic in drinking water to enhanced surveillance of drinking water quality and improved public health protection. 2. Rapid identification of contamination events, enabling timely corrective actions. 3. Digital integration of test results for data-driven monitoring and decision-making.",
+    "constraints": "1\\. Development of portable and user-friendly field test kits for screening emerging contaminants such as PFAS and microplastic in drinking water to enhanced surveillance of drinking water quality and improved public health protection. 2. Rapid identification of contamination events, enabling timely corrective actions. 3. Digital integration of test results for data-driven monitoring and decision-",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "FastAPI",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26252) under theme 'Clean & Green Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26252)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Jal Shakti (MoJS)'s stated Clean & Green Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + FastAPI tailored to Clean & Green Technology."
+  },
+  {
+    "id": "sih-26166",
+    "code": "SIH26166",
+    "title": "Multi-modal, Sun angle and scale invariant image correspondence using Chandrayaan-2 optical images (OHRC, TMC and IIRS)",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Renewable Energy",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Space Technology track)",
+    "summary": "Background Image Registration is the process of aligning two or more images of the same scene taken at different times, from different viewpoints, or by different sensors into a common coordinate system. It has two main components: Source Image (Moving): The image that is to be geometrically transformed to align with the reference image. Reference Image (Fixed): The target image about which source image is to be...",
+    "context": "Background Image Registration is the process of aligning two or more images of the same scene taken at different times, from different viewpoints, or by different sensors into a common coordinate system. It has two main components: Source Image (Moving): The image that is to be geometrically transformed to align with the reference image. Reference Image (Fixed): The target image about which source image is to be geometrically transformed. Description The process of lunar images registration involves finding match points between source and reference image and then aligning the source image with the reference image. The key challenges involved in this process are as follows: Illumination variation: Illumination variation refers to changes in sun azimuth and elevation effect on the surface lighting conditions that affect the appearance of the lunar surface features which is hard to correlate. Viewpoint variation: It refers to geometric distortions caused by different camera positions/orientations capturing the same scene. Objects appear shifted, scaled, rotated, or perspective-distorted depending on observing angle. Scale Variation: Lunar imaging missions operate at vastly different a",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Flutter",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26166) under theme 'Space Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26166)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Space Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Space Technology."
+  },
+  {
+    "id": "sih-26188",
+    "code": "SIH26188",
+    "title": "AI-based Fake Identity & Document Screening System",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Blockchain & Cybersecurity track)",
+    "summary": "Background Common challenges faced at border checkpoints: Fake passports and visas Altered photographs Modified dates of birth Tampered visa stamps Identity impersonation Multiple identities used by the same person Expired or blacklisted travel documents High passenger volume causing delays Current verification methods rely heavily on human inspection and basic database lookups. Detailed Description Border...",
+    "context": "Background Common challenges faced at border checkpoints: Fake passports and visas Altered photographs Modified dates of birth Tampered visa stamps Identity impersonation Multiple identities used by the same person Expired or blacklisted travel documents High passenger volume causing delays Current verification methods rely heavily on human inspection and basic database lookups. Detailed Description Border checkpoints process thousands of identity documents every day,including passports, visas, national identity cards, permits, and travel authorizations. Manual verification is time-consuming, prone to human error, and often unable to detect sophisticated forgeries, tampering, or identity fraud.Develop an AI-powered document screening platform that automatically analyzes identity and travel documents, detects signs of tampering or forgery, validates information against rules and databases,and generates a risk score to assist border security personnel in making faster and more accurate decisions. Expected Solution Module 1: OCR Extraction Module 2: Document Validation Module 3: Tampering Detection Module 4: Face Detection Module 1: OCR Extraction Objective: Automatically extract all ",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "React",
+      "Web3 / Cryptography"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26188) under theme 'Blockchain & Cybersecurity'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26188)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Blockchain & Cybersecurity workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + TensorFlow/PyTorch + OpenCV tailored to Blockchain & Cybersecurity."
+  },
+  {
+    "id": "sih-26176",
+    "code": "SIH26176",
+    "title": "ORCA Marine EcOsystem Reasoning with Collaborative Agents",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Space Technology track)",
+    "summary": "Background The marine ecosystem plays a vital role in supporting livelihoods, food security, biodiversity, maritime transportation, coastal resilience, and the blue economy. Every day, vast volumes of satellite Earth Observation and oceanographic data, including Sea Surface Temperature (SST), chlorophyll concentration, and weather forecasts, are generated by ISRO and other global agencies. Marine stakeholders such...",
+    "context": "Background The marine ecosystem plays a vital role in supporting livelihoods, food security, biodiversity, maritime transportation, coastal resilience, and the blue economy. Every day, vast volumes of satellite Earth Observation and oceanographic data, including Sea Surface Temperature (SST), chlorophyll concentration, and weather forecasts, are generated by ISRO and other global agencies. Marine stakeholders such as fishermen, researchers, coastal authorities, disaster management agencies, and maritime operators rely on timely access to oceanographic and meteorological information for operational planning and decision-making. As the volume, diversity, and complexity of marine data continue to increase, there is a growing need for an intelligent conversational platform that enables users to interact naturally with marine information, ask questions, explore scenarios, and receive synthesized, evidence-based recommendations tailored to their context. Advances in Agentic AI, conversational intelligence, and geospatial technologies present an opportunity to fundamentally transform how marine information is accessed and utilized. By integrating satellite Earth Observation data with auto",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React",
+      "Flutter"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26176) under theme 'Space Technology'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26176)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Space Technology workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + GIS / Remote Sensing + Time Series Forecasting tailored to Space Technology."
+  },
+  {
+    "id": "sih-26245",
+    "code": "SIH26245",
+    "title": "AI-Based Real-Time Monitoring of Training Centres for Attendance and Infrastructure Compliance",
+    "organization": "Ministry of Skill Development and Entrepreneurship (MSDE)",
+    "domain": "Smart Education",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Skill Development and Entrepreneurship (MSDE) (Smart Education track)",
+    "summary": "Background of the Problem Statement: Government-funded skilling schemes rely on a large, geographically dispersed network of empaneled training centres, many of which are physically inspected only periodically. This creates two recurring integrity risks: attendance records that do not reflect actual physical presence of trainees, and centres whose approved infrastructure (equipment, seating capacity, workshop...",
+    "context": "Background of the Problem Statement: Government-funded skilling schemes rely on a large, geographically dispersed network of empaneled training centres, many of which are physically inspected only periodically. This creates two recurring integrity risks: attendance records that do not reflect actual physical presence of trainees, and centres whose approved infrastructure (equipment, seating capacity, workshop facilities) is not consistently available or maintained between inspection cycles. Manual, periodic inspection is resource-intensive and cannot catch issues that arise between visits, and existing camera infrastructure at many centres is used only for passive recording rather than active compliance monitoring. An AI-based system that can process centre camera feeds in near real time - flagging attendance discrepancies and infrastructure gaps as they occur rather than only at the next scheduled audit would materially reduce leakage and improve the credibility of scheme delivery data reported up to the ministry. Description of the Problem Statement: The challenge is to build an AI-based video analytics system that can: Expected Solutions / Outcomes:",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "Flutter",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26245) under theme 'Smart Education'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26245)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Skill Development and Entrepreneurship (MSDE)'s stated Smart Education workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + Flutter tailored to Smart Education."
+  },
+  {
+    "id": "sih-26158",
+    "code": "SIH26158",
+    "title": "Single-Pass Drone Video to Accurate 3D Model Generation System",
+    "organization": "National Technical Research Organisation (NTRO)",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "Stakeholders under National Technical Research Organisation (NTRO) (Robotics and Drones track)",
+    "summary": "Design and develop an AI-enabled system capable of generating a georeferenced and metrically accurate 3D model of a scene using only a single-pass drone video stream captured from a moving UAV. The system should process video frames captured during one flight path and reconstruct: (i) 3D terrain and structures (ii) Building facades and rooftops (iii) Roads and infrastructure (iv) Vegetation and obstacles (v)...",
+    "context": "Background: Generation of accurate 3D models of buildings, infrastructure, terrain, and objects typically requires multiple drone passes, extensive image overlap, specialized flight planning, and significant post-processing time. In operational scenarios such as disaster response, surveillance, infrastructure inspection, military reconnaissance, and rapid mapping, there is often only a single opportunity to capture data over the target area. A solution capable of generating an accurate and textured 3D model from a single drone pass video would significantly reduce mission time, operator effort, data acquisition requirements, and processing complexity while enabling near real-time situational awareness. Description: Design and develop an AI-enabled system capable of generating a georeferenced and metrically accurate 3D model of a scene using only a single-pass drone video stream captured from a moving UAV. The system should process video frames captured during one flight path and reconstruct: (i) 3D terrain and structures (ii) Building facades and rooftops (iii) Roads and infrastructure (iv) Vegetation and obstacles (v) Textured 3D meshes or point clouds Expected Solution/Deliverabl",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "FastAPI",
+      "Flutter"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26158) under theme 'Robotics and Drones'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26158)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with National Technical Research Organisation (NTRO)'s stated Robotics and Drones workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Robotics and Drones."
+  },
+  {
+    "id": "sih-26233",
+    "code": "SIH26233",
+    "title": "Inline Microbial Contamination Detection Using Hyperspectral Edge Sensors",
+    "organization": "Ministry of Food Processing Industries (MoFPI)",
+    "domain": "Smart Agriculture",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Food Processing Industries (MoFPI) (Agriculture, FoodTech & Rural Development track)",
+    "summary": "The sector requires an inline, non-destructive hardware sensing system that scans 100% of products moving along a production line. The hardware must detect invisible bacterial biofilms and early-stage pathogens, such as Salmonella, Listeria, or E. coli, directly on food surfaces, such as fresh poultry or leafy greens, without stopping or destroying the product.",
+    "context": "Background: Food safety practices are largely reactive. Plants typically pull random samples from production batches and send them to laboratories for culture testing. Because these tests take days to yield results, contaminated products are often already packaged and shipped by the time pathogens are detected. This delay triggers widespread, costly product recalls and severe public health risks. Description: The sector requires an inline, non-destructive hardware sensing system that scans 100% of products moving along a production line. The hardware must detect invisible bacterial biofilms and early-stage pathogens, such as Salmonella, Listeria, or E. coli, directly on food surfaces, such as fresh poultry or leafy greens, without stopping or destroying the product. Expected Solution: An inline Hyperspectral Imaging (HSI) sensor rig positioned directly over industrial conveyor systems. The hardware must utilize specialized Near-Infrared (NIR) or ultraviolet light sources to capture distinct spectral signatures of microbial contamination. It must feature high-speed edge-computing processors built directly into the sensor housing to flag contaminated items within milliseconds, instan",
+    "constraints": "An inline Hyperspectral Imaging (HSI) sensor rig positioned directly over industrial conveyor systems. The hardware must utilize specialized Near-Infrared (NIR) or ultraviolet light sources to capture distinct spectral signatures of microbial contamination. It must feature high-speed edge-computing processors built directly into the sensor housing to flag contaminated items within milliseconds, in",
+    "required_skills": [
+      "TensorFlow/PyTorch",
+      "IoT / Sensors",
+      "Embedded C/ESP32",
+      "Signal Processing"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26233) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26233)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Food Processing Industries (MoFPI)'s stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining TensorFlow/PyTorch + IoT / Sensors + Embedded C/ESP32 tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26139",
+    "code": "SIH26139",
+    "title": "Hybrid Quantum Machine Learning Platform for Early Disease Detection",
+    "organization": "Egreen Quanta",
+    "domain": "Healthcare & Biomedical",
+    "category": "Software",
+    "affected_group": "Stakeholders under Egreen Quanta (MedTech / BioTech / HealthTech track)",
+    "summary": "Background Early and accurate detection of diseases significantly improves treatment outcomes and reduces healthcare costs. Classical machine learning models have achieved notable success in medical diagnosis; however, they often face limitations when dealing with high-dimensional, noisy, and complex biomedical data (e.g., genomics, medical imaging, and electronic health records). Quantum machine learning (QML)...",
+    "context": "Background Early and accurate detection of diseases significantly improves treatment outcomes and reduces healthcare costs. Classical machine learning models have achieved notable success in medical diagnosis; however, they often face limitations when dealing with high-dimensional, noisy, and complex biomedical data (e.g., genomics, medical imaging, and electronic health records). Quantum machine learning (QML) offers the potential to capture intricate patterns through quantum superposition and entanglement. Due to current hardware constraints, a hybrid quantum-classical approach provides a practical pathway to leverage quantum advantages while remaining executable on existing quantum simulators and near-term quantum devices. Description This problem focuses on designing and developing a hybrid quantum machine learning platform for early disease detection. The platform will integrate classical pre-processing and feature engineering with quantum-enhanced learning models (such as quantum support vector machines, quantum neural networks, or variational quantum classifiers). It will be applied to biomedical datasets for the early identification of diseases (e.g., cancer, cardiovascular",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "Time Series Forecasting",
+      "React",
+      "FastAPI"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26139) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26139)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Egreen Quanta's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + TensorFlow/PyTorch + Time Series Forecasting tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "sih-26244",
+    "code": "SIH26244",
+    "title": "AI-Enabled Diagnostic and Sensing Wearables for Skilled Trades (Leak and Hazard Detection)",
+    "organization": "Ministry of Skill Development and Entrepreneurship (MSDE)",
+    "domain": "Clean Water & Sanitation",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Skill Development and Entrepreneurship (MSDE) (Robotics and Drones track)",
+    "summary": "Background of the Problem Statement: Several vocational trades - plumbing and gas-fitting, electrical maintenance, and welding/gas-cutting among them, require workers to detect hazards (gas or water leaks,unsafe heat/electrical exposure) using largely manual, experience-based judgement. Novice and newly certified workers often lack access to instrumented tools during training, which slows skill acquisition and...",
+    "context": "Background of the Problem Statement: Several vocational trades - plumbing and gas-fitting, electrical maintenance, and welding/gas-cutting among them, require workers to detect hazards (gas or water leaks,unsafe heat/electrical exposure) using largely manual, experience-based judgement. Novice and newly certified workers often lack access to instrumented tools during training, which slows skill acquisition and increases on-the-job risk once deployed. Off-the-shelf industrial diagnostic instruments exist but are expensive, bulky, and not designed for trainee use in an ITI or training-centre setting. There is a need for low-cost, wearable or handheld sensing tools that can be integrated into vocational training curricula to give trainees real-time diagnostic feedback (e.g., leak detection in water/gas lines, safe-distance cues for gas-cutting and welding) while they are still building competence, so that safe diagnostic practice becomes part of the certification pathway rather than something learned only after an incident on the job. Description of the Problem Statement: The challenge is to design a low-cost, trainee-usable diagnostic sensing device/wearable that can: Expected Soluti",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "Embedded C/ESP32",
+      "IoT / Sensors"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26244) under theme 'Robotics and Drones'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26244)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Skill Development and Entrepreneurship (MSDE)'s stated Robotics and Drones workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + TensorFlow/PyTorch + Embedded C/ESP32 tailored to Robotics and Drones."
+  },
+  {
+    "id": "sih-26165",
+    "code": "SIH26165",
+    "title": "AI/NLP Engine to Detect Serious Injury & Fatality (SIF) Precursors in OIL's Unsafe-Act/Unsafe-Condition and Near-Miss Reports",
+    "organization": "Oil India Limited",
+    "domain": "Renewable Energy",
+    "category": "Software",
+    "affected_group": "Stakeholders under Oil India Limited (Smart Automation track)",
+    "summary": "Background OIL collects large volumes of UA/UC observations, near-miss and incident reports through its HSSE platform but these are triaged manually after certain time intervals such as monthly, quarterly etc.However, Global best practice (DEKRA Martin & Black 2015; EEI SIF Precursor model; VelocityEHS 2024 PSIF classifier) has established that low-severity incidents do not share the same causes as fatalities —...",
+    "context": "Background OIL collects large volumes of UA/UC observations, near-miss and incident reports through its HSSE platform but these are triaged manually after certain time intervals such as monthly, quarterly etc.However, Global best practice (DEKRA Martin & Black 2015; EEI SIF Precursor model; VelocityEHS 2024 PSIF classifier) has established that low-severity incidents do not share the same causes as fatalities — non-fatal US accidents fell 51% over 15 years while fatalities fell only 25.5%.Leading operators therefore separately flag the ~20–25% of reports carrying genuine fatal potential. Problem Description Build a prototype that ingests OIL's free-text safety reports and automatically a) Classifies each as SIF-potential vs non-SIF-potential b) Tags it to the relevant IOGP Life-Saving Rule (e.g., Energy Isolation, Hot Work,Confined Space, Line of Fire) c) Surfaces recurring precursor patterns (activity, location, barrier failure) via a dashboard. Expected Outcome/Solution A working AI/NLP with an interactive dashboard that ranks sites/activities by SIF-precursor density and auto-maps to Life-Saving Rules, enabling HSE to focus interventions where fatal potential is highest. Relevan",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26165) under theme 'Smart Automation'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26165)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Oil India Limited's stated Smart Automation workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React tailored to Smart Automation."
+  },
+  {
+    "id": "sih-26187",
+    "code": "SIH26187",
+    "title": "AI-Based Intelligent Video Analytics Platform for Border Surveillance using existing CCTV Infrastructure.",
+    "organization": "Ministry of Home Affairs",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Stakeholders under Ministry of Home Affairs (Blockchain & Cybersecurity track)",
+    "summary": "Background Border security forces deploy CCTV cameras at Border Out Posts(BOPs), check posts, border roads, and other strategic locations for surveillance and monitoring. However, conventional CCTV systems primarily provide video recording and live monitoring capabilities,requiring continuous human observation. Advanced surveillance functionalities such as Facial Recognition Systems (FRS), Automatic Number Plate...",
+    "context": "Background Border security forces deploy CCTV cameras at Border Out Posts(BOPs), check posts, border roads, and other strategic locations for surveillance and monitoring. However, conventional CCTV systems primarily provide video recording and live monitoring capabilities,requiring continuous human observation. Advanced surveillance functionalities such as Facial Recognition Systems (FRS), Automatic Number Plate Recognition (ANPR), intrusion detection, and object tracking often require specialized hardware and proprietary solutions,making large-scale deployment costly and difficult, particularly in remote border areas. Description The proposed solution aims to develop an AI-driven software platform capable of transforming existing CCTV infrastructure into an intelligent surveillance network without requiring dedicated FRS, ANPR, or smart-camera hardware. The platform shall ingest live video streams from standard IP-based CCTV cameras and perform real-time video analytics using Artificial Intelligence and Computer Vision techniques. The solution should provide capabilities such as: Human detection and tracking Vehicle detection and classification Face detection Automatic Number Plat",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "React",
+      "FastAPI"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26187) under theme 'Blockchain & Cybersecurity'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26187)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Home Affairs's stated Blockchain & Cybersecurity workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + TensorFlow/PyTorch + OpenCV tailored to Blockchain & Cybersecurity."
+  },
+  {
+    "id": "sih-26175",
+    "code": "SIH26175",
+    "title": "DepthWizard - Single-View Height Estimation and 3D Flythrough",
+    "organization": "Indian Space Research Organisation(ISRO)",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Stakeholders under Indian Space Research Organisation(ISRO) (Disaster Management track)",
+    "summary": "Background Accurate Digital Elevation Models (DEMs) and Digital Surface Models (DSMs) are fundamental to urban planning, disaster management, and military reconnaissance. Traditionally, elevation data is acquired through stereo-imaging pairs, LiDAR, or Interferometric Synthetic Aperture Radar (InSAR). These approaches can be cost-prohibitive, dependent on specific sensor availability, and computationally intensive.",
+    "context": "Background Accurate Digital Elevation Models (DEMs) and Digital Surface Models (DSMs) are fundamental to urban planning, disaster management, and military reconnaissance. Traditionally, elevation data is acquired through stereo-imaging pairs, LiDAR, or Interferometric Synthetic Aperture Radar (InSAR). These approaches can be cost-prohibitive, dependent on specific sensor availability, and computationally intensive. Single-view height estimation offers an agile alternative, but foundational monocular depth models are trained largely on natural egocentric imagery and predict relative depth. When applied to remote sensing, they face domain gaps, structural variations, and a lack of absolute-scale mapping. Converting relative depth into metric elevation remains a critical challenge, alongside the operational need to transform static elevation profiles into interactive 3D assets that can be navigated in real time. Description Develop an end-to-end software pipeline that transforms single-view optical RGB remote-sensing images into high-precision elevation maps. The framework must support both non-georeferenced and georeferenced imagery. Non-Georeferenced RGB Imagery (for example, PNG or",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26175) under theme 'Disaster Management'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26175)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Indian Space Research Organisation(ISRO)'s stated Disaster Management workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + OpenCV + GIS / Remote Sensing tailored to Disaster Management."
+  },
+  {
+    "id": "sih-26243",
+    "code": "SIH26243",
+    "title": "Smart Connected Safety Gear for Electrical and Welding Trades",
+    "organization": "Ministry of Skill Development and Entrepreneurship (MSDE)",
+    "domain": "Smart Education",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Skill Development and Entrepreneurship (MSDE) (Robotics and Drones track)",
+    "summary": "Background of the Problem Statement: Electrical maintenance and welding are among the most injury-prone vocational trades in India, with risks including electrical shock, burns, arc-eye, and falls. Standard personal protective equipment (helmets, gloves, insoles, vests) is largely passive; it protects against an incident after it begins but provides no early warning before a hazardous condition develops. Training...",
+    "context": "Background of the Problem Statement: Electrical maintenance and welding are among the most injury-prone vocational trades in India, with risks including electrical shock, burns, arc-eye, and falls. Standard personal protective equipment (helmets, gloves, insoles, vests) is largely passive; it protects against an incident after it begins but provides no early warning before a hazardous condition develops. Training centres and employers currently have no low-cost way to monitor whether protective gear is being worn correctly, or to detect early indicators of an unsafe condition (elevated body temperature, abnormal gas exposure, an unsafe fall) in real time. Building connected sensing into standard-issue safety gear for these two trades would let trainers and site supervisors intervene before an incident occurs and would generate a usage/incident dataset that can inform future safety curriculum design. Scoping this to electrical and welding trades (rather than all hazardous trades) keeps the prototype achievable within a hackathon build cycle while addressing two of the highest-injury-rate trades in the ITI/training ecosystem. Description of the Problem Statement: The challenge is to ",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "Time Series Forecasting",
+      "IoT / Sensors",
+      "Embedded C/ESP32"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26243) under theme 'Robotics and Drones'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26243)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Skill Development and Entrepreneurship (MSDE)'s stated Robotics and Drones workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + Time Series Forecasting + IoT / Sensors tailored to Robotics and Drones."
+  },
+  {
+    "id": "sih-26137",
+    "code": "SIH26137",
+    "title": "Quantum-Inspired Intelligent Traffic Route Optimization in Transportation Systems Using Metaheuristic Optimization",
+    "organization": "Egreen Quanta",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "Stakeholders under Egreen Quanta (Transportation & Logistics track)",
+    "summary": "Background Modern urban transportation networks face persistent challenges of traffic congestion, inefficient route planning, and high operational costs. Classical optimization techniques struggle with large-scale Vehicle Routing Problems (VRP) because of their NP-hard nature. While quantum computers offer theoretical advantages for combinatorial optimization,current hardware limitations prevent their direct...",
+    "context": "Background Modern urban transportation networks face persistent challenges of traffic congestion, inefficient route planning, and high operational costs. Classical optimization techniques struggle with large-scale Vehicle Routing Problems (VRP) because of their NP-hard nature. While quantum computers offer theoretical advantages for combinatorial optimization,current hardware limitations prevent their direct large-scale use. Quantum-inspired metaheuristic algorithms (e.g., Quantum Particle Swarm Optimization - QPSO) embed quantum-mechanical concepts into classical computation, delivering stronger global search, faster convergence, and a better balance between exploration and exploitation. Problem Description Develop a quantum-inspired metaheuristic optimization framework that dynamically generates near-optimal vehicle routes under real-time or simulated traffic conditions.The transportation network will be modelled as a weighted graph. The framework will focus on algorithms such as Quantum Particle Swarm Optimization (QPSO) and will be benchmarked against conventional metaheuristics and exact methods. Objectives 1. Design a quantum-inspired metaheuristic framework capable of solvin",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "React",
+      "Embedded C/ESP32"
+    ],
+    "difficulty": "Intermediate",
+    "evidence_strength": "High",
+    "builders_rating": 9.0,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26137) under theme 'Transportation & Logistics'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26137)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Egreen Quanta's stated Transportation & Logistics workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + GIS / Remote Sensing + React tailored to Transportation & Logistics."
+  },
+  {
+    "id": "sih-26232",
+    "code": "SIH26232",
+    "title": "Low-Cost IoT Block chain Nodes for Farm-to-Fork Traceability",
+    "organization": "Ministry of Food Processing Industries (MoFPI)",
+    "domain": "Smart Agriculture",
+    "category": "Hardware",
+    "affected_group": "Stakeholders under Ministry of Food Processing Industries (MoFPI) (Agriculture, FoodTech & Rural Development track)",
+    "summary": "There is a critical need for an affordable, rugged, tamper-proof hardware device that tracks ambient environmental data during transit. The hardware must survive harsh agricultural and industrial environments, including extreme moisture, dust, and vibrations, while continuously logging metrics like temperature, humidity, and ethylene gas.",
+    "context": "Background: Global export markets demand strict compliance with international traceability standards to combat food fraud and track contamination outbreaks. While large enterprises can afford complex cold-chain logging systems, Small and Medium Enterprises (SMEs) are priced out. Additionally, standard data loggers often lose connectivity in remote agricultural areas, creating blind spots in the supply chain data. Description: There is a critical need for an affordable, rugged, tamper-proof hardware device that tracks ambient environmental data during transit. The hardware must survive harsh agricultural and industrial environments, including extreme moisture, dust, and vibrations, while continuously logging metrics like temperature, humidity, and ethylene gas. Expected Solution: A low-power, plug-and-play IoT sensor node equipped with local cryptographic storage to ensure data integrity during cellular dropouts. The device must feature energy-harvesting capabilities, such as solar or thermal, to extend battery life indefinitely. Upon reconnecting to a network, it must automatically sync its encrypted data directly to a decentralized ledger via lightweight protocols such as MQTT, pr",
+    "constraints": "A low-power, plug-and-play IoT sensor node equipped with local cryptographic storage to ensure data integrity during cellular dropouts. The device must feature energy-harvesting capabilities, such as solar or thermal, to extend battery life indefinitely. Upon reconnecting to a network, it must automatically sync its encrypted data directly to a decentralized ledger via lightweight protocols such a",
+    "required_skills": [
+      "Python",
+      "IoT / Sensors",
+      "Embedded C/ESP32",
+      "Web3 / Cryptography",
+      "Signal Processing"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 8.8,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26232) under theme 'Agriculture, FoodTech & Rural Development'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26232)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Ministry of Food Processing Industries (MoFPI)'s stated Agriculture, FoodTech & Rural Development workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular hardware prototype combining Python + IoT / Sensors + Embedded C/ESP32 tailored to Agriculture, FoodTech & Rural Development."
+  },
+  {
+    "id": "sih-26133",
+    "code": "SIH26133",
+    "title": "Accessibility and quality of public healthcare services,particularly in rural and underserved areas",
+    "organization": "Government Of Maharashtra",
+    "domain": "Healthcare & Biomedical",
+    "category": "Software",
+    "affected_group": "Stakeholders under Government Of Maharashtra (MedTech / BioTech / HealthTech track)",
+    "summary": "Problem Description Rural and underserved communities may face long travel distances,shortages of specialists, irregular diagnostics, fragmented medical records, delayed referrals and limited awareness of available services. Primary health facilities may have constrained staff and equipment, while patients may move between sub-centres, primary health centres, rural hospitals and district hospitals without continuity...",
+    "context": "Problem Description Rural and underserved communities may face long travel distances,shortages of specialists, irregular diagnostics, fragmented medical records, delayed referrals and limited awareness of available services. Primary health facilities may have constrained staff and equipment, while patients may move between sub-centres, primary health centres, rural hospitals and district hospitals without continuity of information. Connectivity, language,health literacy and affordability further affect access. The challenge is to improve timely access, continuity, quality and accountability while strengthening—not replacing—the public-health system. Expected Solution / Outcome An integrated care-access and quality support solution that may combine assisted teleconsultation, appointment and queue management, digital triage,longitudinal patient records, referral tracking, diagnostic coordination,medicine availability, high-risk patient follow-up and facility dashboards. It should support frontline health workers, low-connectivity environments,multilingual interaction, emergency escalation and interoperable health records based on approved standards.Expected outcomes include reduced t",
+    "constraints": "Must meet stated ministry technical deliverables, field usability, and measurable prototype validation benchmarks.",
+    "required_skills": [
+      "Python",
+      "React",
+      "Flutter"
+    ],
+    "difficulty": "Beginner",
+    "evidence_strength": "High",
+    "builders_rating": 8.7,
+    "feasibility_notes": "Verified official Smart India Hackathon 2026 problem statement (SIH26133) under theme 'MedTech / BioTech / HealthTech'.",
+    "sources": [
+      {
+        "name": "Smart India Hackathon 2026 Official Portal (PS 26133)",
+        "url": "https://sih.gov.in/sih2026PS",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Align your prototype directly with Government Of Maharashtra's stated MedTech / BioTech / HealthTech workflow and benchmark deliverables.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Modular software prototype combining Python + React + Flutter tailored to MedTech / BioTech / HealthTech."
+  },
+  {
+    "id": "isro-bah26-01",
+    "code": "BAH2601",
+    "title": "Optimizing Urban Heat Mitigation and cooling strategies via Artificial Intelligence and Machine Learning (AIML)",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Renewable Energy",
+    "category": "Software",
+    "affected_group": "Urban planners & heat-stressed Indian cities",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 1: Optimizing Urban Heat Mitigation and cooling strategies via Artificial Intelligence and Machine Learning (AIML).",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Optimizing Urban Heat Mitigation and cooling strategies via Artificial Intelligence and Machine Learning (AIML)'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "GIS / Remote Sensing",
+      "FastAPI"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Optimizing Urban Heat Mitigation and cooling strategies via Artificial Intelligence and Machine Learning (AIML)'."
+  },
+  {
+    "id": "isro-bah26-02",
+    "code": "BAH2602",
+    "title": "Generative AI-Based Cloud Removal and Reconstruction for LISS-IV Satellite Imagery",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Smart Agriculture",
+    "category": "Software",
+    "affected_group": "Agricultural & remote-sensing analysts working with LISS-IV imagery",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 2: Generative AI-Based Cloud Removal and Reconstruction for LISS-IV Satellite Imagery.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Generative AI-Based Cloud Removal and Reconstruction for LISS-IV Satellite Imagery'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "GIS / Remote Sensing"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Generative AI-Based Cloud Removal and Reconstruction for LISS-IV Satellite Imagery'."
+  },
+  {
+    "id": "isro-bah26-03",
+    "code": "BAH2603",
+    "title": "Development of Surface AQI & Identification of HCHO Hotspots over India using Satellite Data",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Urban air-quality authorities and environmental researchers across India",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 3: Development of Surface AQI & Identification of HCHO Hotspots over India using Satellite Data.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Development of Surface AQI & Identification of HCHO Hotspots over India using Satellite Data'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "Time Series Forecasting",
+      "React"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Development of Surface AQI & Identification of HCHO Hotspots over India using Satellite Data'."
+  },
+  {
+    "id": "isro-bah26-04",
+    "code": "BAH2604",
+    "title": "Route Resilience: Occlusion-Robust Road Extraction & Graph-Theoretic Criticality Analysis for Urban Mobility",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "Urban transport planners and emergency response logistics teams",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 4: Route Resilience: Occlusion-Robust Road Extraction & Graph-Theoretic Criticality Analysis for Urban Mobility.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Route Resilience: Occlusion-Robust Road Extraction & Graph-Theoretic Criticality Analysis for Urban Mobility'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "GIS / Remote Sensing",
+      "Graph Algorithms"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Route Resilience: Occlusion-Robust Road Extraction & Graph-Theoretic Criticality Analysis for Urban Mobility'."
+  },
+  {
+    "id": "isro-bah26-05",
+    "code": "BAH2605",
+    "title": "AI-Powered Digital Twin of India's Climate using India's National Data",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Disaster Management",
+    "category": "Software",
+    "affected_group": "Climate scientists, disaster planners, and national weather services",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 5: AI-Powered Digital Twin of India's Climate using India's National Data.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'AI-Powered Digital Twin of India's Climate using India's National Data'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "Time Series Forecasting",
+      "React"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'AI-Powered Digital Twin of India's Climate using India's National Data'."
+  },
+  {
+    "id": "isro-bah26-06",
+    "code": "BAH2606",
+    "title": "AI-Driven Automated Crop type, Moisture Stress Detection and irrigation advisory Across Growth Stages Using Moderate Resolution Spectral Signatures (Optical & Microwave Satellite Data)",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Smart Agriculture",
+    "category": "Software",
+    "affected_group": "State agriculture departments and irrigation extension officers",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 6: AI-Driven Automated Crop type, Moisture Stress Detection and irrigation advisory Across Growth Stages Using Moderate Resolution Spectral Signatures (Optical & Microwave Satellite Data).",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'AI-Driven Automated Crop type, Moisture Stress Detection and irrigation advisory Across Growth Stages Using Moderate Resolution Spectral Signatures (Optical & Microwave Satellite Data)'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "GIS / Remote Sensing",
+      "Signal Processing",
+      "Time Series Forecasting"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'AI-Driven Automated Crop type, Moisture Stress Detection and irrigation advisory Across Growth Stages Using Moderate Resolution Spectral Signatures (Optical & Microwave Satellite Data)'."
+  },
+  {
+    "id": "isro-bah26-11",
+    "code": "BAH2611",
+    "title": "Cross-Modal Satellite Image Retrieval Using Multi-Sensor Remote Sensing Data",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Cyber Security & Defence",
+    "category": "Software",
+    "affected_group": "Multi-sensor Earth observation engineers and geospatial indexing pipelines",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 11: Cross-Modal Satellite Image Retrieval Using Multi-Sensor Remote Sensing Data.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Cross-Modal Satellite Image Retrieval Using Multi-Sensor Remote Sensing Data'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "GIS / Remote Sensing"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Cross-Modal Satellite Image Retrieval Using Multi-Sensor Remote Sensing Data'."
+  },
+  {
+    "id": "isro-bah26-12",
+    "code": "BAH2612",
+    "title": "Fill in the Frames Seamlessly - Enhancing Temporal Resolution of Satellite Imagery using the techniques of AI/ML based on Optical Flow",
+    "organization": "Indian Space Research Organisation (ISRO) • BAH 2026",
+    "domain": "Smart Mobility & Transport",
+    "category": "Software",
+    "affected_group": "High-cadence disaster monitoring & land-use analysts",
+    "summary": "Official ISRO Bharatiya Antariksh Hackathon 2026 Challenge 12: Fill in the Frames Seamlessly - Enhancing Temporal Resolution of Satellite Imagery using the techniques of AI/ML based on Optical Flow.",
+    "context": "Published under ISRO's 3rd Bharatiya Antariksh Hackathon (hosted on Hack2skill), this problem challenges student teams to apply AI/ML and Earth observation data pipelines to address 'Fill in the Frames Seamlessly - Enhancing Temporal Resolution of Satellite Imagery using the techniques of AI/ML based on Optical Flow'.",
+    "constraints": "3-4 student team members enrolled in Indian institutions; reproducible AI/ML validation metrics over multi-spectral or spatial telemetry.",
+    "required_skills": [
+      "Python",
+      "TensorFlow/PyTorch",
+      "OpenCV",
+      "GIS / Remote Sensing"
+    ],
+    "difficulty": "Advanced",
+    "evidence_strength": "High",
+    "builders_rating": 9.1,
+    "feasibility_notes": "Official ISRO space-tech research track; ideal for teams experienced with satellite GeoTIFFs, Optical/SAR datasets, or PyTorch spatial modeling.",
+    "sources": [
+      {
+        "name": "Bharatiya Antariksh Hackathon 2026 — ISRO x Hack2skill",
+        "url": "https://hack2skill.com/event/bah2026",
+        "checked_date": "2026-11-29"
+      }
+    ],
+    "checked_date": "2026-11-29",
+    "status": "Active",
+    "hints": "Demonstrate clear quantitative evaluation (RMSE/IoU/F1) on public ISRO Bhuvan / Sentinel sample patches alongside an interactive visualization UI.",
+    "previous_prototypes": [],
+    "sample_solution_direction": "Deep learning spatial pipeline in PyTorch with interactive geospatial visualization built around 'Fill in the Frames Seamlessly - Enhancing Temporal Resolution of Satellite Imagery using the techniques of AI/ML based on Optical Flow'."
+  }
+]

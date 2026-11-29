@@ -45,8 +45,9 @@ BuildersFrame features a calm, luxurious, and accessible palette designed around
 Builders_Frame/
 ├── backend/
 │   ├── ai_engine.py       # Personalization matching & AI research agent logic
-│   ├── database.py        # SQLite schema initialization & seeding
+│   ├── database.py        # SQLite schema initialization, migrations & seeding
 │   ├── fetcher.py         # Automated hackathon feed sync & validation
+│   ├── mailer.py          # Environment-driven SMTP mailer & reviewer notifications
 │   └── server.py          # Asynchronous Tornado HTTP API server & static host
 ├── data/
 │   ├── seed_hackathons.json  # Curated collegiate hackathon datasets
@@ -54,10 +55,15 @@ Builders_Frame/
 ├── static/
 │   ├── app.js             # Client-side routing, canvas, and UI interactivity
 │   ├── index.html         # Single Page Application (SPA) structure
+│   ├── login.html         # Responsive auth, OTP verification & reviewer sign-in
+│   ├── review.html        # Protected Admin Review Console (/review)
+│   ├── submit.html        # Public "Submit a Real-World Problem" form (/submit)
 │   └── style.css          # Design system, CSS tokens, animations & responsive layout
+├── tests/                 # Automated pytest API, DB & AI engine test suites
+├── .env.example           # Template for SMTP & reviewer environment variables
 ├── PDFs/                  # Project documentation & reference assets
 ├── buildersframe.db       # Local SQLite database (auto-seeded on launch)
-├── .gitignore             # Standard ignore rules for macOS & Python
+├── .gitignore             # Standard ignore rules for macOS, Python & .env secrets
 └── README.md              # Project documentation
 ```
 
@@ -84,6 +90,69 @@ Builders_Frame/
 
 3. **Open in your browser**:
    Navigate to [http://localhost:8000](http://localhost:8000)
+
+---
+
+## 📧 SMTP & Email Notification Setup
+
+BuildersFrame uses `backend/mailer.py` (Python standard library `smtplib`) to send OTP verification emails and reviewer alerts when a real-world problem is submitted. **No SMTP credentials are ever hard-coded or sent to the browser.**
+
+1. Copy `.env.example` to `.env` (already listed in `.gitignore`):
+   ```bash
+   cp .env.example .env
+   ```
+2. Fill in your environment variables in `.env` (or export them in your shell):
+
+| Variable | Description | Example / Default |
+|---|---|---|
+| `SMTP_HOST` | Outgoing SMTP server hostname | `smtp.gmail.com`, `smtp.resend.com` |
+| `SMTP_PORT` | SMTP port (`587` STARTTLS or `465` SSL) | `587` |
+| `SMTP_USER` | SMTP login username / account | `noreply@yourdomain.com` |
+| `SMTP_PASS` | SMTP app password or API token | *(keep secret on server only)* |
+| `SMTP_FROM` | Visible `From:` email header | `BuildersFrame <noreply@yourdomain.com>` |
+| `SMTP_USE_TLS` | Enable `STARTTLS` upgrade (`true` / `false`) | `true` (default for non-465) |
+| `SMTP_USE_SSL` | Enable implicit SSL (`true` / `false`) | `true` when port `465`, else `false` |
+| `REVIEWER_EMAIL` | Destination inbox notified on new submissions (comma-separated allowed) | `reviewer@yourdomain.com` |
+| `SITE_BASE_URL` | Base URL used for links inside reviewer emails | `http://localhost:8000` |
+| `BUILDERSFRAME_DEV_KEY` | Optional fallback reviewer API header/key | `BF-DEV-2026` |
+
+If `SMTP_HOST` or `REVIEWER_EMAIL` is unset locally, submissions still save cleanly to SQLite as `pending` (and OTP login displays a local preview code banner instead of failing).
+
+---
+
+## 📝 "Submit a Real-World Problem" & Protected Admin Review Flow
+
+1. **Public Submission Form (`/submit`)**:
+   - Accessible at [http://localhost:8000/submit](http://localhost:8000/submit) or via **+ Submit a Problem** / **Submit Problem** buttons.
+   - Server-side validation in `backend/server.py` enforces field types, HTML tag stripping, length limits (`title`: 8–200 chars, `description`: 25–4000 chars), `http://`/`https://` link validation, optional email format validation, honeypot (`company_website`), form timing checks, duplicate title checks, and per-IP rate limiting (`5` submissions per 10 minutes).
+   - Every accepted submission is stored in `buildersframe.db` (`problems` table) with `moderation_status = 'pending'`.
+   - When configured, `backend/mailer.py` emails `REVIEWER_EMAIL` a concise alert with Reference Code, Category, UTC timestamp, and a link to `${SITE_BASE_URL}/review`, keeping full details and optional submitter contact info private inside the admin area.
+
+2. **Protected Admin Review Console (`/review`)**:
+   - Accessible at [http://localhost:8000/review](http://localhost:8000/review) (or `/admin/review`).
+   - Protected on both page load and REST APIs (`/api/admin/submissions`, `/api/admin/submissions/<id>`, `/api/admin/submissions/review`, `/api/admin/email-status`, `/api/admin/test-email`): unauthenticated requests redirect to `/login?next=/review` or return `401`; non-reviewer accounts receive `403`.
+   - **Seeded Authorized Reviewer Account**:
+     - Email: `dev@buildersframe.local`
+     - Password: `devreview2026`
+     - Or sign in directly via the **Dev Account** button on `/login`.
+   - Reviewers can filter by `pending`, `needs_changes`, `approved`, `rejected`, or `all`, inspect full submission details + submitter email, **Edit Details**, **Approve & Publish**, mark **Needs Changes**, **Reject**, inspect masked SMTP diagnostics, and trigger **Send Test Email**.
+   - Public endpoints (`/api/problems`, `/api/problems/<id>`, `/api/recommendations`) return **only approved/published** submissions and omit `submitter_email`.
+
+---
+
+## 🧪 Testing the Flow End-to-End
+
+1. **Run Automated `pytest` Suites**:
+   ```bash
+   python3 -m pytest -v
+   cd antigravity-studio && python3 -m pytest -v
+   ```
+2. **Manual Browser Walkthrough**:
+   - Submit a problem at `http://localhost:8000/submit` and note the generated Reference Code (e.g. `BF...`).
+   - Verify it does **not** appear on [http://localhost:8000](http://localhost:8000) under Challenges, and verify `/api/admin/submissions` returns `401` while signed out.
+   - Sign in as `dev@buildersframe.local` / `devreview2026` at `/login?next=/review`.
+   - On `/review`, test **Edit Details**, **Needs Changes** (confirm still hidden publicly), then **Approve & Publish**, and confirm it now appears in the public Challenge catalog.
+   - Optional local SMTP inbox test (with [Mailpit](https://mailpit.axllent.org/) or Python debug SMTP server `python3 -m smtpd -n -c DebuggingServer localhost:1025` with `SMTP_HOST=localhost SMTP_PORT=1025 SMTP_USE_TLS=false REVIEWER_EMAIL=reviewer@local.test`).
 
 ---
 

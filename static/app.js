@@ -10,6 +10,8 @@ const supportsHoverPointer = window.matchMedia('(pointer: fine)');
 const state = {
   problems: [],
   filteredProblems: [],
+  pendingProblems: [],
+  pendingCount: 0,
   hackathons: [],
   stack: [],
   collaborationPosts: [],
@@ -152,7 +154,11 @@ function renderAuthControls() {
 
   if (desktopHost) {
     if (user) {
+      const reviewAction = user.is_developer
+        ? `<a href="/review" class="btn btn-outline btn-sm" title="Open Protected Admin Review Queue">Review</a>`
+        : '';
       desktopHost.innerHTML = `
+        ${reviewAction}
         <div class="header-user-pill" title="${escapeHtml(user.email)} • ${escapeHtml(user.level)}">
           <span class="header-user-name">${escapeHtml(user.full_name)}</span>
           <button type="button" class="header-logout-btn" onclick="logoutUser()" title="Sign out of session">Sign out</button>
@@ -165,7 +171,11 @@ function renderAuthControls() {
 
   if (mobileHost) {
     if (user) {
+      const reviewMobAction = user.is_developer
+        ? `<a href="/review" class="btn btn-soft btn-sm" style="width:100%; justify-content:center; margin-bottom:0.45rem;" onclick="closeMobileMenu();">Open Protected Admin Review</a>`
+        : '';
       mobileHost.innerHTML = `
+        ${reviewMobAction}
         <div class="mobile-user-card">
           <div>
             <strong>${escapeHtml(user.full_name)}</strong>
@@ -2662,6 +2672,10 @@ function openAddProblemModal() {
   openModal('addProblemModal');
 }
 
+function openDevReviewModal() {
+  window.location.href = '/review';
+}
+
 async function submitProblemSuggestion() {
   const btn = document.getElementById('submitProblemBtn');
   if (btn) btn.disabled = true;
@@ -2679,7 +2693,7 @@ async function submitProblemSuggestion() {
   const requiredSkills = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
 
   try {
-    const res = await fetch('/api/problems', {
+    const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2687,9 +2701,9 @@ async function submitProblemSuggestion() {
         title,
         organization: org || 'Student / Community Submission',
         domain,
-        category,
+        track_type: category,
         difficulty,
-        summary,
+        description: summary,
         required_skills: requiredSkills.length ? requiredSkills : ['Python', 'Web App'],
         source_url: sourceUrl || undefined
       })
@@ -2698,7 +2712,7 @@ async function submitProblemSuggestion() {
     if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
 
     if (data.status === 'success') {
-      showToast(`Problem ${data.code} saved to database`);
+      showToast(`Problem ${data.code} submitted as pending review`);
       closeModal('addProblemModal');
       document.getElementById('addProblemForm')?.reset();
       await fetchProblems();
