@@ -345,20 +345,20 @@
           <!-- Sign In Form -->
           <form id="loginForm" onsubmit="event.preventDefault(); submitLogin();">
             <div class="auth-mode-switch" role="group" aria-label="Sign in method">
-              <button type="button" class="auth-mode-pill active" id="modePasswordBtn" onclick="setLoginMethod('password')">Password Sign In</button>
-              <button type="button" class="auth-mode-pill" id="modeOtpBtn" onclick="setLoginMethod('otp')">Email OTP Sign In</button>
+              <button type="button" class="auth-mode-pill active" id="modeOtpBtn" onclick="setLoginMethod('otp')">Email OTP Sign In</button>
+              <button type="button" class="auth-mode-pill" id="modePasswordBtn" onclick="setLoginMethod('password')">Password + OTP</button>
             </div>
 
             <div class="auth-field">
               <label for="loginEmail">Email Address</label>
               <input type="email" id="loginEmail" class="auth-input" placeholder="you@college.edu" required autocomplete="email">
             </div>
-            <div class="auth-field" id="loginPasswordField">
+            <div class="auth-field" id="loginPasswordField" style="display:none;">
               <label for="loginPassword">Password</label>
               <input type="password" id="loginPassword" class="auth-input" placeholder="Enter your password" autocomplete="current-password">
             </div>
             <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.35rem;" id="loginSubmitBtn">
-              Sign In to Workspace →
+              Send 6-Digit Login OTP →
             </button>
 
             <div class="demo-account-box">
@@ -441,7 +441,7 @@
 
             <div id="otpPreviewBanner" class="otp-preview-banner">
               <div>
-                <strong>Local Preview Mode</strong> (SMTP not configured):<br>
+                <strong>Local Preview Mode</strong> (<code>.env</code> SMTP not configured):<br>
                 Code: <code id="otpPreviewCode" style="font-size:0.95rem; font-weight:700;"></code>
               </div>
               <button type="button" class="btn btn-soft btn-sm" onclick="fillPreviewOtp()">Auto-Fill OTP</button>
@@ -481,13 +481,14 @@
       'YOLOv8/v11', 'UI/UX (Figma)', 'Docker'
     ];
     let selectedRegSkills = ['Python', 'React', 'FastAPI'];
-    let loginMethod = 'password';
-    let otpState = { email: '', purpose: 'register', previewCode: '', returnTab: 'login' };
+    let loginMethod = 'otp';
+    let otpState = { email: '', purpose: 'register', previewCode: '', deliveryMode: 'local_preview', returnTab: 'login' };
     let resendCooldownTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       renderRegSkills();
       setupOtpInputs();
+      setLoginMethod('otp');
       checkCurrentSession();
     });
 
@@ -558,7 +559,7 @@
       } else {
         pwField.style.display = 'block';
         pwInput.required = true;
-        submitBtn.textContent = 'Sign In to Workspace →';
+        submitBtn.textContent = 'Verify Password & Send OTP →';
       }
     }
 
@@ -567,6 +568,7 @@
         email: data.email || '',
         purpose: data.purpose || 'register',
         previewCode: data.dev_otp_preview || '',
+        deliveryMode: data.delivery_mode || 'local_preview',
         returnTab: returnTab || 'login'
       };
       clearOtpDigits();
@@ -578,7 +580,7 @@
         otpState.purpose === 'register' ? 'Confirm Your Email with OTP' : 'Sign-In OTP Confirmation';
 
       const banner = document.getElementById('otpPreviewBanner');
-      if (otpState.previewCode) {
+      if (otpState.deliveryMode === 'local_preview' && otpState.previewCode) {
         document.getElementById('otpPreviewCode').textContent = otpState.previewCode;
         banner.classList.add('visible');
       } else {
@@ -698,9 +700,13 @@
           });
           const data = await res.json();
           if (data.otp_required) {
-            showAlert(data.message || '6-digit OTP ready for verification.', 'success');
+            showAlert(data.message || '6-digit OTP sent for verification.', 'success');
             enterOtpPanel(data, 'login');
           } else {
+            if (res.status === 404 && email) {
+              const regEmail = document.getElementById('regEmail');
+              if (regEmail) regEmail.value = email;
+            }
             showAlert(data.message || 'Could not send login OTP');
           }
           return;

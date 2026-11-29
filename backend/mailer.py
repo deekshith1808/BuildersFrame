@@ -138,15 +138,43 @@ def send_email(to_emails, subject, text_body, html_body=None):
 
 
 def send_otp_email(to_email, code, expires_minutes=10):
-    subject = f"BuildersFrame Verification OTP: {code}"
+    cfg = get_smtp_config()
+    subject = f"Your BuildersFrame Verification Code: {code}"
     text_body = (
         f"Your BuildersFrame 6-digit verification code is: {code}\n\n"
         f"This code expires in {expires_minutes} minutes.\n"
+        "Enter this code on the verification page to continue.\n\n"
         "If you did not request this code, you can safely ignore this message.\n"
     )
-    res = send_email(to_email, subject, text_body)
+    html_body = (
+        "<div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width:520px; margin:0 auto; padding:24px; color:#16241B; background:#FAF9EF; border:1px solid #DDD0C1; border-radius:12px;\">"
+        "<p style=\"font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#445749; margin:0 0 8px 0;\">BuildersFrame Verification</p>"
+        "<h2 style=\"margin:0 0 12px 0; font-size:20px; color:#16241B;\">Confirm your 6-digit OTP</h2>"
+        "<p style=\"margin:0 0 18px 0; font-size:14px; color:#2B3A2F;\">Use this one-time passcode to complete your BuildersFrame sign in or registration:</p>"
+        f"<div style=\"font-family:monospace; font-size:28px; font-weight:700; letter-spacing:6px; text-align:center; padding:14px 18px; background:#FFFFFF; border:1px solid #8FA187; border-radius:8px; color:#16241B; margin:0 0 18px 0;\">{code}</div>"
+        f"<p style=\"margin:0; font-size:13px; color:#445749;\">This code expires in <strong>{expires_minutes} minutes</strong>. Never share it with anyone.</p>"
+        "</div>"
+    )
+    res = send_email(to_email, subject, text_body, html_body=html_body)
     if res['sent']:
         return {'delivery_mode': 'smtp', 'expires_in_minutes': expires_minutes}
+
+    # Security guard: if SMTP IS configured and delivery fails, do NOT leak the OTP back to browser
+    if cfg['host']:
+        return {
+            'delivery_mode': 'smtp_error',
+            'expires_in_minutes': expires_minutes,
+            'error': res['message'],
+        }
+
+    allow_preview = _parse_bool(os.environ.get('ALLOW_LOCAL_OTP_PREVIEW'), default=True)
+    if not allow_preview:
+        return {
+            'delivery_mode': 'smtp_error',
+            'expires_in_minutes': expires_minutes,
+            'error': 'SMTP is not configured and local preview is disabled.',
+        }
+
     return {
         'delivery_mode': 'local_preview',
         'dev_otp_preview': code,

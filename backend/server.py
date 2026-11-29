@@ -1498,13 +1498,24 @@ class AuthRegisterHandler(BaseHandler):
         conn.close()
 
         otp_delivery = _issue_and_send_otp(email, purpose='register')
+        if otp_delivery.get('delivery_mode') == 'smtp_error':
+            conn = get_db()
+            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+            conn.commit()
+            conn.close()
+            self.write_json({
+                "status": "error",
+                "message": otp_delivery.get('error') or "Unable to send verification OTP email via configured SMTP."
+            }, status=502)
+            return
+
         self.write_json({
             "status": "otp_required",
             "otp_required": True,
             "authenticated": False,
             "purpose": "register",
             "email": email,
-            "message": "Account created! Confirm the 6-digit OTP to verify your email and enter the workspace.",
+            "message": f"Account created! Enter the 6-digit OTP sent to {email} to continue.",
             **otp_delivery
         })
 
@@ -1514,7 +1525,6 @@ class AuthLoginHandler(BaseHandler):
         body = self.get_json_body()
         email = (body.get('email') or '').strip().lower()
         password = body.get('password') or ''
-        require_otp = bool(body.get('require_otp', False))
 
         if not email or not password:
             self.write_json({"status": "error", "message": "Email and password are required"}, status=400)
@@ -1530,35 +1540,29 @@ class AuthLoginHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Invalid email or password"}, status=401)
             return
 
-        if row['email_verified'] == 0:
-            otp_delivery = _issue_and_send_otp(email, purpose='register')
+        purpose = 'register' if row['email_verified'] == 0 else 'login'
+        otp_delivery = _issue_and_send_otp(email, purpose=purpose)
+        if otp_delivery.get('delivery_mode') == 'smtp_error':
             self.write_json({
-                "status": "otp_required",
-                "otp_required": True,
-                "authenticated": False,
-                "purpose": "register",
-                "email": email,
-                "message": "Your email is not verified yet. Enter the 6-digit OTP to activate your account.",
-                **otp_delivery
-            })
+                "status": "error",
+                "message": otp_delivery.get('error') or "Password verified, but OTP email delivery failed via SMTP."
+            }, status=502)
             return
 
-        if require_otp:
-            otp_delivery = _issue_and_send_otp(email, purpose='login')
-            self.write_json({
-                "status": "otp_required",
-                "otp_required": True,
-                "authenticated": False,
-                "purpose": "login",
-                "email": email,
-                "message": "Password verified. Enter the 6-digit login confirmation OTP.",
-                **otp_delivery
-            })
-            return
-
-        user = serialize_user(row)
-        self.create_session_cookie(user['id'])
-        self.write_json({"status": "success", "authenticated": True, "user": user})
+        prompt_msg = (
+            f"Your email is not verified yet. Enter the 6-digit OTP sent to {email} to activate your account."
+            if purpose == 'register'
+            else f"Password verified. Enter the 6-digit login OTP sent to {email} to continue."
+        )
+        self.write_json({
+            "status": "otp_required",
+            "otp_required": True,
+            "authenticated": False,
+            "purpose": purpose,
+            "email": email,
+            "message": prompt_msg,
+            **otp_delivery
+        })
 
 
 class AuthSendOTPHandler(BaseHandler):
@@ -1569,28 +1573,40 @@ class AuthSendOTPHandler(BaseHandler):
         if purpose not in ('login', 'register'):
             purpose = 'login'
 
-        if not email or '@' not in email:
+        if not email or not EMAIL_REGEX.match(email):
             self.write_json({"status": "error", "message": "Please enter a valid email address"}, status=400)
             return
 
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
+        cursor.execute("SELECT id, email_verified FROM users WHERE email = ?", (email,))
         row = cursor.fetchone()
         conn.close()
 
         if not row:
-            self.write_json({"status": "error", "message": "No account found with this email"}, status=404)
+            self.write_json({
+                "status": "error",
+                "code": "account_not_found",
+                "message": "No account found with this email. Switch to Create Account to sign up with OTP."
+            }, status=404)
             return
 
-        otp_delivery = _issue_and_send_otp(email, purpose=purpose)
+        effective_purpose = 'register' if row['email_verified'] == 0 else purpose
+        otp_delivery = _issue_and_send_otp(email, purpose=effective_purpose)
+        if otp_delivery.get('delivery_mode') == 'smtp_error':
+            self.write_json({
+                "status": "error",
+                "message": otp_delivery.get('error') or "Unable to send OTP email via configured SMTP."
+            }, status=502)
+            return
+
         self.write_json({
             "status": "otp_required",
             "otp_required": True,
             "authenticated": False,
-            "purpose": purpose,
+            "purpose": effective_purpose,
             "email": email,
-            "message": f"A 6-digit OTP has been issued for {email}.",
+            "message": f"A 6-digit OTP has been sent to {email}. Enter it below to continue.",
             **otp_delivery
         })
 

@@ -95,9 +95,15 @@ Builders_Frame/
 
 ## 📧 SMTP & Email Notification Setup
 
-BuildersFrame uses `backend/mailer.py` (Python standard library `smtplib`) to send OTP verification emails and reviewer alerts when a real-world problem is submitted. **No SMTP credentials are ever hard-coded or sent to the browser.**
+BuildersFrame uses `backend/mailer.py` (Python standard library `smtplib`) to send **6-digit login/sign-up OTP emails** and reviewer alerts when a real-world problem is submitted. **No SMTP credentials are ever hard-coded or sent to the browser.**
 
-1. Copy `.env.example` to `.env` (already listed in `.gitignore`):
+1. **Interactive Setup Wizard (Recommended)**:
+   ```bash
+   python3 backend/setup_smtp.py
+   ```
+   This prompts for your SMTP host/port/user/app-password and `REVIEWER_EMAIL`, tests delivery live, and writes `.env` (`chmod 600`, ignored by git).
+
+   Or copy `.env.example` to `.env` manually:
    ```bash
    cp .env.example .env
    ```

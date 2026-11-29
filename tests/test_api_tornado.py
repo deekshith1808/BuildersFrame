@@ -246,7 +246,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         )
         assert code == 403
 
-        # Website developer logs in and inspects/approves BF901
+        # Website developer logs in -> requires 6-digit OTP before session cookie is issued
         code, dev_hdrs, dev_login_body = dispatch_tornado(
             self.app,
             '/api/auth/login',
@@ -254,7 +254,19 @@ class TestBuildersFrameAPI(unittest.TestCase):
             body=json.dumps({'email': 'dev@buildersframe.local', 'password': 'devreview2026'}),
         )
         assert code == 200
-        assert json.loads(dev_login_body)['user']['is_developer'] is True
+        dev_login_data = json.loads(dev_login_body)
+        assert dev_login_data['otp_required'] is True
+        assert dev_login_data['authenticated'] is False
+        assert 'bf_session=' not in dev_hdrs.get('Set-Cookie', '')
+
+        code, dev_hdrs, dev_verify_body = dispatch_tornado(
+            self.app,
+            '/api/auth/verify-otp',
+            method='POST',
+            body=json.dumps({'email': 'dev@buildersframe.local', 'purpose': 'login', 'code': dev_login_data['dev_otp_preview']}),
+        )
+        assert code == 200
+        assert json.loads(dev_verify_body)['user']['is_developer'] is True
         dev_cookie = dev_hdrs.get('Set-Cookie', '').split(';', 1)[0]
 
         code, _, pending_body = dispatch_tornado(self.app, '/api/problems/pending', headers={'Cookie': dev_cookie})
@@ -432,14 +444,33 @@ class TestBuildersFrameAPI(unittest.TestCase):
             assert 'karthik@farm.test' not in sent_plain
             assert 'unmonitored cooling unit failures' not in sent_plain
 
-            # 4. Protected review workflow: login as reviewer -> check masked diagnostics -> edit -> needs_changes -> approve
-            code, dev_hdrs, _ = dispatch_tornado(
+            # 4. Protected review workflow: reviewer login sends OTP email -> verify OTP -> /review access
+            code, dev_hdrs, dev_login_body = dispatch_tornado(
                 self.app,
                 '/api/auth/login',
                 method='POST',
                 body=json.dumps({'email': 'dev@buildersframe.local', 'password': 'devreview2026'}),
             )
             assert code == 200
+            dev_login_data = json.loads(dev_login_body)
+            assert dev_login_data['otp_required'] is True
+            assert dev_login_data['delivery_mode'] == 'smtp'
+            assert 'dev_otp_preview' not in dev_login_data
+            assert 'bf_session=' not in dev_hdrs.get('Set-Cookie', '')
+            assert len(sent_messages) == 2
+
+            otp_mail_body = sent_messages[1].get_body(preferencelist=('plain',)).get_content()
+            import re as _re
+            otp_digits = _re.search(r'\b(\d{6})\b', otp_mail_body).group(1)
+
+            code, dev_hdrs, dev_verify_body = dispatch_tornado(
+                self.app,
+                '/api/auth/verify-otp',
+                method='POST',
+                body=json.dumps({'email': 'dev@buildersframe.local', 'purpose': 'login', 'code': otp_digits}),
+            )
+            assert code == 200
+            assert json.loads(dev_verify_body)['authenticated'] is True
             dev_cookie = dev_hdrs.get('Set-Cookie', '').split(';', 1)[0]
 
             # Protected /review loads 200 for authorized reviewer
