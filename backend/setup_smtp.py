@@ -25,13 +25,25 @@ def main():
     print("Press Enter to accept the default shown in [brackets].\n")
 
     host = input("SMTP Host [smtp.gmail.com]: ").strip() or "smtp.gmail.com"
+    if "@" in host:
+        print("⚠️  SMTP Host should be a server hostname like 'smtp.gmail.com', not an email address. Using 'smtp.gmail.com'.")
+        host = "smtp.gmail.com"
     port = input("SMTP Port (587 STARTTLS / 465 SSL) [587]: ").strip() or "587"
     user = input("SMTP Username / Email: ").strip()
     password = getpass.getpass("SMTP Password / App Password (hidden): ")
+    if host == "smtp.gmail.com" and len(password.replace(" ", "")) != 16:
+        print("⚠️  Note: Gmail SMTP requires a 16-character Google App Password (normal account passwords are rejected by Google).")
     from_addr = input(f"From Address [BuildersFrame <{user or 'noreply@yourdomain.com'}>]: ").strip()
     if not from_addr:
         from_addr = f"BuildersFrame <{user}>" if user else "BuildersFrame <noreply@yourdomain.com>"
-    reviewer = input(f"Reviewer Notification Email [{user}]: ").strip() or user
+    reviewer_raw = input(f"Reviewer Notification Email [{user}]: ").strip()
+    if not reviewer_raw or reviewer_raw.lower() in ("y", "yes"):
+        reviewer = user
+    elif "@" not in reviewer_raw:
+        print(f"⚠️  '{reviewer_raw}' is not an email address; using '{user}'.")
+        reviewer = user
+    else:
+        reviewer = reviewer_raw
     base_url = input("Site Base URL [http://localhost:8000]: ").strip() or "http://localhost:8000"
 
     use_ssl = "true" if port == "465" else "false"

@@ -1,0 +1,47 @@
+{
+  "conditions": [],
+  "parameters": {
+    "ai_logic_model": {
+      "defaultValue": {
+        "value": "gemini-2.5-flash"
+      },
+      "description": "Active Gemini model used by Firebase AI Logic for streaming hackathon build briefs."
+    },
+    "enable_3d_lab": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Toggle the interactive 10-model Three.js 3D Prototype Lab."
+    },
+    "enable_flashlight_mode": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Toggle interactive landing-page Flashlight inspection mode."
+    },
+    "enable_google_signin": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Enable Google Sign-In button on /login via Firebase Authentication."
+    },
+    "enable_github_signin": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Enable GitHub Sign-In button on /login via Firebase Authentication."
+    },
+    "featured_announcement": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Optional live campus/hackathon announcement banner pushed remotely without redeploying."
+    },
+    "max_compare_challenges": {
+      "defaultValue": {
+        "value": "3"
+      },
+      "description": "Maximum number of challenges selectable in the side-by-side comparison dock."
+    }
+  }
+}

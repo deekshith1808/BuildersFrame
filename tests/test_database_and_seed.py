@@ -64,3 +64,49 @@ def test_password_hashing_roundtrip():
     assert database.verify_password('secure_pass_2026', pw_hash) is True
     assert database.verify_password('wrong_pass', pw_hash) is False
     assert database.verify_password('any', 'malformed_hash') is False
+
+
+def test_sqlite_wal_composite_indexes_and_session_otp_purge(isolated_db):
+    conn = database.get_db()
+    jm = conn.execute('PRAGMA journal_mode;').fetchone()[0].lower()
+    fk = conn.execute('PRAGMA foreign_keys;').fetchone()[0]
+    idx_rows = conn.execute("SELECT name FROM sqlite_master WHERE type='index'").fetchall()
+    idx_names = {r[0] for r in idx_rows}
+
+    assert jm == 'wal'
+    assert fk == 1
+    for expected_idx in (
+        'idx_problems_mod_domain_rating',
+        'idx_user_stacks_user_stage',
+        'idx_community_prob_created',
+        'idx_collab_status_created',
+    ):
+        assert expected_idx in idx_names, f'Missing composite index: {expected_idx}'
+
+    # Seed expired session + expired/consumed OTP and verify purge_expired_sessions_and_otps cleans them up
+    user_id = conn.execute("SELECT id FROM users LIMIT 1").fetchone()[0]
+    conn.execute(
+        "INSERT INTO user_sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ('expired-tok-1', user_id, '2020-01-01T00:00:00', '2020-01-02T00:00:00'),
+    )
+    conn.execute(
+        "INSERT INTO user_sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        ('future-tok-1', user_id, '2026-01-01T00:00:00', '2099-01-01T00:00:00'),
+    )
+    conn.execute(
+        "INSERT INTO otp_codes (email, purpose, code_hash, expires_at, consumed, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        ('old@test.local', 'login', 'hash1', '2020-01-02T00:00:00', 0, '2020-01-01T00:00:00'),
+    )
+    conn.commit()
+    conn.close()
+
+    res = database.purge_expired_sessions_and_otps()
+    assert res['purged_sessions'] == 1
+    assert res['purged_otps'] == 1
+
+    conn = database.get_db()
+    remaining = {r[0] for r in conn.execute("SELECT token FROM user_sessions").fetchall()}
+    conn.close()
+    assert 'expired-tok-1' not in remaining
+    assert 'future-tok-1' in remaining
+

@@ -4,7 +4,7 @@ import os
 import hashlib
 import hmac
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'buildersframe.db')
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
@@ -25,9 +25,32 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(digest, expected)
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
+    conn.execute("PRAGMA temp_store=MEMORY;")
+    conn.execute("PRAGMA foreign_keys=ON;")
     return conn
+
+
+def purge_expired_sessions_and_otps():
+    """Safely remove expired auth sessions and consumed/expired OTP codes."""
+    now_iso = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    conn = get_db()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM user_sessions WHERE expires_at < ?", (now_iso,))
+        purged_sessions = max(0, cursor.rowcount or 0)
+        cursor.execute("DELETE FROM otp_codes WHERE expires_at < ? OR consumed = 1", (now_iso,))
+        purged_otps = max(0, cursor.rowcount or 0)
+        conn.commit()
+        return {"purged_sessions": purged_sessions, "purged_otps": purged_otps}
+    except sqlite3.Error:
+        return {"purged_sessions": 0, "purged_otps": 0}
+    finally:
+        conn.close()
 
 def init_db():
     conn = get_db()
@@ -222,6 +245,31 @@ def init_db():
         cursor.execute("ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 1")
     if 'is_developer' not in user_cols:
         cursor.execute("ALTER TABLE users ADD COLUMN is_developer INTEGER DEFAULT 0")
+    if 'bio' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT ''")
+    if 'github_url' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN github_url TEXT DEFAULT ''")
+    if 'availability_status' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN availability_status TEXT DEFAULT 'Looking for Team'")
+    if 'show_in_directory' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN show_in_directory INTEGER DEFAULT 1")
+    if 'firebase_uid' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN firebase_uid TEXT DEFAULT ''")
+    if 'photo_url' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN photo_url TEXT DEFAULT ''")
+    if 'auth_provider' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN auth_provider TEXT DEFAULT 'local'")
+
+    cursor.execute('''
+        UPDATE users
+        SET bio = 'Building offline-first computer vision & IoT prototypes for Smart India Hackathon tracks.'
+        WHERE email = 'builder@kpriet.ac.in' AND (bio IS NULL OR TRIM(bio) = '')
+    ''')
+
+    cursor.execute("PRAGMA table_info(collaboration_posts)")
+    collab_cols = {row['name'] for row in cursor.fetchall()}
+    if 'status' not in collab_cols:
+        cursor.execute("ALTER TABLE collaboration_posts ADD COLUMN status TEXT DEFAULT 'open'")
 
     # Persistent Auth Sessions Table
     cursor.execute('''
@@ -245,8 +293,16 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_community_problem ON community_messages(problem_id)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_collab_problem ON collaboration_posts(problem_id)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_firebase_uid ON users(firebase_uid)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions(expires_at)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_otp_email ON otp_codes(email, purpose)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_otp_expires ON otp_codes(expires_at)')
+    # Composite indexes for high-traffic filtered/sorted queries
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_problems_mod_domain_rating ON problems(moderation_status, domain, builders_rating DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_user_stacks_user_stage ON user_stacks(user_id, stage)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_community_prob_created ON community_messages(problem_id, created_at DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_collab_status_created ON collaboration_posts(status, created_at DESC)')
 
     conn.commit()
 
@@ -554,6 +610,8 @@ def init_db():
         conn.commit()
 
     conn.close()
+    purge_expired_sessions_and_otps()
+
 
 if __name__ == '__main__':
     init_db()

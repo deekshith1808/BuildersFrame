@@ -3,9 +3,11 @@ import re
 import sys
 import json
 import hmac
+import math
 import time
 import sqlite3
 import secrets
+import threading
 from collections import defaultdict
 import tornado.ioloop
 import tornado.web
@@ -17,31 +19,147 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-from backend.database import get_db, init_db, hash_password, verify_password
+from backend import database as db_module
+from backend.database import (
+    get_db,
+    init_db,
+    hash_password,
+    verify_password,
+    purge_expired_sessions_and_otps,
+)
 from backend.ai_engine import calculate_personalization_match, ProblemResearchAgent
 from backend.fetcher import fetch_and_ingest_problems
 from backend.mailer import (
     load_dotenv_if_present,
     get_smtp_config,
+    is_smtp_ready,
     get_public_email_diagnostics,
     send_email,
     send_otp_email,
     send_submission_notification,
 )
+from backend.firebase_service import (
+    get_public_web_config as get_firebase_web_config,
+    get_firebase_status,
+    verify_firebase_id_token,
+    sync_user_profile as fb_sync_user_profile,
+    sync_user_stack as fb_sync_user_stack,
+    delete_user_stack as fb_delete_user_stack,
+    sync_community_message as fb_sync_community_message,
+    sync_collaboration_post as fb_sync_collaboration_post,
+    sync_catalog_to_firestore as fb_sync_catalog_to_firestore,
+)
 
 load_dotenv_if_present()
 
 STATIC_DIR = os.path.join(BASE_DIR, 'static')
+STATIC_CACHE_VERSION = '20261210a'
 SESSION_COOKIE_NAME = 'bf_session'
 DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026')
 PUBLIC_APPROVED_SQL = "COALESCE(moderation_status, 'published') IN ('published', 'approved')"
+SERVER_START_MONOTONIC = time.monotonic()
+
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.firebasestorage.app wss://*.firebaseio.com https://www.google-analytics.com http://127.0.0.1:* http://localhost:*",
+    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+])
 
 # Sliding-window per-IP rate limiting for public problem submissions
 SUBMISSION_RATE_LIMITER = defaultdict(list)
 RATE_LIMIT_MAX_SUBMISSIONS = 5
 RATE_LIMIT_WINDOW_SECONDS = 600
+
+# Sliding-window per-IP rate limiting for auth and write endpoints
+ENDPOINT_RATE_LIMITER = defaultdict(list)
+_RATE_LIMIT_LOCK = threading.Lock()
+AUTH_RATE_LIMIT_MAX = 60
+AUTH_RATE_LIMIT_WINDOW_SECONDS = 60
+WRITE_RATE_LIMIT_MAX = 45
+WRITE_RATE_LIMIT_WINDOW_SECONDS = 60
+
 EMAIL_REGEX = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
 TAG_STRIP_REGEX = re.compile(r"<[^>]+>")
+
+
+class TTLCache:
+    """Thread-safe lightweight in-memory TTL response cache scoped by active SQLite DB path."""
+
+    def __init__(self, default_ttl=30.0, max_entries=128):
+        self._lock = threading.RLock()
+        self._store = {}
+        self._default_ttl = float(default_ttl)
+        self._max_entries = int(max_entries)
+
+    def _scoped_key(self, key):
+        return (db_module.DB_PATH, key)
+
+    def get(self, key):
+        skey = self._scoped_key(key)
+        now = time.monotonic()
+        with self._lock:
+            entry = self._store.get(skey)
+            if not entry:
+                return None
+            expires_at, value = entry
+            if now >= expires_at:
+                self._store.pop(skey, None)
+                return None
+            return value
+
+    def set(self, key, value, ttl=None):
+        skey = self._scoped_key(key)
+        ttl_val = self._default_ttl if ttl is None else float(ttl)
+        expires_at = time.monotonic() + ttl_val
+        with self._lock:
+            if len(self._store) >= self._max_entries:
+                now = time.monotonic()
+                expired = [k for k, (exp, _) in self._store.items() if now >= exp]
+                for k in expired:
+                    self._store.pop(k, None)
+                if len(self._store) >= self._max_entries:
+                    oldest_key = min(self._store, key=lambda k: self._store[k][0])
+                    self._store.pop(oldest_key, None)
+            self._store[skey] = (expires_at, value)
+
+    def invalidate(self, prefix=None):
+        with self._lock:
+            if prefix is None:
+                self._store.clear()
+                return
+            to_delete = [k for k in self._store if k[1].startswith(prefix)]
+            for k in to_delete:
+                self._store.pop(k, None)
+
+    def clear(self):
+        with self._lock:
+            self._store.clear()
+
+    def size(self):
+        now = time.monotonic()
+        with self._lock:
+            expired = [k for k, (exp, _) in self._store.items() if now >= exp]
+            for k in expired:
+                self._store.pop(k, None)
+            return len(self._store)
+
+
+RESPONSE_CACHE = TTLCache(default_ttl=30.0, max_entries=128)
+
+
+def _apply_security_headers(handler):
+    handler.set_header("X-Content-Type-Options", "nosniff")
+    handler.set_header("X-Frame-Options", "SAMEORIGIN")
+    handler.set_header("Referrer-Policy", "strict-origin-when-cross-origin")
+    handler.set_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    handler.set_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
 
 
 def _strip_plain_text(value, max_len=500):
@@ -77,7 +195,7 @@ def _serialize_problem_row(row, include_private=False):
 
 
 def _issue_and_send_otp(email, purpose='register'):
-    """Generate a 6-digit OTP, store its salted hash in SQLite, and send via SMTP if configured."""
+    """Generate a 6-digit OTP, store its salted hash in SQLite, and send via real-time SMTP."""
     code = f"{secrets.randbelow(900000) + 100000}"
     code_hash = hash_password(code)
     expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).replace(tzinfo=None).isoformat()
@@ -89,10 +207,17 @@ def _issue_and_send_otp(email, purpose='register'):
         "INSERT INTO otp_codes (email, purpose, code_hash, expires_at) VALUES (?, ?, ?, ?)",
         (email, purpose, code_hash, expires_at)
     )
+    otp_id = cursor.lastrowid
     conn.commit()
     conn.close()
 
-    return send_otp_email(email, code, expires_minutes=10)
+    delivery = send_otp_email(email, code, expires_minutes=10)
+    if delivery.get('delivery_mode') != 'smtp':
+        conn = get_db()
+        conn.execute("UPDATE otp_codes SET consumed = 1 WHERE id = ?", (otp_id,))
+        conn.commit()
+        conn.close()
+    return delivery
 
 
 def serialize_user(row):
@@ -102,6 +227,13 @@ def serialize_user(row):
     u.pop('password_hash', None)
     u['email_verified'] = bool(u.get('email_verified', 1))
     u['is_developer'] = bool(u.get('is_developer', 0))
+    u['bio'] = (u.get('bio') or '').strip()
+    u['github_url'] = (u.get('github_url') or '').strip()
+    u['availability_status'] = (u.get('availability_status') or 'Looking for Team').strip()
+    u['show_in_directory'] = bool(u.get('show_in_directory', 1))
+    u['firebase_uid'] = (u.get('firebase_uid') or '').strip()
+    u['photo_url'] = (u.get('photo_url') or '').strip()
+    u['auth_provider'] = (u.get('auth_provider') or 'local').strip()
     try:
         u['skills'] = json.loads(u.get('skills') or '[]')
     except Exception:
@@ -121,10 +253,8 @@ class BaseHandler(tornado.web.RequestHandler):
             self.set_header("Access-Control-Allow-Credentials", "true")
             self.set_header("Vary", "Origin")
         self.set_header("Access-Control-Allow-Headers", "x-requested-with, content-type, authorization")
-        self.set_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, PUT")
-        self.set_header("X-Content-Type-Options", "nosniff")
-        self.set_header("X-Frame-Options", "SAMEORIGIN")
-        self.set_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.set_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, DELETE, PUT, PATCH")
+        _apply_security_headers(self)
 
     def options(self, *args, **kwargs):
         self.set_status(204)
@@ -140,6 +270,43 @@ class BaseHandler(tornado.web.RequestHandler):
         self.set_status(status)
         self.set_header("Content-Type", "application/json")
         self.write(json.dumps(data))
+
+    def write_raw_json(self, json_str, status=200):
+        self.set_status(status)
+        self.set_header("Content-Type", "application/json")
+        self.write(json_str)
+
+    def write_error(self, status_code, **kwargs):
+        if self.request.path.startswith("/api/"):
+            self.set_header("Content-Type", "application/json")
+            reason = getattr(self, "_reason", "Request error")
+            self.finish(json.dumps({
+                "status": "error",
+                "message": f"HTTP {status_code}: {reason}",
+            }))
+            return
+        super().write_error(status_code, **kwargs)
+
+    def check_rate_limit(self, bucket, max_requests, window_seconds, message=None):
+        client_ip = self.get_client_ip()
+        key = (bucket, client_ip)
+        now_ts = time.monotonic()
+        with _RATE_LIMIT_LOCK:
+            recent = [t for t in ENDPOINT_RATE_LIMITER[key] if now_ts - t < window_seconds]
+            if len(recent) >= max_requests:
+                ENDPOINT_RATE_LIMITER[key] = recent
+                oldest = recent[0] if recent else now_ts
+                retry_after = max(1, int(math.ceil(window_seconds - (now_ts - oldest))))
+                self.set_header("Retry-After", str(retry_after))
+                self.write_json({
+                    "status": "error",
+                    "message": message or "Too many requests from your network. Please wait a moment and try again.",
+                    "retry_after_seconds": retry_after,
+                }, status=429)
+                return False
+            recent.append(now_ts)
+            ENDPOINT_RATE_LIMITER[key] = recent
+        return True
 
     def get_session_token(self):
         auth_header = self.request.headers.get("Authorization", "")
@@ -239,10 +406,13 @@ def _create_problem_submission(handler, body):
     recent = [t for t in SUBMISSION_RATE_LIMITER[client_ip] if now_ts - t < RATE_LIMIT_WINDOW_SECONDS]
     SUBMISSION_RATE_LIMITER[client_ip] = recent
     if len(recent) >= RATE_LIMIT_MAX_SUBMISSIONS:
-        handler.set_header("Retry-After", str(RATE_LIMIT_WINDOW_SECONDS))
+        oldest = recent[0] if recent else now_ts
+        retry_after = max(1, int(math.ceil(RATE_LIMIT_WINDOW_SECONDS - (now_ts - oldest))))
+        handler.set_header("Retry-After", str(retry_after))
         handler.write_json({
             "status": "error",
-            "message": "Too many problem submissions from your network. Please try again in a few minutes."
+            "message": "Too many problem submissions from your network. Please try again in a few minutes.",
+            "retry_after_seconds": retry_after,
         }, status=429)
         return
 
@@ -350,6 +520,7 @@ def _create_problem_submission(handler, body):
         handler.write_json({"status": "error", "message": "A problem with that code already exists"}, status=409)
         return
     conn.close()
+    RESPONSE_CACHE.invalidate("problems:")
 
     SUBMISSION_RATE_LIMITER[client_ip].append(now_ts)
     notification = send_submission_notification(
@@ -369,14 +540,31 @@ def _create_problem_submission(handler, body):
 
 class ProblemsListHandler(BaseHandler):
     def get(self):
-        conn = get_db()
-        cursor = conn.cursor()
-
         query = self.get_argument('q', '').strip().lower()
         domain = self.get_argument('domain', '').strip()
         difficulty = self.get_argument('difficulty', '').strip()
         category = self.get_argument('category', '').strip()
         status = self.get_argument('status', '').strip()
+
+        try:
+            limit = min(int(self.get_argument('limit', '200')), 200)
+        except ValueError:
+            limit = 200
+        try:
+            offset = max(int(self.get_argument('offset', '0')), 0)
+        except ValueError:
+            offset = 0
+
+        is_default_list = not (query or domain or difficulty or category or status) and limit == 200 and offset == 0
+        if is_default_list:
+            cached = RESPONSE_CACHE.get("problems:default")
+            if cached is not None:
+                self.set_header("X-Cache", "HIT")
+                self.write_raw_json(cached)
+                return
+
+        conn = get_db()
+        cursor = conn.cursor()
 
         sql = f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL}"
         params = []
@@ -409,15 +597,6 @@ class ProblemsListHandler(BaseHandler):
             sql += " AND status = ?"
             params.append(status)
 
-        try:
-            limit = min(int(self.get_argument('limit', '200')), 200)
-        except ValueError:
-            limit = 200
-        try:
-            offset = max(int(self.get_argument('offset', '0')), 0)
-        except ValueError:
-            offset = 0
-
         sql += " ORDER BY builders_rating DESC, created_at DESC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
         cursor.execute(sql, params)
@@ -426,7 +605,11 @@ class ProblemsListHandler(BaseHandler):
         results = [_serialize_problem_row(r, include_private=False) for r in rows]
 
         conn.close()
-        self.write_json({"status": "success", "count": len(results), "problems": results})
+        payload_str = json.dumps({"status": "success", "count": len(results), "problems": results})
+        if is_default_list:
+            RESPONSE_CACHE.set("problems:default", payload_str)
+            self.set_header("X-Cache", "MISS")
+        self.write_raw_json(payload_str)
 
     def post(self):
         _create_problem_submission(self, self.get_json_body())
@@ -647,6 +830,7 @@ class AdminSubmissionDetailHandler(BaseHandler):
         updated = _serialize_problem_row(cursor.fetchone(), include_private=True)
         counts = _fetch_submission_counts(cursor)
         conn.close()
+        RESPONSE_CACHE.invalidate("problems:")
 
         self.write_json({
             "status": "success",
@@ -714,6 +898,7 @@ class ProblemReviewHandler(BaseHandler):
         conn.commit()
         counts = _fetch_submission_counts(cursor)
         conn.close()
+        RESPONSE_CACHE.invalidate("problems:")
 
         self.write_json({
             "status": "success",
@@ -768,18 +953,43 @@ class ProblemFetchHandler(BaseHandler):
         custom_url = body.get('custom_url', None)
 
         report = fetch_and_ingest_problems(source_name=source_name, custom_url=custom_url)
+        RESPONSE_CACHE.invalidate("problems:")
         self.write_json(report)
 
 
 class HackathonsListHandler(BaseHandler):
     def get(self):
-        conn = get_db()
-        cursor = conn.cursor()
-
         location = self.get_argument('location', '').strip().lower()
         region = self.get_argument('region', '').strip()
         format_type = self.get_argument('format', '').strip()
         status = self.get_argument('status', '').strip()
+
+        try:
+            limit = min(int(self.get_argument('limit', '100')), 200)
+        except ValueError:
+            limit = 100
+        try:
+            offset = max(int(self.get_argument('offset', '0')), 0)
+        except ValueError:
+            offset = 0
+
+        is_default_list = (
+            not location
+            and (not region or region == 'All')
+            and not format_type
+            and not status
+            and limit == 100
+            and offset == 0
+        )
+        if is_default_list:
+            cached = RESPONSE_CACHE.get("hackathons:default")
+            if cached is not None:
+                self.set_header("X-Cache", "HIT")
+                self.write_raw_json(cached)
+                return
+
+        conn = get_db()
+        cursor = conn.cursor()
 
         sql = "SELECT * FROM hackathons WHERE 1=1"
         params = []
@@ -791,10 +1001,6 @@ class HackathonsListHandler(BaseHandler):
         if format_type:
             sql += " AND format = ?"
             params.append(format_type)
-
-        if status:
-            sql += " AND status = ?"
-            params.append(status)
 
         # Smart multi-token location proximity filter
         if location and location != 'all':
@@ -809,30 +1015,38 @@ class HackathonsListHandler(BaseHandler):
                 # Also include National, Global, Online hackathons as universally accessible
                 sql += f" AND ({' OR '.join(token_clauses)} OR region IN ('National', 'Global', 'Online'))"
 
-        try:
-            limit = min(int(self.get_argument('limit', '100')), 200)
-        except ValueError:
-            limit = 100
-        try:
-            offset = max(int(self.get_argument('offset', '0')), 0)
-        except ValueError:
-            offset = 0
-
         sql += " ORDER BY registration_deadline ASC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
         cursor.execute(sql, params)
         rows = cursor.fetchall()
 
+        now_utc = datetime.now(timezone.utc)
         results = []
         for r in rows:
             d = dict(r)
             d['themes'] = json.loads(d['themes']) if d['themes'] else []
             d['judging_criteria'] = json.loads(d['judging_criteria']) if d['judging_criteria'] else []
             d['matched_problem_ids'] = json.loads(d['matched_problem_ids']) if d['matched_problem_ids'] else []
+            dl = (d.get('registration_deadline') or '').strip()
+            if dl and (d.get('status') or '').lower() != 'closed':
+                try:
+                    dt = datetime.fromisoformat(dl)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    if dt < now_utc:
+                        d['status'] = 'Closed'
+                except ValueError:
+                    pass
+            if status and (d.get('status') or '').lower() != status.lower():
+                continue
             results.append(d)
 
         conn.close()
-        self.write_json({"status": "success", "count": len(results), "hackathons": results})
+        payload_str = json.dumps({"status": "success", "count": len(results), "hackathons": results})
+        if is_default_list:
+            RESPONSE_CACHE.set("hackathons:default", payload_str)
+            self.set_header("X-Cache", "MISS")
+        self.write_raw_json(payload_str)
 
     def post(self):
         body = self.get_json_body()
@@ -856,11 +1070,15 @@ class HackathonsListHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Name, organizer, and official URL are required"}, status=400)
             return
 
-        if not (official_url.startswith('http://') or official_url.startswith('https://')):
-            self.write_json({"status": "error", "message": "Official URL must start with http:// or https://"}, status=400)
+        if not _is_valid_http_url(official_url):
+            self.write_json({"status": "error", "message": "Official URL must be a valid http:// or https:// URL"}, status=400)
+            return
+        if fallback_url and not _is_valid_http_url(fallback_url):
+            self.write_json({"status": "error", "message": "Mirror URL must be a valid http:// or https:// URL"}, status=400)
             return
 
-        new_id = f"hack-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        now_utc = datetime.now(timezone.utc)
+        new_id = f"hack-{now_utc.strftime('%Y%m%d%H%M%S')}"
 
         conn = get_db()
         cursor = conn.cursor()
@@ -874,12 +1092,13 @@ class HackathonsListHandler(BaseHandler):
         ) VALUES (?, ?, ?, ?, ?, ?, 'India', ?, ?, ?, ?, 'Upcoming', 'Community Submitted', ?, '2 to 5 members', ?, ?, '[]', ?, ?, 'Community Submitted (Unverified)', ?, ?, '[]')
         ''', (
             new_id, name, organizer, location, city, state,
-            region, format_type, dates, deadline or datetime.now().strftime('%Y-%m-%dT23:59:59'),
+            region, format_type, dates, deadline or now_utc.strftime('%Y-%m-%dT23:59:59'),
             eligibility, prize_pool, json.dumps(themes),
-            official_url, fallback_url, datetime.now().strftime('%Y-%m-%d'), description
+            official_url, fallback_url, now_utc.strftime('%Y-%m-%d'), description
         ))
         conn.commit()
         conn.close()
+        RESPONSE_CACHE.invalidate("hackathons:")
 
         self.write_json({"status": "success", "message": "Hackathon submitted and queued as Community Submitted (Unverified).", "id": new_id})
 
@@ -905,6 +1124,7 @@ class HackathonReportHandler(BaseHandler):
 
         conn.commit()
         conn.close()
+        RESPONSE_CACHE.invalidate("hackathons:")
 
         self.write_json({
             "status": "success",
@@ -945,6 +1165,7 @@ class PersonalizationMatchHandler(BaseHandler):
                 current_user["id"]
             ))
             conn.commit()
+            RESPONSE_CACHE.invalidate("builders:")
 
         # Load all active approved/published problems only
         cursor.execute(f"SELECT * FROM problems WHERE status = 'Active' AND {PUBLIC_APPROVED_SQL}")
@@ -1061,7 +1282,7 @@ class AIAgentChatHandler(BaseHandler):
             "problem_id": problem_id,
             "user_message": user_message,
             "agent_response": response_text,
-            "timestamp": datetime.now().strftime("%I:%M %p")
+            "timestamp": datetime.now(timezone.utc).strftime("%I:%M %p")
         })
 
 
@@ -1103,22 +1324,36 @@ class UserStackHandler(BaseHandler):
     def post(self):
         body = self.get_json_body()
         user_id = self._resolve_user_id(body.get('user_id', 'student-local-session'))
-        problem_id = body.get('problem_id')
-        stage = body.get('stage', 'exploring').lower()
-        notes = body.get('notes', '')
-        tags = body.get('tags', [])
-        target_hackathon_id = body.get('target_hackathon_id', '')
-        checklist = body.get('checklist', {
-            "evidence_checked": False,
-            "affected_group_defined": False,
-            "scope_36h_verified": False,
-            "tech_stack_chosen": False,
-            "repo_created": False
-        })
+        problem_id = str(body.get('problem_id') or '').strip()[:80]
+        stage = str(body.get('stage') or 'exploring').strip().lower()
+        notes = str(body.get('notes') or '').strip()[:4000]
+        raw_tags = body.get('tags', [])
+        tags = [str(t).strip()[:40] for t in raw_tags if str(t).strip()][:12] if isinstance(raw_tags, list) else []
+        target_hackathon_id = str(body.get('target_hackathon_id') or '').strip()[:80]
+        raw_checklist = body.get('checklist')
+        allowed_checks = (
+            "evidence_checked",
+            "affected_group_defined",
+            "scope_36h_verified",
+            "tech_stack_chosen",
+            "repo_created",
+        )
+        checklist = {
+            k: bool(raw_checklist.get(k, False)) if isinstance(raw_checklist, dict) else False
+            for k in allowed_checks
+        }
 
         if not problem_id:
             self.write_json({"status": "error", "message": "problem_id is required"}, status=400)
             return
+        if stage not in ('exploring', 'validating', 'building', 'accomplished'):
+            self.write_json({"status": "error", "message": "Invalid stack stage"}, status=400)
+            return
+
+        has_notes = 'notes' in body
+        has_tags = 'tags' in body
+        has_target = 'target_hackathon_id' in body
+        has_checklist = 'checklist' in body
 
         conn = get_db()
         cursor = conn.cursor()
@@ -1128,10 +1363,10 @@ class UserStackHandler(BaseHandler):
         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(user_id, problem_id) DO UPDATE SET
             stage = excluded.stage,
-            notes = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE user_stacks.notes END,
-            tags = excluded.tags,
-            target_hackathon_id = CASE WHEN excluded.target_hackathon_id != '' THEN excluded.target_hackathon_id ELSE user_stacks.target_hackathon_id END,
-            checklist = excluded.checklist,
+            notes = CASE WHEN ? THEN excluded.notes ELSE user_stacks.notes END,
+            tags = CASE WHEN ? THEN excluded.tags ELSE user_stacks.tags END,
+            target_hackathon_id = CASE WHEN ? THEN excluded.target_hackathon_id ELSE user_stacks.target_hackathon_id END,
+            checklist = CASE WHEN ? THEN excluded.checklist ELSE user_stacks.checklist END,
             updated_at = CURRENT_TIMESTAMP
         ''', (
             user_id,
@@ -1140,11 +1375,20 @@ class UserStackHandler(BaseHandler):
             notes,
             json.dumps(tags),
             target_hackathon_id,
-            json.dumps(checklist)
+            json.dumps(checklist),
+            1 if has_notes else 0,
+            1 if has_tags else 0,
+            1 if has_target else 0,
+            1 if has_checklist else 0,
         ))
 
         conn.commit()
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        cur_user = self.get_current_user()
+        fb_uid = (cur_user.get('firebase_uid') or cur_user.get('id')) if cur_user else user_id
+        fb_sync_user_stack(fb_uid, problem_id, stage, notes=notes, tags=tags, target_hackathon_id=target_hackathon_id, checklist=checklist)
 
         self.write_json({"status": "success", "message": f"Updated stack for {problem_id} to stage '{stage}'"})
 
@@ -1161,6 +1405,11 @@ class UserStackHandler(BaseHandler):
         cursor.execute("DELETE FROM user_stacks WHERE user_id = ? AND problem_id = ?", (user_id, problem_id))
         conn.commit()
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        cur_user = self.get_current_user()
+        fb_uid = (cur_user.get('firebase_uid') or cur_user.get('id')) if cur_user else user_id
+        fb_delete_user_stack(fb_uid, problem_id)
 
         self.write_json({"status": "success", "message": f"Removed {problem_id} from stack"})
 
@@ -1183,6 +1432,13 @@ class CommunityHandler(BaseHandler):
         self.write_json({"status": "success", "problem_id": problem_id, "messages": messages})
 
     def post(self, problem_id):
+        if not self.check_rate_limit(
+            "write",
+            WRITE_RATE_LIMIT_MAX,
+            WRITE_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many community posts from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         author_name = body.get('author_name', 'Student Builder').strip()
         author_college = body.get('author_college', 'KPRIET').strip()
@@ -1208,16 +1464,35 @@ class CommunityHandler(BaseHandler):
         conn.commit()
         msg_id = cursor.lastrowid
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        cur_user = self.get_current_user()
+        fb_sync_community_message(problem_id, msg_id, {
+            "author_uid": (cur_user.get('firebase_uid') or cur_user.get('id')) if cur_user else "guest",
+            "author_name": author_name,
+            "author_college": author_college,
+            "author_level": author_level,
+            "message_type": message_type,
+            "content": content,
+            "upvotes": 0,
+        })
 
         self.write_json({
             "status": "success",
             "message_id": msg_id,
-            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         })
 
 
 class CommunityUpvoteHandler(BaseHandler):
     def post(self):
+        if not self.check_rate_limit(
+            "write",
+            WRITE_RATE_LIMIT_MAX,
+            WRITE_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many upvote requests from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         msg_id = body.get('message_id')
         if not msg_id:
@@ -1229,10 +1504,13 @@ class CommunityUpvoteHandler(BaseHandler):
         cursor.execute("UPDATE community_messages SET upvotes = upvotes + 1 WHERE id = ?", (msg_id,))
         conn.commit()
         cursor.execute("SELECT upvotes FROM community_messages WHERE id = ?", (msg_id,))
-        new_count = cursor.fetchone()['upvotes']
+        row = cursor.fetchone()
         conn.close()
+        if not row:
+            self.write_json({"status": "error", "message": "Message not found"}, status=404)
+            return
 
-        self.write_json({"status": "success", "message_id": msg_id, "new_upvotes": new_count})
+        self.write_json({"status": "success", "message_id": msg_id, "new_upvotes": row['upvotes']})
 
 
 class CollaborationHandler(BaseHandler):
@@ -1262,26 +1540,41 @@ class CollaborationHandler(BaseHandler):
         for r in rows:
             d = dict(r)
             d['looking_for_skills'] = json.loads(d['looking_for_skills']) if d['looking_for_skills'] else []
+            d['status'] = (d.get('status') or 'open').lower()
             posts.append(d)
 
         conn.close()
         self.write_json({"status": "success", "count": len(posts), "collaboration_posts": posts})
 
     def post(self):
+        if not self.check_rate_limit(
+            "write",
+            WRITE_RATE_LIMIT_MAX,
+            WRITE_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many team collaboration posts from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
-        team_name = body.get('team_name', '').strip()
-        lead_name = body.get('lead_name', '').strip()
-        lead_college = body.get('lead_college', 'KPRIET').strip()
-        lead_level = body.get('lead_level', 'Intermediate')
-        problem_id = body.get('problem_id', '')
-        problem_title = body.get('problem_title', '')
-        hackathon_id = body.get('hackathon_id', '')
-        hackathon_name = body.get('hackathon_name', '')
-        looking_for_skills = body.get('looking_for_skills', [])
-        current_members = int(body.get('current_members', 1))
-        max_members = int(body.get('max_members', 6))
-        description = body.get('description', '').strip()
-        contact_handle = body.get('contact_handle', '').strip()
+        team_name = _strip_plain_text(body.get('team_name', ''), 120)
+        lead_name = _strip_plain_text(body.get('lead_name', ''), 120)
+        lead_college = _strip_plain_text(body.get('lead_college', 'KPRIET'), 160) or 'KPRIET'
+        lead_level = _strip_plain_text(body.get('lead_level', 'Intermediate'), 40) or 'Intermediate'
+        problem_id = str(body.get('problem_id', '') or '').strip()[:80]
+        problem_title = _strip_plain_text(body.get('problem_title', ''), 200)
+        hackathon_id = str(body.get('hackathon_id', '') or '').strip()[:80]
+        hackathon_name = _strip_plain_text(body.get('hackathon_name', ''), 160)
+        raw_skills = body.get('looking_for_skills', [])
+        looking_for_skills = [_strip_plain_text(s, 48) for s in raw_skills if _strip_plain_text(s, 48)][:12] if isinstance(raw_skills, list) else []
+        try:
+            current_members = max(1, min(6, int(body.get('current_members', 1))))
+        except (TypeError, ValueError):
+            current_members = 1
+        try:
+            max_members = max(current_members, min(6, int(body.get('max_members', 6))))
+        except (TypeError, ValueError):
+            max_members = 6
+        description = _strip_plain_text(body.get('description', ''), 1000)
+        contact_handle = _strip_plain_text(body.get('contact_handle', ''), 160)
 
         if not team_name or not lead_name or not description:
             self.write_json({"status": "error", "message": "Required fields missing"}, status=400)
@@ -1305,18 +1598,66 @@ class CollaborationHandler(BaseHandler):
         conn.commit()
         post_id = cursor.lastrowid
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        cur_user = self.get_current_user()
+        fb_sync_collaboration_post(post_id, {
+            "author_uid": (cur_user.get('firebase_uid') or cur_user.get('id')) if cur_user else "guest",
+            "problem_id": problem_id,
+            "problem_title": problem_title,
+            "hackathon_id": hackathon_id,
+            "hackathon_name": hackathon_name,
+            "team_name": team_name,
+            "lead_name": lead_name,
+            "lead_college": lead_college,
+            "lead_level": lead_level,
+            "looking_for_skills": looking_for_skills,
+            "current_members": current_members,
+            "max_members": max_members,
+            "description": description,
+            "contact_handle": contact_handle,
+        })
 
         self.write_json({"status": "success", "post_id": post_id, "message": "Team posting created successfully!"})
+
+    def patch(self):
+        if not self.check_rate_limit(
+            "write",
+            WRITE_RATE_LIMIT_MAX,
+            WRITE_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many team updates from your network. Please wait a minute and try again.",
+        ):
+            return
+        body = self.get_json_body()
+        post_id = body.get('post_id')
+        new_status = (body.get('status') or 'closed').strip().lower()
+        if not post_id or new_status not in ('open', 'closed'):
+            self.write_json({"status": "error", "message": "Valid post_id and status ('open' or 'closed') required"}, status=400)
+            return
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("UPDATE collaboration_posts SET status = ? WHERE id = ?", (new_status, post_id))
+        if cursor.rowcount == 0:
+            conn.close()
+            self.write_json({"status": "error", "message": "Team post not found"}, status=404)
+            return
+        conn.commit()
+        conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+        self.write_json({"status": "success", "post_id": post_id, "post_status": new_status})
 
 
 class ProjectBriefExportHandler(BaseHandler):
     def post(self):
         body = self.get_json_body()
         problem_id = body.get('problem_id')
+        export_format = (body.get('format') or 'brief').strip().lower()
         team_name = body.get('team_name', 'Student Builders Team')
         members = body.get('members', ['Team Member 1', 'Team Member 2'])
         solution_direction = body.get('solution_direction', '')
         assumptions = body.get('assumptions', [])
+        stack_notes = (body.get('notes') or '').strip()
+        target_hackathon = (body.get('target_hackathon_name') or '').strip()
         success_metric = body.get('success_metric', 'Working on-device demonstration tested on 20 field samples within 36 hours.')
 
         conn = get_db()
@@ -1330,10 +1671,58 @@ class ProjectBriefExportHandler(BaseHandler):
             return
 
         prob = dict(row)
+        req_skills = json.loads(prob['required_skills']) if prob.get('required_skills') else []
+        gen_time = datetime.now(timezone.utc).strftime("%B %d, %Y")
+
+        if export_format == 'pitch_deck':
+            assumptions_md = "\n".join(f"- {a}" for a in assumptions) if assumptions else "- Validate core user workflow on 15–20 real samples before final demo."
+            notes_block = f"\n- **Team Sprint Notes**: {stack_notes}" if stack_notes else ""
+            hack_line = target_hackathon if target_hackathon else "Smart India Hackathon / Collegiate Hackathon"
+            md = f"""# 6-SLIDE PITCH DECK OUTLINE — {prob['code']}
+**Generated**: {gen_time} | **Target Event**: {hack_line} | **Team**: {team_name}
+
+---
+
+## Slide 1: Problem Statement & Affected Users
+- **Challenge Code**: `{prob['code']}` — {prob['title']}
+- **Originating Body**: {prob['organization']} ({prob['domain']})
+- **Who Faces This**: {prob['affected_group']}
+- **Core Bottleneck**: {prob['summary']}
+
+## Slide 2: Proposed Solution & Differentiation
+- **Direction (Template-Guided)**: {solution_direction if solution_direction else prob['sample_solution_direction']}
+- **Key Scoping Focus**: {prob['hints'] or 'Build one complete end-to-end user flow first.'}{notes_block}
+
+## Slide 3: Technical Architecture & Stack
+- **Track**: {prob['category']} | **Capability Level**: {prob['difficulty']}
+- **Core Technologies**: {', '.join(req_skills) if req_skills else 'Python, FastAPI, Web UI'}
+- **Diagram Prompt**: Input / Sensor Layer → Processing / Model Pipeline → Actionable Dashboard & Alerts
+
+## Slide 4: Feasibility, Constraints & Risk Mitigation
+- **Stated Constraints**: {prob['constraints'] or 'Standard hackathon rules and offline resilience.'}
+- **Assumptions to Validate**:
+{assumptions_md}
+- **Curated Feasibility Estimate**: {prob['builders_rating']}/10 (Evidence: {prob['evidence_strength']})
+
+## Slide 5: Impact, Metrics & 36-Hour Demo Plan
+- **Measurable Success Target**: {success_metric}
+- **Live Judge Demo**: Show real data input → automated output → measurable time/cost/accuracy gain.
+
+## Slide 6: Team Roles & Attributed References
+- **Team ({team_name})**: {', '.join(members)}
+- **Source References**: {prob['sources']} (Checked: {prob['checked_date']})
+"""
+            self.write_json({
+                "status": "success",
+                "format": "pitch_deck",
+                "markdown": md,
+                "filename": f"BuildersFrame_PitchDeck_{prob['code']}.md"
+            })
+            return
 
         md = f"""# BUILDERSFRAME PROJECT BRIEF
-**Document Generated**: {datetime.now().strftime("%B %d, %Y - %I:%M %p")}
-**Target Initiative**: Collegiate & Smart India Hackathon Build Plan
+**Document Generated**: {gen_time}
+**Target Initiative**: {target_hackathon if target_hackathon else 'Collegiate & Smart India Hackathon Build Plan'}
 
 ---
 
@@ -1359,6 +1748,7 @@ class ProjectBriefExportHandler(BaseHandler):
 
 ## 4. Suggested Starting Direction (Template-Guided)
 {solution_direction if solution_direction else prob['sample_solution_direction']}
+{f"{chr(10)}**Team Sprint Notes**: {stack_notes}" if stack_notes else ""}
 
 ## 5. Draft Assumptions to Validate Before Building
 """
@@ -1376,6 +1766,7 @@ class ProjectBriefExportHandler(BaseHandler):
 """
         self.write_json({
             "status": "success",
+            "format": "brief",
             "markdown": md,
             "filename": f"BuildersFrame_Brief_{prob['code']}.md"
         })
@@ -1431,7 +1822,7 @@ class ReviewPageHandler(BaseHandler):
             self.write("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reviewer Access Required — BuildersFrame</title>
-<link rel="stylesheet" href="/style.css?v=20261126b"></head>
+<link rel="stylesheet" href="/style.css?v=20261210a"></head>
 <body><main style="max-width:560px; margin:4rem auto; padding:2rem; background:#fff; border:1px solid rgba(22,36,27,0.2); border-radius:16px;">
 <p class="hero-eyebrow">Protected Admin Area</p>
 <h1 style="font-size:1.55rem; margin-bottom:0.65rem;">Authorized Reviewer Access Required</h1>
@@ -1454,6 +1845,13 @@ class ReviewPageHandler(BaseHandler):
 
 class AuthRegisterHandler(BaseHandler):
     def post(self):
+        if not self.check_rate_limit(
+            "auth",
+            AUTH_RATE_LIMIT_MAX,
+            AUTH_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many registration attempts from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         full_name = (body.get('full_name') or '').strip()[:120]
         email = (body.get('email') or '').strip().lower()[:160]
@@ -1468,7 +1866,7 @@ class AuthRegisterHandler(BaseHandler):
         except (TypeError, ValueError):
             team_size = 4
 
-        if not full_name or not email or '@' not in email:
+        if not full_name or not email or not EMAIL_REGEX.match(email):
             self.write_json({"status": "error", "message": "Valid full name and email are required"}, status=400)
             return
         if len(password) < 6:
@@ -1482,7 +1880,27 @@ class AuthRegisterHandler(BaseHandler):
 
         conn = get_db()
         cursor = conn.cursor()
-        try:
+        cursor.execute("SELECT id, email_verified FROM users WHERE email = ?", (email,))
+        existing = cursor.fetchone()
+        created_new = False
+        if existing:
+            if existing['email_verified'] == 1:
+                conn.close()
+                self.write_json({"status": "error", "message": "An account with this email already exists. Please use Sign In."}, status=409)
+                return
+            # Resume incomplete unverified registration seamlessly
+            user_id = existing['id']
+            cursor.execute('''
+                UPDATE users
+                SET full_name = ?, password_hash = ?, college = ?, level = ?, skills = ?, domains = ?, location = ?, team_size = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ''', (
+                full_name, pw_hash, college, level,
+                json.dumps(skills), json.dumps(domains), location, team_size, user_id
+            ))
+            conn.commit()
+        else:
+            created_new = True
             cursor.execute('''
                 INSERT INTO users (id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
@@ -1491,18 +1909,16 @@ class AuthRegisterHandler(BaseHandler):
                 json.dumps(skills), json.dumps(domains), location, team_size
             ))
             conn.commit()
-        except sqlite3.IntegrityError:
-            conn.close()
-            self.write_json({"status": "error", "message": "An account with this email already exists"}, status=409)
-            return
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
 
         otp_delivery = _issue_and_send_otp(email, purpose='register')
         if otp_delivery.get('delivery_mode') == 'smtp_error':
-            conn = get_db()
-            conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
-            conn.commit()
-            conn.close()
+            if created_new:
+                conn = get_db()
+                conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+                conn.commit()
+                conn.close()
             self.write_json({
                 "status": "error",
                 "message": otp_delivery.get('error') or "Unable to send verification OTP email via configured SMTP."
@@ -1522,6 +1938,13 @@ class AuthRegisterHandler(BaseHandler):
 
 class AuthLoginHandler(BaseHandler):
     def post(self):
+        if not self.check_rate_limit(
+            "auth",
+            AUTH_RATE_LIMIT_MAX,
+            AUTH_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many login attempts from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         email = (body.get('email') or '').strip().lower()
         password = body.get('password') or ''
@@ -1567,6 +1990,13 @@ class AuthLoginHandler(BaseHandler):
 
 class AuthSendOTPHandler(BaseHandler):
     def post(self):
+        if not self.check_rate_limit(
+            "auth",
+            AUTH_RATE_LIMIT_MAX,
+            AUTH_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many OTP requests from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         email = (body.get('email') or '').strip().lower()[:160]
         purpose = (body.get('purpose') or 'login').strip().lower()
@@ -1613,6 +2043,13 @@ class AuthSendOTPHandler(BaseHandler):
 
 class AuthVerifyOTPHandler(BaseHandler):
     def post(self):
+        if not self.check_rate_limit(
+            "auth",
+            AUTH_RATE_LIMIT_MAX,
+            AUTH_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many OTP verification attempts from your network. Please wait a minute and try again.",
+        ):
+            return
         body = self.get_json_body()
         email = (body.get('email') or '').strip().lower()[:160]
         code = (body.get('code') or '').strip()
@@ -1666,6 +2103,7 @@ class AuthVerifyOTPHandler(BaseHandler):
         cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
         user_row = cursor.fetchone()
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
 
         if not user_row:
             self.write_json({"status": "error", "message": "Account not found"}, status=404)
@@ -1678,6 +2116,30 @@ class AuthVerifyOTPHandler(BaseHandler):
             "authenticated": True,
             "message": "OTP verified! Entering BuildersFrame workspace...",
             "user": user
+        })
+
+
+class AuthDemoLoginHandler(BaseHandler):
+    """Sign in strictly to the seeded non-privileged demo student profile (builder@kpriet.ac.in)."""
+    def post(self):
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM users WHERE id = 'user-demo-builder' AND email = 'builder@kpriet.ac.in' AND is_developer = 0"
+        )
+        row = cursor.fetchone()
+        conn.close()
+        if not row:
+            self.write_json({"status": "error", "message": "Demo account is not available."}, status=404)
+            return
+
+        user = serialize_user(row)
+        self.create_session_cookie(user['id'])
+        self.write_json({
+            "status": "success",
+            "authenticated": True,
+            "message": "Signed in with Demo Student account! Entering workspace...",
+            "user": user,
         })
 
 
@@ -1723,18 +2185,38 @@ class AuthProfileHandler(BaseHandler):
             team_size = max(1, min(6, int(body.get('team_size') or body.get('teamSize') or user.get('team_size', 4))))
         except (TypeError, ValueError):
             team_size = 4
+        bio = (body.get('bio') if 'bio' in body else user.get('bio', '') or '').strip()[:240]
+        github_url = (body.get('github_url') if 'github_url' in body else user.get('github_url', '') or '').strip()[:240]
+        if github_url and not _is_valid_http_url(github_url):
+            self.write_json({"status": "error", "message": "Portfolio / GitHub URL must start with http:// or https://"}, status=400)
+            return
+        availability_status = (body.get('availability_status') or user.get('availability_status', 'Looking for Team')).strip()
+        if availability_status not in ('Looking for Team', 'Leading a Team', 'Open to Mentoring', 'Building Solo'):
+            availability_status = 'Looking for Team'
+        show_in_directory = 1 if body.get('show_in_directory', user.get('show_in_directory', True)) else 0
+        photo_url = (body.get('photo_url') if 'photo_url' in body else user.get('photo_url', '') or '').strip()[:500]
+        if photo_url and not _is_valid_http_url(photo_url):
+            self.write_json({"status": "error", "message": "Profile photo URL must start with http:// or https://"}, status=400)
+            return
 
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute('''
             UPDATE users
-            SET full_name = ?, college = ?, level = ?, skills = ?, domains = ?, location = ?, team_size = ?, updated_at = CURRENT_TIMESTAMP
+            SET full_name = ?, college = ?, level = ?, skills = ?, domains = ?, location = ?, team_size = ?,
+                bio = ?, github_url = ?, availability_status = ?, show_in_directory = ?, photo_url = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
-        ''', (full_name, college, level, json.dumps(skills), json.dumps(domains), location, team_size, user['id']))
+        ''', (
+            full_name, college, level, json.dumps(skills), json.dumps(domains), location, team_size,
+            bio, github_url, availability_status, show_in_directory, photo_url, user['id']
+        ))
         conn.commit()
         cursor.execute("SELECT * FROM users WHERE id = ?", (user['id'],))
         updated_user = serialize_user(cursor.fetchone())
         conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        fb_sync_user_profile(updated_user)
 
         self.write_json({"status": "success", "user": updated_user})
 
@@ -1745,24 +2227,350 @@ class AuthProfileHandler(BaseHandler):
         self._update_profile()
 
 
+class StudentBuildersSpotlightHandler(BaseHandler):
+    """Public opt-in student builder directory & active squad visibility feed (never exposes emails)."""
+
+    def get(self):
+        cached = RESPONSE_CACHE.get("builders:spotlight")
+        if cached is not None:
+            self.set_header("X-Cache", "HIT")
+            self.write_raw_json(cached)
+            return
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute('''
+            SELECT u.id, u.full_name, u.college, u.level, u.skills, u.domains, u.location,
+                   u.team_size, u.bio, u.github_url, u.availability_status,
+                   COUNT(s.problem_id) AS stacked_count,
+                   MAX(s.stage) AS active_stage
+            FROM users u
+            LEFT JOIN user_stacks s ON s.user_id = u.id
+            WHERE COALESCE(u.is_developer, 0) = 0
+              AND COALESCE(u.show_in_directory, 1) = 1
+              AND COALESCE(u.email_verified, 1) = 1
+            GROUP BY u.id
+            ORDER BY stacked_count DESC, u.updated_at DESC
+            LIMIT 12
+        ''')
+        builders = []
+        seen_names = set()
+        for row in cursor.fetchall():
+            d = dict(row)
+            name_key = (d.get('full_name') or '').strip().lower()
+            seen_names.add(name_key)
+            try:
+                skills = json.loads(d.get('skills') or '[]')
+            except Exception:
+                skills = []
+            try:
+                domains = json.loads(d.get('domains') or '[]')
+            except Exception:
+                domains = []
+            builders.append({
+                "id": d['id'],
+                "full_name": d['full_name'],
+                "college": d.get('college') or 'Student Builder',
+                "level": d.get('level') or 'Intermediate',
+                "location": d.get('location') or 'Coimbatore, Tamil Nadu',
+                "team_size": d.get('team_size') or 4,
+                "skills": skills[:6],
+                "domains": domains[:3],
+                "bio": (d.get('bio') or '').strip() or 'Exploring real-world hackathon problems on BuildersFrame.',
+                "github_url": (d.get('github_url') or '').strip(),
+                "availability_status": d.get('availability_status') or 'Looking for Team',
+                "stacked_count": int(d.get('stacked_count') or 0),
+                "active_stage": (d.get('active_stage') or 'exploring').lower(),
+                "source_type": "profile"
+            })
+
+        # Also surface active team leads from open collaboration posts (no emails exposed)
+        cursor.execute('''
+            SELECT id, team_name, lead_name, lead_college, lead_level, problem_title,
+                   hackathon_name, looking_for_skills, current_members, max_members, description,
+                   COALESCE(status, 'open') AS status
+            FROM collaboration_posts
+            ORDER BY created_at DESC
+            LIMIT 8
+        ''')
+        for row in cursor.fetchall():
+            d = dict(row)
+            name_key = (d.get('lead_name') or '').strip().lower()
+            if not name_key or name_key in seen_names:
+                continue
+            seen_names.add(name_key)
+            try:
+                looking_for = json.loads(d.get('looking_for_skills') or '[]')
+            except Exception:
+                looking_for = []
+            is_open = (d.get('status') or 'open').lower() != 'closed'
+            builders.append({
+                "id": f"lead-{d['id']}",
+                "full_name": d['lead_name'],
+                "college": d.get('lead_college') or 'Collegiate Team',
+                "level": d.get('lead_level') or 'Intermediate',
+                "location": d.get('hackathon_name') or 'Collegiate Hub',
+                "team_size": int(d.get('max_members') or 4),
+                "skills": looking_for[:5],
+                "domains": [d.get('problem_title') or 'Hackathon Build'],
+                "bio": (d.get('description') or '')[:180],
+                "github_url": "",
+                "availability_status": "Leading a Team" if is_open else "Team Full",
+                "stacked_count": int(d.get('current_members') or 1),
+                "active_stage": "building",
+                "team_name": d.get('team_name') or '',
+                "source_type": "team_lead"
+            })
+
+        cursor.execute("SELECT COUNT(*) FROM community_messages")
+        notes_count = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM collaboration_posts WHERE COALESCE(status, 'open') != 'closed'")
+        open_teams_count = cursor.fetchone()[0]
+        conn.close()
+
+        payload_str = json.dumps({
+            "status": "success",
+            "count": len(builders),
+            "builders": builders,
+            "community_notes_count": notes_count,
+            "open_teams_count": open_teams_count
+        })
+        RESPONSE_CACHE.set("builders:spotlight", payload_str)
+        self.set_header("X-Cache", "MISS")
+        self.write_raw_json(payload_str)
+
+
+class FirebaseConfigHandler(BaseHandler):
+    def get(self):
+        self.write_json({
+            "status": "success",
+            **get_firebase_web_config()
+        })
+
+
+class FirebaseStatusHandler(BaseHandler):
+    def get(self):
+        self.write_json(get_firebase_status())
+
+
+class AuthFirebaseHandler(BaseHandler):
+    """Verify Firebase Auth ID Token and bridge into BuildersFrame HttpOnly session."""
+    def post(self):
+        if not self.check_rate_limit(
+            "auth",
+            AUTH_RATE_LIMIT_MAX,
+            AUTH_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many Firebase authentication requests from your network. Please wait a minute and try again.",
+        ):
+            return
+        body = self.get_json_body()
+        id_token = (body.get('id_token') or body.get('idToken') or '').strip()
+        if not id_token:
+            self.write_json({"status": "error", "message": "id_token is required"}, status=400)
+            return
+
+        claims, err = verify_firebase_id_token(id_token)
+        if err or not claims:
+            self.write_json({"status": "error", "message": err or "Invalid Firebase token"}, status=401)
+            return
+
+        uid = claims['uid']
+        email = (claims.get('email') or '').strip().lower()
+        provider = (claims.get('provider') or 'firebase').strip()[:40]
+        display_name = (claims.get('name') or body.get('full_name') or '').strip()[:120]
+        photo_url = (claims.get('picture') or '').strip()[:500]
+        if photo_url and not _is_valid_http_url(photo_url):
+            photo_url = ''
+        email_verified = 1 if claims.get('email_verified') else 0
+        is_admin = 1 if claims.get('is_admin') else 0
+
+        if not email:
+            # Support Firebase Anonymous sign-in cleanly with a synthetic scoped identifier
+            email = f"guest-{uid[:16]}@anonymous.buildersframe.local"
+        if not display_name:
+            display_name = "Guest Builder" if provider == "anonymous" else email.split('@')[0].replace('.', ' ').title()[:80]
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        # Match existing user by firebase_uid first, then by email (only when email is verified or non-anonymous)
+        cursor.execute("SELECT * FROM users WHERE firebase_uid = ?", (uid,))
+        row = cursor.fetchone()
+        if not row and email:
+            cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+            row = cursor.fetchone()
+
+        if row:
+            user_id = row['id']
+            cursor.execute('''
+                UPDATE users
+                SET firebase_uid = ?,
+                    photo_url = CASE WHEN ? != '' THEN ? ELSE photo_url END,
+                    auth_provider = ?,
+                    email_verified = CASE WHEN ? = 1 THEN 1 ELSE email_verified END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ''', (uid, photo_url, photo_url, provider, email_verified, user_id))
+        else:
+            user_id = f"fb-{uid[:24]}"
+            random_pw_hash = hash_password(secrets.token_urlsafe(32))
+            college = (body.get('college') or '').strip()[:160]
+            level = (body.get('level') or 'Intermediate').strip().capitalize()
+            if level not in ('Beginner', 'Intermediate', 'Advanced'):
+                level = 'Intermediate'
+            location = (body.get('location') or 'Coimbatore, Tamil Nadu').strip()[:120]
+            cursor.execute('''
+                INSERT INTO users (
+                    id, full_name, email, password_hash, college, level, location,
+                    team_size, email_verified, is_developer, firebase_uid, photo_url, auth_provider
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 4, ?, ?, ?, ?, ?)
+            ''', (
+                user_id, display_name, email, random_pw_hash, college, level, location,
+                email_verified, is_admin, uid, photo_url, provider
+            ))
+
+        conn.commit()
+        cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+        user_obj = serialize_user(cursor.fetchone())
+        conn.close()
+        RESPONSE_CACHE.invalidate("builders:")
+
+        self.create_session_cookie(user_id)
+        fb_sync_user_profile(user_obj)
+
+        self.write_json({
+            "status": "success",
+            "authenticated": True,
+            "provider": provider,
+            "user": user_obj
+        })
+
+
+class FirebaseSyncCatalogHandler(BaseHandler):
+    """Reviewer-only endpoint to push published catalog problems & hackathons into Cloud Firestore."""
+    def post(self):
+        reviewer = self.require_reviewer()
+        if not reviewer:
+            return
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL}")
+        problems = []
+        for r in cursor.fetchall():
+            d = dict(r)
+            for col in ('required_skills', 'sources', 'previous_prototypes'):
+                try:
+                    d[col] = json.loads(d[col]) if d.get(col) else []
+                except Exception:
+                    d[col] = []
+            problems.append(d)
+
+        cursor.execute("SELECT * FROM hackathons")
+        hackathons = []
+        for r in cursor.fetchall():
+            d = dict(r)
+            for col in ('themes', 'judging_criteria', 'matched_problem_ids'):
+                try:
+                    d[col] = json.loads(d[col]) if d.get(col) else []
+                except Exception:
+                    d[col] = []
+            hackathons.append(d)
+        conn.close()
+
+        result = fb_sync_catalog_to_firestore(problems, hackathons)
+        status_code = 200 if result.get("synced") else 503
+        self.write_json({"status": "success" if result.get("synced") else "error", **result}, status=status_code)
+
+
+class HealthCheckHandler(BaseHandler):
+    """Live operational telemetry endpoint (zero PII, safe for monitoring & UI health pill)."""
+    def get(self):
+        now_utc = datetime.now(timezone.utc)
+        uptime_seconds = round(max(0.0, time.monotonic() - SERVER_START_MONOTONIC), 2)
+        fb_cfg = get_firebase_web_config()
+        firebase_configured = bool(fb_cfg.get("enabled", False))
+        smtp_ready = bool(is_smtp_ready())
+
+        db_ok = False
+        journal_mode = "unknown"
+        problems_count = 0
+        hackathons_count = 0
+        pending_submissions_count = 0
+        users_count = 0
+        active_stacks_count = 0
+
+        conn = None
+        try:
+            conn = get_db()
+            cursor = conn.cursor()
+            jm_row = cursor.execute("PRAGMA journal_mode").fetchone()
+            journal_mode = str(jm_row[0]).lower() if jm_row else "unknown"
+            problems_count = int(cursor.execute(f"SELECT COUNT(*) FROM problems WHERE {PUBLIC_APPROVED_SQL}").fetchone()[0])
+            hackathons_count = int(cursor.execute("SELECT COUNT(*) FROM hackathons").fetchone()[0])
+            pending_submissions_count = int(cursor.execute(
+                "SELECT COUNT(*) FROM problems WHERE COALESCE(moderation_status, 'published') IN ('pending', 'pending_review')"
+            ).fetchone()[0])
+            users_count = int(cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+            active_stacks_count = int(cursor.execute("SELECT COUNT(*) FROM user_stacks").fetchone()[0])
+            db_ok = True
+        except Exception:
+            db_ok = False
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+        payload = {
+            "status": "ok" if db_ok else "degraded",
+            "db_ok": db_ok,
+            "journal_mode": journal_mode,
+            "problems_count": problems_count,
+            "hackathons_count": hackathons_count,
+            "pending_submissions_count": pending_submissions_count,
+            "users_count": users_count,
+            "active_stacks_count": active_stacks_count,
+            "firebase_configured": firebase_configured,
+            "ai_mode": "template-guided",
+            "smtp_ready": smtp_ready,
+            "cache_entries": RESPONSE_CACHE.size(),
+            "uptime_seconds": uptime_seconds,
+            "timestamp_utc": now_utc.isoformat(),
+        }
+        self.set_header("Cache-Control", "no-store")
+        self.write_json(payload, status=200 if db_ok else 503)
+
+
 class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
     def set_extra_headers(self, path):
         self.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        _apply_security_headers(self)
 
 
 def make_app():
+    RESPONSE_CACHE.clear()
+    with _RATE_LIMIT_LOCK:
+        ENDPOINT_RATE_LIMITER.clear()
     return tornado.web.Application([
         (r"/login", LoginPageHandler),
         (r"/submit", SubmitPageHandler),
         (r"/review", ReviewPageHandler),
         (r"/admin/review", ReviewPageHandler),
+        (r"/api/health", HealthCheckHandler),
         (r"/api/auth/register", AuthRegisterHandler),
         (r"/api/auth/login", AuthLoginHandler),
         (r"/api/auth/send-otp", AuthSendOTPHandler),
         (r"/api/auth/verify-otp", AuthVerifyOTPHandler),
+        (r"/api/auth/demo", AuthDemoLoginHandler),
         (r"/api/auth/logout", AuthLogoutHandler),
         (r"/api/auth/me", AuthMeHandler),
         (r"/api/auth/profile", AuthProfileHandler),
+        (r"/api/auth/firebase", AuthFirebaseHandler),
+        (r"/api/firebase/config", FirebaseConfigHandler),
+        (r"/api/firebase/status", FirebaseStatusHandler),
+        (r"/api/firebase/sync-catalog", FirebaseSyncCatalogHandler),
         (r"/api/submissions", SubmissionsCreateHandler),
         (r"/api/admin/submissions", ProblemsPendingHandler),
         (r"/api/admin/submissions/review", ProblemReviewHandler),
@@ -1783,16 +2591,23 @@ def make_app():
         (r"/api/community/([a-zA-Z0-9_\-]+)", CommunityHandler),
         (r"/api/community-upvote", CommunityUpvoteHandler),
         (r"/api/collaboration", CollaborationHandler),
+        (r"/api/builders/spotlight", StudentBuildersSpotlightHandler),
         (r"/api/project-brief", ProjectBriefExportHandler),
         (r"/api/fetch-logs", FetchLogsHandler),
         (r"/(.*)", NoCacheStaticFileHandler, {"path": STATIC_DIR, "default_filename": "index.html"}),
-    ], debug=True)
+    ], debug=(os.environ.get("BF_DEBUG", "0") == "1"), compress_response=True)
 
 
 if __name__ == '__main__':
     init_db()
+    purge_expired_sessions_and_otps()
     port = int(os.environ.get("PORT", 8000))
     app = make_app()
     app.listen(port)
     print(f"🚀 BuildersFrame Server running smoothly on http://localhost:{port}")
+    smtp_cfg = get_smtp_config()
+    if is_smtp_ready(smtp_cfg):
+        print(f"📧 Email OTP Service: READY ({smtp_cfg['host']}:{smtp_cfg['port']})")
+    else:
+        print(f"⚠️  Email OTP Service: NOT READY (host={smtp_cfg['host'] or '<missing>'}, user_set={bool(smtp_cfg['user'])}, pass_set={bool(smtp_cfg['password'])})")
     tornado.ioloop.IOLoop.current().start()

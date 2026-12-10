@@ -4,14 +4,26 @@ from email.message import EmailMessage
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_FILE_PATH = os.path.join(BASE_DIR, '.env')
+_LAST_ENV_MTIME = None
+_DOTENV_KEYS = set()
 
 
-def load_dotenv_if_present(env_path=ENV_FILE_PATH):
-    """Load simple KEY=VALUE lines from local .env without overriding explicit OS environment variables."""
+def load_dotenv_if_present(env_path=None):
+    """
+    Load KEY=VALUE pairs from local .env, reloading automatically when .env changes on disk.
+    Overrides stale shell/IDE env vars on load/reload while skipping unchanged files so runtime overrides stay intact.
+    """
+    global _LAST_ENV_MTIME, _DOTENV_KEYS
+    env_path = env_path or ENV_FILE_PATH
     if not os.path.exists(env_path):
+        _LAST_ENV_MTIME = None
         return
     try:
+        mtime = os.path.getmtime(env_path)
+        if _LAST_ENV_MTIME is not None and mtime == _LAST_ENV_MTIME:
+            return
         with open(env_path, 'r', encoding='utf-8') as f:
+            parsed = {}
             for raw_line in f:
                 line = raw_line.strip()
                 if not line or line.startswith('#') or '=' not in line:
@@ -22,9 +34,24 @@ def load_dotenv_if_present(env_path=ENV_FILE_PATH):
                 if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
                     val = val[1:-1]
                 if key:
-                    os.environ.setdefault(key, val)
+                    parsed[key] = val
+        for key, val in parsed.items():
+            os.environ[key] = val
+            _DOTENV_KEYS.add(key)
+        _LAST_ENV_MTIME = mtime
     except OSError:
         pass
+
+
+def is_smtp_ready(cfg=None):
+    """Return True only when a valid SMTP host (and auth credentials for non-local relays) are configured."""
+    cfg = cfg or get_smtp_config()
+    host = (cfg.get('host') or '').strip().lower()
+    if not host or '@' in host:
+        return False
+    if host in ('localhost', '127.0.0.1', '::1'):
+        return True
+    return bool((cfg.get('user') or '').strip() and (cfg.get('password') or '').strip())
 
 
 def _parse_bool(val, default=False):
@@ -46,7 +73,7 @@ def mask_email(address):
 
 def get_smtp_config():
     load_dotenv_if_present()
-    host = os.environ.get('SMTP_HOST', '').strip()
+    host = (os.environ.get('SMTP_HOST') or 'smtp.gmail.com').strip() or 'smtp.gmail.com'
     try:
         port = int(os.environ.get('SMTP_PORT', '587'))
     except ValueError:
@@ -84,7 +111,7 @@ def get_public_email_diagnostics():
 
     transport = 'SSL' if cfg['use_ssl'] else ('STARTTLS' if cfg['use_tls'] else 'Plain')
     return {
-        'smtp_configured': bool(host),
+        'smtp_configured': is_smtp_ready(cfg),
         'auth_configured': bool(cfg['user'] and cfg['password']),
         'reviewer_configured': bool(cfg['reviewer_emails']),
         'smtp_host_masked': masked_host,
@@ -106,8 +133,14 @@ def send_email(to_emails, subject, text_body, html_body=None):
 
     if not recipients:
         return {'sent': False, 'mode': 'unconfigured', 'message': 'No valid recipient email specified'}
-    if not cfg['host']:
-        return {'sent': False, 'mode': 'unconfigured', 'message': 'SMTP_HOST environment variable is not configured'}
+    if not is_smtp_ready(cfg):
+        return {'sent': False, 'mode': 'unconfigured', 'message': 'SMTP credentials are not configured in .env yet'}
+    if '@' in cfg['host']:
+        return {
+            'sent': False,
+            'mode': 'error',
+            'message': "Invalid SMTP_HOST in .env (looks like an email address; use a mail server like 'smtp.gmail.com').",
+        }
 
     msg = EmailMessage()
     msg['Subject'] = subject
@@ -159,27 +192,16 @@ def send_otp_email(to_email, code, expires_minutes=10):
     if res['sent']:
         return {'delivery_mode': 'smtp', 'expires_in_minutes': expires_minutes}
 
-    # Security guard: if SMTP IS configured and delivery fails, do NOT leak the OTP back to browser
-    if cfg['host']:
-        return {
-            'delivery_mode': 'smtp_error',
-            'expires_in_minutes': expires_minutes,
-            'error': res['message'],
-        }
-
-    allow_preview = _parse_bool(os.environ.get('ALLOW_LOCAL_OTP_PREVIEW'), default=True)
-    if not allow_preview:
-        return {
-            'delivery_mode': 'smtp_error',
-            'expires_in_minutes': expires_minutes,
-            'error': 'SMTP is not configured and local preview is disabled.',
-        }
-
+    # Real-time SMTP only: never expose OTP codes or internal .env details to the browser
+    error_msg = (
+        res['message']
+        if is_smtp_ready(cfg)
+        else 'Email verification service is currently unavailable. Please try again later.'
+    )
     return {
-        'delivery_mode': 'local_preview',
-        'dev_otp_preview': code,
+        'delivery_mode': 'smtp_error',
         'expires_in_minutes': expires_minutes,
-        'notice': res['message'],
+        'error': error_msg,
     }
 
 
@@ -226,3 +248,182 @@ def send_submission_notification(submission_code, category, submitted_at_iso):
         'mode': res['mode'],
         'message': res['message'],
     }
+
+
+def _clean_env_value(value):
+    return str(value or '').replace('\r', '').replace('\n', '').strip()
+
+
+def get_smtp_ui_status():
+    """Return secret-free SMTP status fields for the local /login SMTP configuration panel."""
+    cfg = get_smtp_config()
+    host = cfg['host']
+    host_valid = bool(host) and '@' not in host and not any(ch.isspace() for ch in host)
+    ready = is_smtp_ready(cfg)
+    issue_hint = ''
+    if host and '@' in host:
+        issue_hint = "SMTP Host is currently an email address. Change it to your mail server (for example 'smtp.gmail.com')."
+    elif not ready:
+        issue_hint = 'Enter your sender Gmail address and 16-character Google App Password below to save to .env.'
+
+    return {
+        'smtp_configured': ready,
+        'host_valid': host_valid,
+        'smtp_host': host or 'smtp.gmail.com',
+        'smtp_port': cfg['port'],
+        'smtp_user': cfg['user'],
+        'smtp_from': cfg['from_addr'] if cfg['user'] else '',
+        'reviewer_email': cfg['reviewer_emails'][0] if cfg['reviewer_emails'] else cfg['user'],
+        'has_password': bool(cfg['password']),
+        'issue_hint': issue_hint,
+    }
+
+
+def save_smtp_env_config(host, port, user, password='', from_addr='', reviewer_email='', env_path=None):
+    """Validate and persist SMTP configuration to local .env (preserving non-SMTP keys and secrets)."""
+    global _LAST_ENV_MTIME, _DOTENV_KEYS
+    env_path = env_path or ENV_FILE_PATH
+
+    clean_host = _clean_env_value(host) or 'smtp.gmail.com'
+    if '@' in clean_host or any(ch.isspace() for ch in clean_host) or '=' in clean_host:
+        raise ValueError("SMTP Host must be a server hostname (for example 'smtp.gmail.com'), not an email address.")
+
+    try:
+        clean_port = int(str(port or 587).strip())
+        if not (1 <= clean_port <= 65535):
+            raise ValueError
+    except (TypeError, ValueError) as exc:
+        raise ValueError("SMTP Port must be a valid number between 1 and 65535.") from exc
+
+    clean_user = _clean_env_value(user)
+    if not clean_user or '@' not in clean_user:
+        raise ValueError("Enter a valid sender email address for SMTP Username.")
+
+    clean_from = _clean_env_value(from_addr) or f"BuildersFrame <{clean_user}>"
+    clean_reviewer = _clean_env_value(reviewer_email) or clean_user
+    if '@' not in clean_reviewer:
+        raise ValueError("Reviewer email must be a valid email address (or leave blank to use sender email).")
+
+    existing_kv = {}
+    if os.path.exists(env_path):
+        with open(env_path, 'r', encoding='utf-8') as f:
+            for raw_line in f:
+                s = raw_line.strip()
+                if not s or s.startswith('#') or '=' not in s:
+                    continue
+                k, v = s.split('=', 1)
+                existing_kv[k.strip()] = v.strip()
+
+    clean_pass = _clean_env_value(password)
+    if not clean_pass:
+        clean_pass = existing_kv.get('SMTP_PASS', '')
+    if not clean_pass and clean_host.lower() not in ('localhost', '127.0.0.1', '::1'):
+        raise ValueError("Enter your SMTP Password / 16-character Google App Password.")
+
+    use_ssl = 'true' if clean_port == 465 else 'false'
+    use_tls = 'false' if clean_port == 465 else 'true'
+
+    merged = {
+        'PORT': existing_kv.get('PORT', '8000'),
+        'SITE_BASE_URL': existing_kv.get('SITE_BASE_URL', 'http://localhost:8000'),
+        'SMTP_HOST': clean_host,
+        'SMTP_PORT': str(clean_port),
+        'SMTP_USER': clean_user,
+        'SMTP_PASS': clean_pass,
+        'SMTP_FROM': clean_from,
+        'SMTP_USE_TLS': use_tls,
+        'SMTP_USE_SSL': use_ssl,
+        'REVIEWER_EMAIL': clean_reviewer,
+        'BUILDERSFRAME_DEV_KEY': existing_kv.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026'),
+    }
+    for k, v in existing_kv.items():
+        if k not in merged:
+            merged[k] = v
+
+    lines = [
+        '# BuildersFrame Local Runtime Environment (.env — gitignored)',
+        f"PORT={merged['PORT']}",
+        f"SITE_BASE_URL={merged['SITE_BASE_URL']}",
+        '',
+        '# SMTP Provider Settings (Real-Time OTP & Admin Review Notifications)',
+        f"SMTP_HOST={merged['SMTP_HOST']}",
+        f"SMTP_PORT={merged['SMTP_PORT']}",
+        f"SMTP_USER={merged['SMTP_USER']}",
+        f"SMTP_PASS={merged['SMTP_PASS']}",
+        f"SMTP_FROM={merged['SMTP_FROM']}",
+        f"SMTP_USE_TLS={merged['SMTP_USE_TLS']}",
+        f"SMTP_USE_SSL={merged['SMTP_USE_SSL']}",
+        '',
+        '# Protected Admin Review Notification Inbox',
+        f"REVIEWER_EMAIL={merged['REVIEWER_EMAIL']}",
+        '',
+        '# Reviewer Fallback Key (keep private in production)',
+        f"BUILDERSFRAME_DEV_KEY={merged['BUILDERSFRAME_DEV_KEY']}",
+    ]
+    for k, v in merged.items():
+        if k not in (
+            'PORT', 'SITE_BASE_URL', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER',
+            'SMTP_PASS', 'SMTP_FROM', 'SMTP_USE_TLS', 'SMTP_USE_SSL',
+            'REVIEWER_EMAIL', 'BUILDERSFRAME_DEV_KEY',
+        ):
+            lines.append(f"{k}={v}")
+
+    parent = os.path.dirname(env_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(env_path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    try:
+        os.chmod(env_path, 0o600)
+    except OSError:
+        pass
+
+    for k in ('SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'SMTP_USE_TLS', 'SMTP_USE_SSL', 'REVIEWER_EMAIL'):
+        os.environ[k] = merged[k]
+        _DOTENV_KEYS.add(k)
+    try:
+        _LAST_ENV_MTIME = os.path.getmtime(env_path)
+    except OSError:
+        _LAST_ENV_MTIME = None
+
+    return get_smtp_ui_status()
+
+
+def test_smtp_login(cfg=None):
+    """Verify SMTP connection and authentication credentials without delivering a test email."""
+    cfg = cfg or get_smtp_config()
+    if '@' in cfg['host']:
+        return {
+            'ok': False,
+            'message': "Invalid SMTP Host in .env (looks like an email address; use a mail server like 'smtp.gmail.com').",
+        }
+    if not is_smtp_ready(cfg):
+        return {
+            'ok': False,
+            'message': 'SMTP host, sender email, and password/App Password are required.',
+        }
+
+    try:
+        if cfg['use_ssl']:
+            with smtplib.SMTP_SSL(cfg['host'], cfg['port'], timeout=12) as server:
+                if cfg['user'] and cfg['password']:
+                    server.login(cfg['user'], cfg['password'])
+        else:
+            with smtplib.SMTP(cfg['host'], cfg['port'], timeout=12) as server:
+                server.ehlo()
+                if cfg['use_tls']:
+                    server.starttls()
+                    server.ehlo()
+                if cfg['user'] and cfg['password']:
+                    server.login(cfg['user'], cfg['password'])
+        return {'ok': True, 'message': f"Connected and authenticated cleanly with {cfg['host']}:{cfg['port']}."}
+    except smtplib.SMTPAuthenticationError:
+        return {
+            'ok': False,
+            'message': 'SMTP authentication failed. For Gmail, enable 2-Step Verification and use a 16-character Google App Password (not your regular Gmail password).',
+        }
+    except Exception as exc:
+        return {
+            'ok': False,
+            'message': f"Saved to .env, but SMTP verification failed: {type(exc).__name__} ({exc}).",
+        }

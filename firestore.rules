@@ -1,0 +1,479 @@
+rules_version = '2';
+
+// =============================================================================
+// BuildersFrame — Cloud Firestore Security Rules (Prototype)
+// =============================================================================
+// Assumed Data Model
+// =============================================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Private student profile (owner read/write/delete, admin read)
+// Fields:
+//   - full_name: string (required, 1..120 chars)
+//   - college: string (optional, <= 160 chars)
+//   - level: string (required, enum: 'Beginner' | 'Intermediate' | 'Advanced')
+//   - skills: list (required, <= 20 items)
+//   - domains: list (required, <= 10 items)
+//   - location: string (optional, <= 120 chars)
+//   - team_size: int (required, 1..6)
+//   - availability_status: string (optional, <= 60 chars)
+//   - github_url: string (optional, http(s) URL <= 300 chars or empty)
+//   - bio: string (optional, <= 300 chars)
+//   - photo_url: string (optional, http(s) URL <= 1000 chars or empty)
+//   - show_in_directory: bool (required)
+//   - updated_at: timestamp (optional)
+//   Note: Privileged fields (is_developer, admin, role) are strictly forbidden.
+//
+// Collection: public_builders
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Public spotlight when show_in_directory == true; owner/admin read;
+//         owner create/update; owner/admin delete. Strictly NO email/PII.
+// Fields:
+//   - full_name: string (required, 1..120 chars)
+//   - college: string (optional, <= 160 chars)
+//   - level: string (required, enum: 'Beginner' | 'Intermediate' | 'Advanced')
+//   - skills: list (required, <= 20 items)
+//   - location: string (optional, <= 120 chars)
+//   - availability_status: string (optional, <= 60 chars)
+//   - github_url: string (optional, http(s) URL <= 300 chars or empty)
+//   - bio: string (optional, <= 300 chars)
+//   - photo_url: string (optional, http(s) URL <= 1000 chars or empty)
+//   - show_in_directory: bool (required)
+//   - updated_at: timestamp (optional)
+//
+// Subcollection: users/{uid}/stack
+// Document ID: {problemId}
+// Access: Owner-only read/create/update/delete
+// Fields:
+//   - problem_id: string (required, immutable, must equal {problemId}, 1..120 chars)
+//   - stage: string (required, enum: 'exploring' | 'validating' | 'building' | 'accomplished')
+//   - notes: string (optional, <= 2000 chars)
+//   - tags: list (optional, <= 12 items)
+//   - target_hackathon_id: string (optional, <= 120 chars)
+//   - checklist: map (optional, boolean flags for allowed checklist keys)
+//   - pitch_deck_url: string (optional, http(s) URL <= 1000 chars or empty)
+//   - updated_at: timestamp (optional)
+//
+// Collection: problems
+// Document ID: {problemId}
+// Access: Public read when moderation_status in ['published', 'approved'];
+//         admin read/write.
+//
+// Collection: hackathons
+// Document ID: {hackathonId}
+// Access: Public read; admin write only.
+//
+// Subcollection: community/{problemId}/messages
+// Document ID: {messageId}
+// Access: Public read; signed-in create; owner edit (content, message_type)
+//         OR signed-in upvote (+1); owner/admin delete.
+// Fields:
+//   - problem_id: string (required, immutable, must equal {problemId}, 1..120 chars)
+//   - author_uid: string (required, immutable, must equal request.auth.uid on create)
+//   - author_name: string (required, 1..80 chars)
+//   - author_college: string (optional, <= 160 chars)
+//   - author_level: string (optional, enum: 'Beginner' | 'Intermediate' | 'Advanced')
+//   - message_type: string (required, enum: 'discussion' | 'question' | 'solution_hint' | 'resource' | 'verification')
+//   - content: string (required, 1..1500 chars)
+//   - upvotes: int (required, == 0 on create, incremented by +1 only)
+//   - created_at: timestamp (required, immutable)
+//
+// Collection: collaboration_posts
+// Document ID: {postId}
+// Access: Public read; signed-in create; owner/admin update (author_uid immutable);
+//         owner/admin delete.
+// Fields:
+//   - author_uid: string (required, immutable, must equal request.auth.uid on create)
+//   - problem_id: string (optional, <= 120 chars)
+//   - problem_title: string (optional, <= 200 chars)
+//   - hackathon_id: string (optional, <= 120 chars)
+//   - hackathon_name: string (optional, <= 160 chars)
+//   - team_name: string (required, 1..100 chars)
+//   - lead_name: string (required, 1..80 chars)
+//   - lead_college: string (optional, <= 160 chars)
+//   - lead_level: string (required, enum: 'Beginner' | 'Intermediate' | 'Advanced')
+//   - looking_for_skills: list (required, <= 15 items)
+//   - current_members: int (required, 1..6, <= max_members)
+//   - max_members: int (required, 1..6)
+//   - description: string (required, 1..1200 chars)
+//   - contact_handle: string (required, 1..120 chars)
+//   - created_at: timestamp (required, immutable)
+//
+// Collection: submissions
+// Document ID: {submissionId}
+// Access: Signed-in create (moderation_status == 'pending');
+//         submitter/admin read; admin update/delete only.
+// Fields:
+//   - submitter_uid: string (required, immutable, must equal request.auth.uid on create)
+//   - title: string (required, 5..180 chars)
+//   - domain: string (required, 1..100 chars)
+//   - organization: string (optional, <= 160 chars)
+//   - summary: string (required, 20..2500 chars)
+//   - required_skills: list (optional, <= 15 items)
+//   - source_url: string (optional, http(s) URL <= 500 chars or empty)
+//   - moderation_status: string (required, == 'pending' on create)
+//   - created_at: timestamp (required, immutable)
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Derive admin privileges strictly from trusted Firebase Auth custom claims.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isStringLen(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    function isOptionalString(data, key, max) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is string && data[key].size() <= max);
+    }
+
+    function isOptionalUrl(data, key, max) {
+      return !(key in data)
+        || data[key] == null
+        || data[key] == ''
+        || (
+          data[key] is string
+          && data[key].size() <= max
+          && (data[key].matches('^https://.*') || data[key].matches('^http://.*'))
+        );
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isOptionalList(data, key, maxSize) {
+      return !(key in data)
+        || data[key] == null
+        || isValidList(data[key], maxSize);
+    }
+
+    function isOptionalTimestamp(data, key) {
+      return !(key in data)
+        || data[key] == null
+        || data[key] is timestamp;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidLevel(val) {
+      return val in ['Beginner', 'Intermediate', 'Advanced'];
+    }
+
+    // =========================================================================
+    // Domain Validators (Called on BOTH create and update)
+    // =========================================================================
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, [
+          'full_name',
+          'college',
+          'level',
+          'skills',
+          'domains',
+          'location',
+          'team_size',
+          'availability_status',
+          'github_url',
+          'bio',
+          'photo_url',
+          'show_in_directory',
+          'updated_at'
+        ])
+        && 'full_name' in data && isStringLen(data.full_name, 1, 120)
+        && 'level' in data && isValidLevel(data.level)
+        && 'team_size' in data && data.team_size is int && data.team_size >= 1 && data.team_size <= 6
+        && 'skills' in data && isValidList(data.skills, 20)
+        && 'domains' in data && isValidList(data.domains, 10)
+        && 'show_in_directory' in data && data.show_in_directory is bool
+        && isOptionalString(data, 'college', 160)
+        && isOptionalString(data, 'location', 120)
+        && isOptionalString(data, 'availability_status', 60)
+        && isOptionalUrl(data, 'github_url', 300)
+        && isOptionalString(data, 'bio', 300)
+        && isOptionalUrl(data, 'photo_url', 1000)
+        && isOptionalTimestamp(data, 'updated_at');
+    }
+
+    function isValidPublicBuilder(data) {
+      return hasOnlyAllowedFields(data, [
+          'full_name',
+          'college',
+          'level',
+          'skills',
+          'location',
+          'availability_status',
+          'github_url',
+          'bio',
+          'photo_url',
+          'show_in_directory',
+          'updated_at'
+        ])
+        && !('email' in data)
+        && 'full_name' in data && isStringLen(data.full_name, 1, 120)
+        && 'level' in data && isValidLevel(data.level)
+        && 'skills' in data && isValidList(data.skills, 20)
+        && 'show_in_directory' in data && data.show_in_directory is bool
+        && isOptionalString(data, 'college', 160)
+        && isOptionalString(data, 'location', 120)
+        && isOptionalString(data, 'availability_status', 60)
+        && isOptionalUrl(data, 'github_url', 300)
+        && isOptionalString(data, 'bio', 300)
+        && isOptionalUrl(data, 'photo_url', 1000)
+        && isOptionalTimestamp(data, 'updated_at');
+    }
+
+    function isValidChecklist(data) {
+      return !('checklist' in data)
+        || data.checklist == null
+        || (
+          data.checklist is map
+          && data.checklist.keys().hasOnly([
+            'evidence_checked',
+            'affected_group_defined',
+            'scope_36h_verified',
+            'tech_stack_chosen',
+            'repo_created'
+          ])
+          && (!('evidence_checked' in data.checklist) || data.checklist.evidence_checked is bool)
+          && (!('affected_group_defined' in data.checklist) || data.checklist.affected_group_defined is bool)
+          && (!('scope_36h_verified' in data.checklist) || data.checklist.scope_36h_verified is bool)
+          && (!('tech_stack_chosen' in data.checklist) || data.checklist.tech_stack_chosen is bool)
+          && (!('repo_created' in data.checklist) || data.checklist.repo_created is bool)
+        );
+    }
+
+    function isValidStackItem(data, problemId) {
+      return hasOnlyAllowedFields(data, [
+          'problem_id',
+          'stage',
+          'notes',
+          'tags',
+          'target_hackathon_id',
+          'checklist',
+          'pitch_deck_url',
+          'updated_at'
+        ])
+        && 'problem_id' in data && isStringLen(data.problem_id, 1, 120) && data.problem_id == problemId
+        && 'stage' in data && data.stage in ['exploring', 'validating', 'building', 'accomplished']
+        && isOptionalString(data, 'notes', 2000)
+        && isOptionalList(data, 'tags', 12)
+        && isOptionalString(data, 'target_hackathon_id', 120)
+        && isValidChecklist(data)
+        && isOptionalUrl(data, 'pitch_deck_url', 1000)
+        && isOptionalTimestamp(data, 'updated_at');
+    }
+
+    function isValidCommunityMessage(data, problemId) {
+      return hasOnlyAllowedFields(data, [
+          'problem_id',
+          'author_uid',
+          'author_name',
+          'author_college',
+          'author_level',
+          'message_type',
+          'content',
+          'upvotes',
+          'created_at'
+        ])
+        && 'problem_id' in data && isStringLen(data.problem_id, 1, 120) && data.problem_id == problemId
+        && 'author_uid' in data && isStringLen(data.author_uid, 1, 128)
+        && 'author_name' in data && isStringLen(data.author_name, 1, 80)
+        && isOptionalString(data, 'author_college', 160)
+        && (!('author_level' in data) || data.author_level == null || isValidLevel(data.author_level))
+        && 'message_type' in data && data.message_type in ['discussion', 'question', 'solution_hint', 'resource', 'verification']
+        && 'content' in data && isStringLen(data.content, 1, 1500)
+        && 'upvotes' in data && data.upvotes is int && data.upvotes >= 0
+        && 'created_at' in data && data.created_at is timestamp;
+    }
+
+    function isValidCollaborationPost(data) {
+      return hasOnlyAllowedFields(data, [
+          'author_uid',
+          'problem_id',
+          'problem_title',
+          'hackathon_id',
+          'hackathon_name',
+          'team_name',
+          'lead_name',
+          'lead_college',
+          'lead_level',
+          'looking_for_skills',
+          'current_members',
+          'max_members',
+          'description',
+          'contact_handle',
+          'created_at'
+        ])
+        && 'author_uid' in data && isStringLen(data.author_uid, 1, 128)
+        && isOptionalString(data, 'problem_id', 120)
+        && isOptionalString(data, 'problem_title', 200)
+        && isOptionalString(data, 'hackathon_id', 120)
+        && isOptionalString(data, 'hackathon_name', 160)
+        && 'team_name' in data && isStringLen(data.team_name, 1, 100)
+        && 'lead_name' in data && isStringLen(data.lead_name, 1, 80)
+        && isOptionalString(data, 'lead_college', 160)
+        && 'lead_level' in data && isValidLevel(data.lead_level)
+        && 'looking_for_skills' in data && isValidList(data.looking_for_skills, 15)
+        && 'current_members' in data && data.current_members is int && data.current_members >= 1 && data.current_members <= 6
+        && 'max_members' in data && data.max_members is int && data.max_members >= 1 && data.max_members <= 6
+        && data.current_members <= data.max_members
+        && 'description' in data && isStringLen(data.description, 1, 1200)
+        && 'contact_handle' in data && isStringLen(data.contact_handle, 1, 120)
+        && 'created_at' in data && data.created_at is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return hasOnlyAllowedFields(data, [
+          'submitter_uid',
+          'title',
+          'domain',
+          'organization',
+          'summary',
+          'required_skills',
+          'source_url',
+          'moderation_status',
+          'created_at'
+        ])
+        && 'submitter_uid' in data && isStringLen(data.submitter_uid, 1, 128)
+        && 'title' in data && isStringLen(data.title, 5, 180)
+        && 'domain' in data && isStringLen(data.domain, 1, 100)
+        && isOptionalString(data, 'organization', 160)
+        && 'summary' in data && isStringLen(data.summary, 20, 2500)
+        && isOptionalList(data, 'required_skills', 15)
+        && isOptionalUrl(data, 'source_url', 500)
+        && 'moderation_status' in data && data.moderation_status in ['pending', 'needs_changes', 'approved', 'published', 'rejected']
+        && 'created_at' in data && data.created_at is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // 1. Private student profiles (strictly owner-scoped; admin read-only)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(uid) && isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+
+      // 2. Personal Problem Stack Kanban (strictly owner-only)
+      match /stack/{problemId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidStackItem(request.resource.data, problemId);
+        allow update: if isOwner(uid)
+          && isValidStackItem(request.resource.data, problemId)
+          && areImmutableFieldsUnchanged(['problem_id']);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // 3. Public Student Spotlight Directory (privacy-safe, zero email/PII)
+    match /public_builders/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || resource.data.show_in_directory == true;
+      allow create: if isOwner(uid) && isValidPublicBuilder(request.resource.data);
+      allow update: if isOwner(uid) && isValidPublicBuilder(request.resource.data);
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // 4. Curated Challenge Catalog (public read for published/approved only; admin write)
+    match /problems/{problemId} {
+      allow read: if isAdmin() || resource.data.moderation_status in ['published', 'approved'];
+      allow write: if isAdmin();
+    }
+
+    // 5. Verified Hackathon Radar (public read; admin write)
+    match /hackathons/{hackathonId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 6. Real-time Problem Discussion Rooms
+    match /community/{problemId}/messages/{messageId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && isValidCommunityMessage(request.resource.data, problemId)
+        && request.resource.data.author_uid == request.auth.uid
+        && request.resource.data.upvotes == 0;
+      allow update: if isValidCommunityMessage(request.resource.data, problemId)
+        && (
+          (
+            isOwner(resource.data.author_uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'message_type'])
+            && areImmutableFieldsUnchanged(['author_uid', 'problem_id', 'upvotes', 'created_at'])
+          )
+          || (
+            isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes'])
+            && request.resource.data.upvotes is int
+            && resource.data.upvotes is int
+            && request.resource.data.upvotes == resource.data.upvotes + 1
+          )
+        );
+      allow delete: if isOwner(resource.data.author_uid) || isAdmin();
+    }
+
+    // 7. Team Matcher Collaboration Posts
+    match /collaboration_posts/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.author_uid == request.auth.uid
+        && isValidCollaborationPost(request.resource.data);
+      allow update: if isValidCollaborationPost(request.resource.data)
+        && (
+          (
+            isOwner(resource.data.author_uid)
+            && areImmutableFieldsUnchanged(['author_uid', 'created_at'])
+          )
+          || isAdmin()
+        );
+      allow delete: if isOwner(resource.data.author_uid) || isAdmin();
+    }
+
+    // 8. Real-world Student Problem Submissions
+    match /submissions/{submissionId} {
+      allow read: if isAdmin() || isOwner(resource.data.submitter_uid);
+      allow create: if isSignedIn()
+        && request.resource.data.submitter_uid == request.auth.uid
+        && request.resource.data.moderation_status == 'pending'
+        && isValidSubmission(request.resource.data);
+      allow update: if isAdmin()
+        && isValidSubmission(request.resource.data)
+        && areImmutableFieldsUnchanged(['submitter_uid', 'created_at']);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // Default Catch-All Deny
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

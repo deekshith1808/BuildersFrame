@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgEdu" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1B20"/>
+      <stop offset="55%" stop-color="#142D35"/>
+      <stop offset="100%" stop-color="#09161B"/>
+    </linearGradient>
+    <radialGradient id="glowEdu" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#FFEBAF" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#4C9DB0" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0B1B20" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bgEdu)"/>
+  <g stroke="#4C9DB0" stroke-opacity="0.16" stroke-width="1">
+    <path d="M0 95 L640 275 M0 155 L640 335 M0 35 L640 215"/>
+    <path d="M640 95 L0 275 M640 155 L0 335 M640 35 L0 215"/>
+  </g>
+  <ellipse cx="320" cy="175" rx="240" ry="125" fill="url(#glowEdu)"/>
+  <!-- Isometric Terrain Map & Flood Contour Plane -->
+  <polygon points="320,148 518,214 320,282 122,214" fill="#17343E" stroke="#4C9DB0" stroke-width="1.6"/>
+  <path d="M188 214 Q254 180 320 206 T452 214" stroke="#8CC5D2" stroke-width="2.1" fill="none"/>
+  <path d="M214 232 Q278 202 338 228 T432 232" stroke="#FFEBAF" stroke-opacity="0.82" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+  <!-- Aerial Drone / Satellite Mesh Node -->
+  <g transform="translate(320 92)">
+    <polygon points="0,-24 38,-6 0,12 -38,-6" fill="#1E4450" stroke="#FFEBAF" stroke-width="1.55"/>
+    <circle cx="-34" cy="-6" r="10" stroke="#8CC5D2" stroke-width="1.3" fill="#0F232A"/>
+    <circle cx="34" cy="-6" r="10" stroke="#8CC5D2" stroke-width="1.3" fill="#0F232A"/>
+    <circle cx="0" cy="-6" r="5" fill="#FFEBAF"/>
+    <!-- Scanning Cone -->
+    <polygon points="0,12 88,112 -88,112" fill="#4C9DB0" fill-opacity="0.14" stroke="#4C9DB0" stroke-opacity="0.45" stroke-dasharray="4 4"/>
+  </g>
+  <!-- Offline STEM Learning Node Left -->
+  <g transform="translate(178 190)">
+    <rect x="-22" y="-16" width="44" height="32" rx="6" fill="#1B3B45" stroke="#FFEBAF" stroke-width="1.5"/>
+    <line x1="-12" y1="-4" x2="12" y2="-4" stroke="#FFF6D6" stroke-width="1.6"/>
+    <line x1="-12" y1="4" x2="6" y2="4" stroke="#8CC5D2" stroke-width="1.4"/>
+  </g>
+  <!-- Clean Water Sensor Tower Right -->
+  <g transform="translate(462 190)">
+    <circle cx="0" cy="0" r="18" fill="#1B3B45" stroke="#4C9DB0" stroke-width="1.6"/>
+    <path d="M0 -9 C6 -1 8 4 0 9 C-8 4 -6 -1 0 -9 Z" fill="#8CC5D2" fill-opacity="0.85"/>
+  </g>
+</svg>

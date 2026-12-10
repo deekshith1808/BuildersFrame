@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgLab" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1B20"/>
+      <stop offset="55%" stop-color="#142D35"/>
+      <stop offset="100%" stop-color="#09161B"/>
+    </linearGradient>
+    <radialGradient id="glowLab" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#4C9DB0" stop-opacity="0.38"/>
+      <stop offset="50%" stop-color="#FFEBAF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0B1B20" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamLab" x1="320" y1="0" x2="320" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFEBAF" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#4C9DB0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tableTop" x1="150" y1="185" x2="490" y2="285" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1C3F4B"/>
+      <stop offset="100%" stop-color="#11272F"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bgLab)"/>
+  <!-- Isometric blueprint grid -->
+  <g stroke="#4C9DB0" stroke-opacity="0.16" stroke-width="1">
+    <path d="M0 90 L640 270 M0 150 L640 330 M0 30 L640 210 M120 0 L640 150"/>
+    <path d="M640 90 L0 270 M640 150 L0 330 M640 30 L0 210 M520 0 L0 150"/>
+  </g>
+  <!-- Vertical light fall beam -->
+  <polygon points="245,0 395,0 445,235 195,235" fill="url(#beamLab)"/>
+  <ellipse cx="320" cy="180" rx="230" ry="120" fill="url(#glowLab)"/>
+  <!-- Isometric collaboration workbench -->
+  <polygon points="320,164 510,224 320,286 130,224" fill="url(#tableTop)" stroke="#4C9DB0" stroke-width="1.6"/>
+  <polygon points="130,224 320,286 320,302 130,240" fill="#0D2027" stroke="#4C9DB0" stroke-opacity="0.5" stroke-width="1"/>
+  <polygon points="510,224 320,286 320,302 510,240" fill="#15323C" stroke="#4C9DB0" stroke-opacity="0.5" stroke-width="1"/>
+  <!-- Holographic 3D prototype cube above table -->
+  <g transform="translate(320 132)">
+    <polygon points="0,-54 54,-26 0,2 -54,-26" fill="#4C9DB0" fill-opacity="0.22" stroke="#FFEBAF" stroke-width="1.65"/>
+    <polygon points="-54,-26 0,2 0,58 -54,30" fill="#266979" fill-opacity="0.28" stroke="#8CC5D2" stroke-width="1.45"/>
+    <polygon points="54,-26 0,2 0,58 54,30" fill="#FFEBAF" fill-opacity="0.18" stroke="#FFEBAF" stroke-width="1.45"/>
+    <polygon points="0,-24 24,-11 0,2 -24,-11" fill="#FFEBAF" fill-opacity="0.52" stroke="#FFF6D6" stroke-width="1.25"/>
+    <line x1="0" y1="58" x2="0" y2="90" stroke="#FFEBAF" stroke-dasharray="3 4" stroke-width="1.25"/>
+  </g>
+  <!-- 4 Student Builder Nodes around workbench -->
+  <g>
+    <!-- Node 1 -->
+    <circle cx="155" cy="176" r="22" fill="#16333D" stroke="#4C9DB0" stroke-width="1.6"/>
+    <circle cx="155" cy="170" r="6" fill="#FFEBAF"/>
+    <path d="M143 188 C145 180 165 180 167 188" stroke="#FFF6D6" stroke-width="2" stroke-linecap="round"/>
+    <line x1="177" y1="180" x2="262" y2="146" stroke="#4C9DB0" stroke-opacity="0.62" stroke-dasharray="4 4" stroke-width="1.2"/>
+    <!-- Node 2 -->
+    <circle cx="485" cy="176" r="22" fill="#16333D" stroke="#FFEBAF" stroke-width="1.6"/>
+    <circle cx="485" cy="170" r="6" fill="#8CC5D2"/>
+    <path d="M473 188 C475 180 495 180 497 188" stroke="#FFF6D6" stroke-width="2" stroke-linecap="round"/>
+    <line x1="463" y1="180" x2="378" y2="146" stroke="#FFEBAF" stroke-opacity="0.62" stroke-dasharray="4 4" stroke-width="1.2"/>
+    <!-- Node 3 -->
+    <circle cx="220" cy="272" r="20" fill="#16333D" stroke="#8CC5D2" stroke-width="1.5"/>
+    <circle cx="220" cy="267" r="5.5" fill="#FFEBAF"/>
+    <path d="M210 282 C212 275 228 275 230 282" stroke="#FFF6D6" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Node 4 -->
+    <circle cx="420" cy="272" r="20" fill="#16333D" stroke="#4C9DB0" stroke-width="1.5"/>
+    <circle cx="420" cy="267" r="5.5" fill="#8CC5D2"/>
+    <path d="M410 282 C412 275 428 275 430 282" stroke="#FFF6D6" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <!-- Hardware/Code Cards on table -->
+  <polygon points="222,222 278,205 314,218 258,236" fill="#214B59" stroke="#8CC5D2" stroke-width="1.2"/>
+  <polygon points="348,212 406,196 440,210 382,226" fill="#214B59" stroke="#FFEBAF" stroke-width="1.2"/>
+  <!-- Floating luminous particles -->
+  <g fill="#FFEBAF">
+    <circle cx="212" cy="86" r="2.2" fill-opacity="0.88"/>
+    <circle cx="436" cy="74" r="2" fill-opacity="0.8"/>
+    <circle cx="380" cy="48" r="1.6" fill-opacity="0.72"/>
+    <circle cx="256" cy="56" r="1.8" fill-opacity="0.82"/>
+    <circle cx="536" cy="118" r="2" fill-opacity="0.6"/>
+    <circle cx="104" cy="126" r="2" fill-opacity="0.6"/>
+  </g>
+</svg>

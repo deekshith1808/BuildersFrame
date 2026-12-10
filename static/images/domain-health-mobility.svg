@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgMed" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1B20"/>
+      <stop offset="55%" stop-color="#142D35"/>
+      <stop offset="100%" stop-color="#09161B"/>
+    </linearGradient>
+    <radialGradient id="glowMed" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#4C9DB0" stop-opacity="0.36"/>
+      <stop offset="55%" stop-color="#FFEBAF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B1B20" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bgMed)"/>
+  <g stroke="#4C9DB0" stroke-opacity="0.16" stroke-width="1">
+    <path d="M0 100 L640 280 M0 160 L640 340 M0 40 L640 220"/>
+    <path d="M640 100 L0 280 M640 160 L0 340 M640 40 L0 220"/>
+  </g>
+  <ellipse cx="320" cy="180" rx="250" ry="130" fill="url(#glowMed)"/>
+  <!-- Center Isometric Smart Mobility & Shield Hex Platform -->
+  <polygon points="320,124 440,174 440,234 320,284 200,234 200,174" fill="#17343E" stroke="#4C9DB0" stroke-width="1.6"/>
+  <polygon points="320,144 412,182 412,226 320,264 228,226 228,182" fill="#10252C" stroke="#FFEBAF" stroke-opacity="0.6" stroke-width="1.25"/>
+  <!-- ECG / Telemetry Signal Wave across center -->
+  <path d="M236 204 L276 204 L290 176 L306 232 L322 184 L336 212 L352 204 L404 204" stroke="#FFEBAF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Floating Cybersecurity Shield Crystal -->
+  <path d="M320 56 L362 76 L356 124 L320 146 L284 124 L278 76 Z" fill="#4C9DB0" fill-opacity="0.22" stroke="#FFEBAF" stroke-width="1.65"/>
+  <path d="M306 101 L316 111 L336 90" stroke="#FFEBAF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Left Mobility Route Arc -->
+  <path d="M84 230 C130 164 176 160 206 196" stroke="#FFEBAF" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <circle cx="110" cy="200" r="14" fill="#1B3B45" stroke="#FFEBAF" stroke-width="1.5"/>
+  <circle cx="110" cy="200" r="4.5" fill="#FFEBAF"/>
+  <!-- Right Wearable Sensor Pod -->
+  <path d="M556 230 C510 164 464 160 434 196" stroke="#4C9DB0" stroke-width="1.8" stroke-dasharray="5 4"/>
+  <rect x="514" y="182" width="32" height="36" rx="8" fill="#1B3B45" stroke="#8CC5D2" stroke-width="1.5"/>
+  <circle cx="530" cy="200" r="6" fill="#4C9DB0" fill-opacity="0.85"/>
+  <!-- Orbital Rings -->
+  <ellipse cx="320" cy="204" rx="188" ry="62" stroke="#FFEBAF" stroke-opacity="0.24" stroke-dasharray="6 8" stroke-width="1.2"/>
+</svg>

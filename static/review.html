@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Review Queue — BuildersFrame</title>
   <meta name="description" content="Protected reviewer workspace to inspect, edit, approve, reject, or request changes on submitted real-world problems.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2316241B'/><text x='50%' y='66%' font-size='52' font-weight='700' fill='%23FAF9EF' text-anchor='middle' font-family='sans-serif'>BF</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230D1F25'/><path d='M22 34V22h12M78 34V22H66M22 66v12h12M78 66v12H66' stroke='%234C9DB0' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/><polygon points='50,27 70,39 70,61 50,73 30,61 30,39' stroke='%23FFEBAF' stroke-width='5.5' stroke-linejoin='round' fill='none'/><path d='M50 50v23M50 50l20-11M50 50L30 39' stroke='%238CC5D2' stroke-width='4.5' stroke-linecap='round' fill='none'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=20261126b">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261210a">
+  <script>(function(){try{if(localStorage.getItem('bf_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
   <style>
     .review-shell {
       min-height: 100svh;
@@ -176,7 +177,7 @@
   <div class="review-shell">
     <header class="review-header">
       <a href="/" class="brand-wrapper" style="text-decoration:none;">
-        <span class="brand-logo" aria-hidden="true">BF</span>
+        <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/><polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/><path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/></svg></span>
         <span class="brand-text">
           <span class="brand-title">BuildersFrame</span>
           <span class="brand-tagline">Protected Reviewer Console</span>
@@ -190,10 +191,19 @@
     </header>
 
     <main id="reviewMain" class="review-main">
-      <section class="review-banner">
+      <section class="review-banner mp-has-border-trail" data-mp-in-view>
+        <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
         <div style="flex:1 1 360px; min-width:0;">
-          <p class="hero-eyebrow">Protected Moderation Area</p>
-          <h1>Real-World Problem Review Queue</h1>
+          <p class="mp-text-loop-line" style="margin-bottom:0.25rem;">
+            <span>Editorial moderation for</span>
+            <span class="mp-text-loop" data-mp-text-loop>
+              <span class="mp-text-loop-item is-active">36h Feasibility</span>
+              <span class="mp-text-loop-item">Source Evidence</span>
+              <span class="mp-text-loop-item">Scope Clarity</span>
+              <span class="mp-text-loop-item">Student Privacy</span>
+            </span>
+          </p>
+          <h1 data-mp-text-fade>Real-World Problem Review Queue</h1>
           <p style="color:var(--text-muted); font-size:0.9rem;" id="reviewerIdentityText">Verifying authorized reviewer session...</p>
         </div>
 
@@ -208,8 +218,8 @@
 
       <div id="reviewAlertBox" class="review-alert" role="alert" aria-live="polite"></div>
 
-      <section class="review-controls-bar" aria-label="Filter submissions">
-        <div class="status-tab-row" role="tablist" aria-label="Filter by moderation status">
+      <section class="review-controls-bar" data-mp-in-view aria-label="Filter submissions">
+        <div class="status-tab-row" data-mp-animated-bg="pill" role="tablist" aria-label="Filter by moderation status">
           <button type="button" class="status-tab-btn active" data-status="pending" onclick="selectStatusTab('pending')">Pending (<span id="countPending">0</span>)</button>
           <button type="button" class="status-tab-btn" data-status="needs_changes" onclick="selectStatusTab('needs_changes')">Needs Changes (<span id="countNeedsChanges">0</span>)</button>
           <button type="button" class="status-tab-btn" data-status="approved" onclick="selectStatusTab('approved')">Approved (<span id="countApproved">0</span>)</button>
@@ -224,8 +234,37 @@
         </div>
       </section>
 
-      <section class="submissions-list" id="submissionsContainer" aria-live="polite"></section>
+      <section class="submissions-list" id="submissionsContainer" data-mp-in-view aria-live="polite"></section>
+
+      <!-- Reviewer Moderation Disclosure -->
+      <div class="mp-disclosure-item" data-mp-in-view>
+        <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+          <span>Editorial Approval Checklist (Before Publishing to Student Catalog)</span>
+          <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="mp-disclosure-content">
+          <div class="mp-disclosure-inner">
+            <p>Verify that the title states a concrete real-world bottleneck, confirm external URLs use safe HTTPS domains (no placeholder links), ensure submitter email stays private, and check that required skills match realistic college sprint capabilities.</p>
+          </div>
+        </div>
+      </div>
     </main>
+
+    <footer class="bf-liquid-footer-wrap" aria-label="BuildersFrame footer">
+      <div class="bf-liquid-footer">
+        <div class="bf-footer-brand">
+          <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/><polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/><path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/></svg></span>
+          <div class="bf-footer-meta">
+            <strong>BuildersFrame Review Queue</strong>
+            <span>Protected editorial moderation for real-world student problem briefs.</span>
+          </div>
+        </div>
+        <div class="bf-footer-links">
+          <a href="/" class="btn btn-outline btn-sm">Workspace Home</a>
+          <a href="/submit" class="btn btn-soft btn-sm">Submit Problem</a>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <!-- Accessible Edit Submission Modal -->
@@ -578,5 +617,6 @@
         .replace(/'/g, '&#039;');
     }
   </script>
+  <script src="/motion-primitives.js?v=20261210a" defer></script>
 </body>
 </html>

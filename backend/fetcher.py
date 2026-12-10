@@ -1,10 +1,51 @@
+import ipaddress
 import json
+import socket
 import sqlite3
 import urllib.request
 import urllib.error
 import re
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import urlparse
 from backend.database import get_db
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block HTTP redirects during remote catalog fetches to prevent SSRF redirect bypasses."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "Redirects are disabled for custom JSON feeds", headers, fp)
+
+
+def _is_safe_public_url(raw_url: str):
+    """Validate URL is public http(s) and does not resolve to loopback, link-local, or private IPs."""
+    parsed = urlparse(raw_url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False, "Invalid URL scheme (must be http:// or https://)"
+    host = parsed.hostname.strip().lower()
+    if host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
+        return False, "Blocked local hostname for security"
+    try:
+        addr_infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except OSError:
+        return False, "Hostname could not be resolved"
+    if not addr_infos:
+        return False, "Hostname did not resolve to an address"
+    for info in addr_infos:
+        ip_str = info[4][0]
+        try:
+            ip_obj = ipaddress.ip_address(ip_str)
+        except ValueError:
+            return False, "Invalid resolved IP address"
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            return False, "Blocked private or internal network address"
+    return True, ""
 
 # Curated repository of newly published/discoverable challenges from Smart India Hackathon,
 # AICTE, and National Innovation portals ready for live fetching/syncing
@@ -136,28 +177,30 @@ def fetch_and_ingest_problems(source_name="Curated Sample Catalog", custom_url=N
     remote_error = None
     used_remote = False
 
-    # If user provided a custom JSON feed URL, attempt a bounded remote fetch
+    # If user provided a custom JSON feed URL, attempt a bounded, SSRF-protected remote fetch
     remote_data = None
     if clean_url:
-        if clean_url.startswith("http://") or clean_url.startswith("https://"):
+        is_safe, safety_err = _is_safe_public_url(clean_url)
+        if is_safe:
             try:
                 req = urllib.request.Request(
                     clean_url,
                     headers={'User-Agent': 'BuildersFrame-Harvester/1.0'}
                 )
-                with urllib.request.urlopen(req, timeout=5) as response:
+                opener = urllib.request.build_opener(_NoRedirectHandler())
+                with opener.open(req, timeout=5) as response:
                     raw_bytes = response.read(512 * 1024)
                     content = raw_bytes.decode('utf-8')
                     parsed = json.loads(content)
                     if isinstance(parsed, list) and len(parsed) > 0:
-                        remote_data = parsed
+                        remote_data = parsed[:100]
                         used_remote = True
                     else:
                         remote_error = "Remote JSON was empty or not a list; used local curated catalog instead."
             except Exception as e:
                 remote_error = f"Remote feed unreachable ({str(e)[:80]}); loaded local curated catalog instead."
         else:
-            remote_error = "Invalid URL scheme (must be http:// or https://); loaded local curated catalog instead."
+            remote_error = f"{safety_err}; loaded local curated catalog instead."
 
     pool = remote_data if used_remote else DISCOVERABLE_CHALLENGES
     effective_source = source_name if used_remote else f"{source_name} (Curated Local Catalog)"
@@ -176,9 +219,11 @@ def fetch_and_ingest_problems(source_name="Curated Sample Catalog", custom_url=N
         existing = cursor.fetchone()
 
         if not existing:
-            new_id = item.get("id", f"sih-{code.lower() if code else 'new'}")
+            raw_id = str(item.get("id") or f"sih-{code.lower() if code else 'new'}")
+            new_id = re.sub(r'[^a-zA-Z0-9_-]', '-', raw_id).strip('-')[:64] or f"feed-{new_count + 1}"
+            today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
             cursor.execute('''
-            INSERT INTO problems (
+            INSERT OR IGNORE INTO problems (
                 id, code, title, organization, domain, category,
                 affected_group, summary, context, constraints,
                 required_skills, difficulty, evidence_strength,
@@ -188,34 +233,35 @@ def fetch_and_ingest_problems(source_name="Curated Sample Catalog", custom_url=N
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 new_id,
-                code or new_id.upper(),
-                title,
-                item.get("organization", "Central Ministry"),
-                item.get("domain", "General Innovation"),
-                item.get("category", "Software"),
-                item.get("affected_group", "Public citizens & students"),
-                item.get("summary", ""),
-                item.get("context", ""),
-                item.get("constraints", ""),
-                json.dumps(item.get("required_skills", [])),
-                item.get("difficulty", "Intermediate"),
-                item.get("evidence_strength", "High"),
-                item.get("builders_rating", 8.8),
-                item.get("feasibility_notes", ""),
-                json.dumps(item.get("sources", [{"name": effective_source, "url": url, "checked_date": datetime.now().strftime("%Y-%m-%d")}])),
-                datetime.now().strftime("%Y-%m-%d"),
-                item.get("status", "Active"),
-                item.get("hints", ""),
-                json.dumps(item.get("previous_prototypes", [])),
-                item.get("sample_solution_direction", "")
+                (code or new_id.upper())[:40],
+                title[:220],
+                str(item.get("organization", "Central Ministry"))[:160],
+                str(item.get("domain", "General Innovation"))[:120],
+                str(item.get("category", "Software"))[:40],
+                str(item.get("affected_group", "Public citizens & students"))[:240],
+                str(item.get("summary", ""))[:1200],
+                str(item.get("context", ""))[:2000],
+                str(item.get("constraints", ""))[:1000],
+                json.dumps(item.get("required_skills", []) if isinstance(item.get("required_skills"), list) else []),
+                str(item.get("difficulty", "Intermediate"))[:40],
+                str(item.get("evidence_strength", "High"))[:40],
+                float(item.get("builders_rating", 8.8)) if isinstance(item.get("builders_rating"), (int, float)) else 8.8,
+                str(item.get("feasibility_notes", ""))[:800],
+                json.dumps(item.get("sources", [{"name": effective_source, "url": url, "checked_date": today_str}])),
+                today_str,
+                str(item.get("status", "Active"))[:40],
+                str(item.get("hints", ""))[:800],
+                json.dumps(item.get("previous_prototypes", []) if isinstance(item.get("previous_prototypes"), list) else []),
+                str(item.get("sample_solution_direction", ""))[:800]
             ))
-            new_count += 1
-            new_problems.append({
-                "code": code or new_id.upper(),
-                "title": title,
-                "domain": item.get("domain"),
-                "difficulty": item.get("difficulty")
-            })
+            if cursor.rowcount > 0:
+                new_count += 1
+                new_problems.append({
+                    "code": code or new_id.upper(),
+                    "title": title,
+                    "domain": item.get("domain"),
+                    "difficulty": item.get("difficulty")
+                })
 
     log_status = "Partial" if remote_error else "Success"
     base_msg = f"Checked {fetched_count} catalog entries. Added {new_count} new items, skipped {fetched_count - new_count} existing duplicates."
@@ -246,5 +292,5 @@ def fetch_and_ingest_problems(source_name="Curated Sample Catalog", custom_url=N
         "fetched_count": fetched_count,
         "new_count": new_count,
         "new_problems": new_problems,
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     }
