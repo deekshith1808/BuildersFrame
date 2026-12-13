@@ -1,1026 +1,160 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — BuildersFrame</title>
-  <meta name="description" content="Sign in or create a BuildersFrame student account to save your skill profile, problem stack, and tailored project plans.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230D1F25'/><path d='M22 34V22h12M78 34V22H66M22 66v12h12M78 66v12H66' stroke='%234C9DB0' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/><polygon points='50,27 70,39 70,61 50,73 30,61 30,39' stroke='%23FFEBAF' stroke-width='5.5' stroke-linejoin='round' fill='none'/><path d='M50 50v23M50 50l20-11M50 50L30 39' stroke='%238CC5D2' stroke-width='4.5' stroke-linecap='round' fill='none'/></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=20261210a">
-  <script>(function(){try{if(localStorage.getItem('bf_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
-  <style>
-    .auth-page-shell {
-      min-height: 100svh;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      z-index: 1;
-    }
-    .auth-header {
-      max-width: 1180px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 1rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .auth-main {
-      flex: 1;
-      max-width: 1120px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 1.5rem 1.5rem 3rem 1.5rem;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-      gap: 3rem;
-      align-items: center;
-    }
-    .auth-intro-col {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      min-width: 0;
-    }
-    .auth-intro-col h1 {
-      font-size: clamp(1.85rem, 3.2vw, 2.55rem);
-      line-height: 1.12;
-      color: var(--text-main);
-    }
-    .auth-intro-col p {
-      font-size: 0.98rem;
-      color: var(--text-muted);
-      max-width: 46ch;
-    }
-    .auth-benefits {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-      margin-top: 0.4rem;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
-    .auth-benefits li {
-      padding-left: 0.9rem;
-      border-left: 2px solid var(--border-sage);
-    }
-    .auth-benefits strong {
-      color: var(--text-main);
-    }
-
-    .auth-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-medium);
-      border-radius: var(--radius-lg);
-      padding: 1.65rem 1.75rem;
-      box-shadow: var(--shadow-lg);
-      width: 100%;
-      min-width: 0;
-    }
-    .auth-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.35rem;
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 0.25rem;
-      margin-bottom: 1.25rem;
-    }
-    .auth-tab-btn {
-      border: none;
-      background: transparent;
-      padding: 0.5rem 0.75rem;
-      border-radius: var(--radius-xs);
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-    .auth-tab-btn.active {
-      background: var(--color-primary);
-      color: var(--text-inverse);
-    }
-    .auth-mode-switch {
-      display: inline-flex;
-      gap: 0.35rem;
-      padding: 0.2rem;
-      border-radius: var(--radius-xs);
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 1rem;
-      width: 100%;
-    }
-    .auth-mode-pill {
-      flex: 1 1 0;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 0.42rem 0.6rem;
-      border-radius: var(--radius-xs);
-      cursor: pointer;
-    }
-    .auth-mode-pill.active {
-      background: var(--bg-surface);
-      color: var(--text-main);
-      box-shadow: var(--shadow-xs);
-    }
-    .auth-field {
-      margin-bottom: 0.9rem;
-    }
-    .auth-field label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 0.3rem;
-    }
-    .auth-input {
-      width: 100%;
-      padding: 0.56rem 0.85rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-medium);
-      background: var(--bg-surface-subtle);
-      color: var(--text-main);
-      font-size: 0.9rem;
-      outline: none;
-    }
-    .auth-input:focus {
-      background: var(--bg-surface);
-      border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgba(163, 177, 156, 0.25);
-    }
-    .auth-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-    .otp-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-    .otp-header-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--color-primary);
-      background: var(--bg-sage-wash);
-      border: 1px solid var(--border-sage);
-      border-radius: 99px;
-      padding: 0.25rem 0.7rem;
-      width: fit-content;
-    }
-    .otp-digit-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0.5rem;
-      width: 100%;
-    }
-    .otp-digit-input {
-      width: 100%;
-      min-width: 0;
-      height: 52px;
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 1.35rem;
-      font-weight: 700;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border-medium);
-      background: var(--bg-surface-subtle);
-      color: var(--text-main);
-      outline: none;
-      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
-    }
-    .otp-digit-input:focus {
-      background: var(--bg-surface);
-      border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgba(45, 94, 64, 0.16);
-      transform: translateY(-1px);
-    }
-    .otp-actions-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-    }
-    .auth-alert {
-      padding: 0.65rem 0.85rem;
-      border-radius: var(--radius-sm);
-      font-size: 0.83rem;
-      font-weight: 600;
-      margin-bottom: 0.95rem;
-      display: none;
-    }
-    .auth-alert.error {
-      display: block;
-      background: var(--color-danger-soft);
-      color: var(--color-danger);
-      border: 1px solid rgba(153, 27, 27, 0.25);
-    }
-    .auth-alert.success {
-      display: block;
-      background: var(--color-success-soft);
-      color: var(--color-success);
-      border: 1px solid rgba(26, 92, 56, 0.25);
-    }
-    .demo-account-box {
-      margin-top: 1.15rem;
-      padding: 0.85rem 0.95rem;
-      background: var(--bg-surface-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-    @media (max-width: 900px) {
-      .auth-main {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1.75rem;
-        padding: 1rem 1rem 2.5rem 1rem;
-      }
-    }
-    @media (max-width: 560px) {
-      .auth-card {
-        padding: 1.25rem 1.1rem;
-      }
-      .auth-grid-2 {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .auth-header {
-        padding: 0.85rem 1rem;
-      }
-      .otp-digit-grid {
-        gap: 0.35rem;
-      }
-      .otp-digit-input {
-        height: 46px;
-        font-size: 1.15rem;
-      }
-    }
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign in · BuildersFrame</title><meta name="theme-color" content="#02030a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2302030a'/><circle cx='50' cy='50' r='16' fill='none' stroke='%23ffb35c' stroke-width='6'/><circle cx='50' cy='50' r='6' fill='%23fff'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cosmos.css?v=2">
+<style>
+body{display:grid;place-items:center;min-height:100vh;padding:24px}
+#bgStars{position:fixed;inset:0;width:100%;height:100%}
+.auth{position:relative;z-index:5;width:min(440px,100%);padding:34px 30px;border:1px solid var(--line);border-radius:22px;background:rgba(8,10,20,.62);backdrop-filter:blur(20px);box-shadow:0 30px 90px -30px rgba(255,150,60,.25);animation:in .9s var(--ease) both}
+.auth h1{font:300 34px/1.1 var(--disp);letter-spacing:-.02em;margin:10px 0 6px}.auth .sub{color:var(--mut);font-size:14px;margin-bottom:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;margin-bottom:18px;position:relative}
+.seg button{position:relative;z-index:1;font:inherit;font-size:13px;color:var(--mut);background:none;border:0;border-radius:999px;padding:8px;cursor:pointer;transition:color .25s}
+.seg button[aria-selected=true]{color:var(--fg)}.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:rgba(255,255,255,.1);transition:transform .45s var(--ease)}
+.seg[data-i="1"] i{transform:translateX(100%)}
+label{display:block;font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
+.f{width:100%;font:inherit;color:var(--fg);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:0;transition:border-color .25s,box-shadow .25s}
+.f:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,179,92,.15)}
+.pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:11px var(--mono);color:var(--mut);background:none;border:0;cursor:pointer;padding:6px}
+.btn{width:100%;margin-top:18px;font:500 15px var(--sans);color:#05060c;background:var(--fg);border:0;border-radius:12px;padding:13px;cursor:pointer;position:relative;overflow:hidden;transition:transform .25s var(--ease),box-shadow .3s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 34px rgba(255,179,92,.45)}.btn:disabled{opacity:.55;cursor:wait}
+.btn.o{background:none;color:var(--fg);border:1px solid var(--line);margin-top:10px}.btn.o:hover:not(:disabled){border-color:rgba(255,255,255,.4);box-shadow:none}
+.btn .rp{position:absolute;border-radius:50%;background:rgba(255,179,92,.5);transform:scale(0);animation:rp .6s ease-out forwards;pointer-events:none}@keyframes rp{to{transform:scale(4);opacity:0}}
+.sp{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.25);border-top-color:#05060c;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:8px}@keyframes spin{to{transform:rotate(360deg)}}
+.row{display:flex;gap:10px}.row .btn{margin-top:10px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin:20px 0 4px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{display:none;margin:14px 0 0;padding:10px 14px;border-radius:12px;font-size:13px;border:1px solid var(--line)}.msg.on{display:block;animation:in .4s var(--ease)}
+.msg.err{border-color:rgba(255,100,100,.5);color:#ffb3b3;animation:shake .4s}.msg.ok{border-color:rgba(120,230,170,.5);color:#b6f2d0}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.pill{display:inline-flex;align-items:center;gap:8px;font:11px var(--mono);letter-spacing:.08em;color:var(--mut);margin-top:18px}.pill b{width:7px;height:7px;border-radius:50%;background:#888}.pill.ok b{background:#6fe3a5;box-shadow:0 0 10px #6fe3a5}.pill.dev b{background:var(--amber);box-shadow:0 0 10px var(--amber)}.pill.bad b{background:#ff7a7a}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0}.otp input{text-align:center;font:500 22px var(--mono);padding:12px 0}
+.meter{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--amber);transition:width .4s var(--ease),background .3s}
+.back{display:inline-block;margin-bottom:6px;color:var(--mut);font-size:13px}.back:hover{color:var(--fg)}
+.link{font:inherit;font-size:13px;color:var(--ice);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}.link:disabled{color:var(--mut);text-decoration:none;cursor:default}
+[hidden]{display:none!important}
+.shim{background:linear-gradient(100deg,var(--fg) 30%,var(--amber) 50%,var(--fg) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 4.5s linear infinite}@keyframes shim{to{background-position:-220% 0}}
+#warpOut{position:fixed;inset:0;z-index:99;background:radial-gradient(circle,#fff 0,#ffb35c 12%,#02030a 60%);opacity:0;pointer-events:none;transition:opacity .9s var(--ease)}#warpOut.on{opacity:1}
+</style></head>
 <body>
-  <div class="auth-page-shell">
-    <header class="auth-header">
-      <a href="/" class="brand-wrapper" style="text-decoration:none;">
-        <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/><polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/><path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/></svg></span>
-        <span class="brand-text">
-          <span class="brand-title">BuildersFrame</span>
-          <span class="brand-tagline">Student Challenge Workspace</span>
-        </span>
-      </a>
-      <a href="/" class="btn btn-outline btn-sm">← Back to Workspace</a>
-    </header>
+<canvas id="bgStars" aria-hidden="true"></canvas><div class="vignette" aria-hidden="true"></div><div id="warpOut"></div>
+<main class="auth" id="card">
+  <a class="back" href="/">← Back to BuildersFrame</a>
+  <div class="eyebrow">Mission access</div>
+  <h1 class="shim" id="title">Welcome back</h1><p class="sub" id="sub">Sign in to sync your stack and join teams.</p>
 
-    <main class="auth-main">
-      <section class="auth-intro-col" data-mp-in-view>
-        <p class="mp-text-loop-line" style="margin-bottom:0.2rem;">
-          <span>Sync your</span>
-          <span class="mp-text-loop" data-mp-text-loop>
-            <span class="mp-text-loop-item is-active">Problem Stack</span>
-            <span class="mp-text-loop-item">3D Lab Bookmarks</span>
-            <span class="mp-text-loop-item">Skill Fit Scores</span>
-            <span class="mp-text-loop-item">Builder Profile</span>
-          </span>
-        </p>
-        <h1 data-mp-text-fade>Save your skills, stack, and hackathon plan.</h1>
-        <p>
-          Create a student builder profile or sign in to personalize challenge fit scores, starter build plans, and your problem stack across sessions.
-        </p>
-        <ul class="auth-benefits" data-mp-animated-group>
-          <li><strong>Profile-aware skill scoring:</strong> Overlap, adjacent stacks, team size, and hub proximity update rankings automatically.</li>
-          <li><strong>Persistent My Stack:</strong> Keep Exploring, Validating, Building, and Accomplished challenges linked to your account.</li>
-          <li><strong>Prefilled collaboration:</strong> Your name, college, and level stay synced across Community Rooms and Team Matcher.</li>
-        </ul>
+  <section id="signedIn" hidden><p class="sub" id="whoami"></p><button class="btn" id="goBtn">Continue to workspace</button><button class="btn o" id="outBtn">Sign out</button></section>
 
-        <!-- Motion Primitives Disclosures -->
-        <div class="mp-disclosure-wrap" style="margin-top:0.5rem;">
-          <div class="mp-disclosure-item">
-            <button type="button" class="mp-disclosure-trigger" style="padding:0.75rem 0.9rem; font-size:0.84rem;" aria-expanded="false" onclick="toggleDisclosureItem(this)">
-              <span>Why verify sign-in with a 6-digit email OTP?</span>
-              <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="mp-disclosure-content">
-              <div class="mp-disclosure-inner">
-                <p style="padding:0 0.9rem 0.8rem 0.9rem; font-size:0.78rem;">Email OTP confirms real student accounts before saving stack progress or publishing public builder cards, while keeping your email address strictly private.</p>
-              </div>
-            </div>
-          </div>
-          <div class="mp-disclosure-item">
-            <button type="button" class="mp-disclosure-trigger" style="padding:0.75rem 0.9rem; font-size:0.84rem;" aria-expanded="false" onclick="toggleDisclosureItem(this)">
-              <span>Want to explore immediately without registering?</span>
-              <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="mp-disclosure-content">
-              <div class="mp-disclosure-inner">
-                <p style="padding:0 0.9rem 0.8rem 0.9rem; font-size:0.78rem;">Click "Use Demo Account →" in the card to test Skill Matchmaker, My Stack drag-and-drop, and the 10-model 3D Lab with one click.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+  <section id="forms">
+  <div class="seg" id="tabs" role="tablist" data-i="0"><i></i><button role="tab" aria-selected="true" data-t="login">Sign in</button><button role="tab" aria-selected="false" data-t="register">Create account</button></div>
 
-        <!-- Compact Infinite Slider -->
-        <div class="mp-infinite-slider" style="margin-top:0.4rem;" aria-label="Included workspace tools">
-          <div class="mp-slider-track">
-            <span class="mp-slider-chip"><span class="mp-slider-dot"></span>78+ Curated Briefs</span>
-            <span class="mp-slider-chip"><span class="mp-slider-dot"></span>10-Model 3D Lab</span>
-            <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Kanban Problem Stack</span>
-            <span class="mp-slider-chip"><span class="mp-slider-dot"></span>6-Slide SIH Pitch Export</span>
-            <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>78+ Curated Briefs</span>
-            <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>10-Model 3D Lab</span>
-            <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Kanban Problem Stack</span>
-            <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>6-Slide SIH Pitch Export</span>
-          </div>
-        </div>
-      </section>
+  <form id="loginForm" novalidate>
+    <div class="seg" id="method" data-i="0" role="tablist"><i></i><button type="button" role="tab" aria-selected="true" data-m="otp">Email code</button><button type="button" role="tab" aria-selected="false" data-m="password">Password + code</button></div>
+    <label for="lEmail">Email</label><input class="f" id="lEmail" type="email" autocomplete="email" placeholder="you@college.edu" required>
+    <div id="pwWrap" hidden><label for="lPw">Password</label><div class="pw"><input class="f" id="lPw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" data-eye="lPw">Show</button></div></div>
+    <button class="btn" id="lBtn" type="submit">Send verification code</button>
+    <div class="or">or</div>
+    <button class="btn o" type="button" id="demoBtn">Explore with the demo student</button>
+    <div class="row"><button class="btn o" type="button" data-oauth="google" title="">Google</button><button class="btn o" type="button" data-oauth="github">GitHub</button><button class="btn o" type="button" data-oauth="guest">Guest</button></div>
+  </form>
 
-      <section class="auth-card mp-has-border-trail" data-mp-in-view aria-label="Account authentication">
-        <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
-        <!-- Already Signed-in State -->
-        <div id="alreadySignedInView" style="display:none;">
-          <p class="section-kicker">Active Session</p>
-          <h2 style="font-size:1.3rem; margin-bottom:0.4rem;" id="signedInUserName">Signed in</h2>
-          <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:1rem;" id="signedInUserMeta"></p>
-          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-            <a href="/" class="btn btn-primary">Open BuildersFrame Workspace →</a>
-            <button type="button" class="btn btn-outline" onclick="handleLogout()">Sign out</button>
-          </div>
-        </div>
+  <form id="regForm" hidden novalidate>
+    <label for="rName">Full name</label><input class="f" id="rName" autocomplete="name" placeholder="Arun Kumar" required>
+    <label for="rCollege">College</label><input class="f" id="rCollege" placeholder="KPRIET, Coimbatore">
+    <label for="rEmail">Email</label><input class="f" id="rEmail" type="email" autocomplete="email" placeholder="you@college.edu" required>
+    <label for="rPw">Password</label><div class="pw"><input class="f" id="rPw" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required><button type="button" data-eye="rPw">Show</button></div>
+    <div class="meter"><i id="meter"></i></div>
+    <button class="btn" id="rBtn" type="submit">Create account &amp; send code</button>
+  </form>
+  </section>
 
-        <!-- Tabs (with AnimatedBackground hover pill) -->
-        <div id="authFormsWrapper">
-          <div class="auth-tabs" data-mp-animated-bg="tab" role="tablist" aria-label="Authentication mode">
-            <button type="button" class="auth-tab-btn active" role="tab" aria-selected="true" data-auth-tab="login" onclick="switchAuthTab('login')">Sign In</button>
-            <button type="button" class="auth-tab-btn" role="tab" aria-selected="false" data-auth-tab="register" onclick="switchAuthTab('register')">Create Account</button>
-          </div>
-
-          <div id="authAlertBox" class="auth-alert" role="alert"></div>
-
-          <!-- Sign In Form -->
-          <form id="loginForm" class="mp-panel-fade" onsubmit="event.preventDefault(); submitLogin();">
-            <div class="auth-mode-switch" data-mp-animated-bg="pill" role="group" aria-label="Sign in method">
-              <button type="button" class="auth-mode-pill active" id="modeOtpBtn" onclick="setLoginMethod('otp')">Email OTP Sign In</button>
-              <button type="button" class="auth-mode-pill" id="modePasswordBtn" onclick="setLoginMethod('password')">Password + OTP</button>
-            </div>
-
-            <div class="auth-field">
-              <label for="loginEmail">Email Address</label>
-              <input type="email" id="loginEmail" class="auth-input" placeholder="you@college.edu" required autocomplete="email">
-            </div>
-            <div class="auth-field" id="loginPasswordField" style="display:none;">
-              <label for="loginPassword">Password</label>
-              <input type="password" id="loginPassword" class="auth-input" placeholder="Enter your password" autocomplete="current-password">
-            </div>
-            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.35rem;" id="loginSubmitBtn">
-              Send 6-Digit Login OTP →
-            </button>
-
-            <!-- Firebase Federated Authentication (Google, GitHub & Anonymous Guest) -->
-            <div class="fb-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH FIREBASE AUTH</span></div>
-            <div class="fb-oauth-grid" id="firebaseOAuthButtons">
-              <button type="button" class="btn btn-outline btn-sm fb-oauth-btn" id="fbGoogleSignInBtn" onclick="loginWithFirebaseProvider('google')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.47-1.69 4.3-5.27 4.3-3.17 0-5.76-2.62-5.76-5.82s2.59-5.82 5.76-5.82c1.8 0 3.01.77 3.7 1.43l2.52-2.44C16.78 4.16 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.17s4.01 8.97 8.97 8.97c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.14-1.27z"/></svg>
-                <span>Google</span>
-              </button>
-              <button type="button" class="btn btn-outline btn-sm fb-oauth-btn" id="fbGithubSignInBtn" onclick="loginWithFirebaseProvider('github')">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.22 10.22 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/></svg>
-                <span>GitHub</span>
-              </button>
-              <button type="button" class="btn btn-soft btn-sm fb-oauth-btn" id="fbGuestSignInBtn" onclick="loginWithFirebaseProvider('guest')">
-                <span>Guest</span>
-              </button>
-            </div>
-            <p id="fbAuthProviderHint" style="font-size:0.72rem; color:var(--text-subtle); text-align:center; margin:0.45rem 0 0.25rem 0;">Checking Firebase Auth status...</p>
-
-            <div class="demo-account-box">
-              <div>
-                <strong>Demo Account:</strong><br>
-                <code>builder@kpriet.ac.in</code>
-              </div>
-              <button type="button" class="btn btn-soft btn-sm" id="demoLoginBtn" onclick="loginWithDemoAccount()">
-                Use Demo Account →
-              </button>
-            </div>
-          </form>
-
-          <!-- Create Account Form -->
-          <form id="registerForm" style="display:none;" onsubmit="event.preventDefault(); submitRegister();">
-            <div class="auth-grid-2">
-              <div class="auth-field">
-                <label for="regName">Full Name</label>
-                <input type="text" id="regName" class="auth-input" placeholder="e.g. Arun Kumar" required autocomplete="name">
-              </div>
-              <div class="auth-field">
-                <label for="regCollege">College / Institution</label>
-                <input type="text" id="regCollege" class="auth-input" placeholder="e.g. KPRIET, Coimbatore" required>
-              </div>
-            </div>
-
-            <div class="auth-grid-2">
-              <div class="auth-field">
-                <label for="regEmail">Email Address</label>
-                <input type="email" id="regEmail" class="auth-input" placeholder="you@college.edu" required autocomplete="email">
-              </div>
-              <div class="auth-field">
-                <label for="regPassword">Password (min 6 chars)</label>
-                <input type="password" id="regPassword" class="auth-input" placeholder="Create password" minlength="6" required autocomplete="new-password">
-              </div>
-            </div>
-
-            <div class="auth-grid-2">
-              <div class="auth-field">
-                <label for="regLevel">Capability Level</label>
-                <select id="regLevel" class="auth-input">
-                  <option value="Beginner">Beginner (1st/2nd Yr)</option>
-                  <option value="Intermediate" selected>Intermediate (3rd/4th Yr)</option>
-                  <option value="Advanced">Advanced (Deep Tech)</option>
-                </select>
-              </div>
-              <div class="auth-field">
-                <label for="regLocation">Hub Location</label>
-                <select id="regLocation" class="auth-input">
-                  <option value="Coimbatore, Tamil Nadu" selected>Coimbatore, TN</option>
-                  <option value="Chennai, Tamil Nadu">Chennai, TN</option>
-                  <option value="Bengaluru, Karnataka">Bengaluru, KA</option>
-                  <option value="Pan-India">Pan-India</option>
-                  <option value="Global / Online">Global / Online</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="auth-field">
-              <label>Select Starter Skills</label>
-              <div class="skills-pill-picker" id="regSkillsPicker"></div>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;" id="regSubmitBtn">
-              Create Account &amp; Send OTP →
-            </button>
-          </form>
-
-          <!-- 6-Digit OTP Confirmation Panel -->
-          <form id="otpVerifyPanel" class="otp-panel" style="display:none;" onsubmit="event.preventDefault(); submitOtpVerification();">
-            <span class="otp-header-badge">OTP Confirmation</span>
-            <div>
-              <h2 style="font-size:1.22rem; margin-bottom:0.25rem;" id="otpHeading">Verify Your 6-Digit Code</h2>
-              <p style="font-size:0.84rem; color:var(--text-muted);">
-                Enter the 6-digit verification code emailed to <strong id="otpTargetEmail" style="color:var(--text-main);"></strong>.
-              </p>
-            </div>
-
-            <div class="auth-field" style="margin-bottom:0.25rem;">
-              <label for="otpDigit0">6-Digit OTP Code</label>
-              <div class="otp-digit-grid" id="otpDigitGrid">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit0" class="otp-digit-input" autocomplete="one-time-code" aria-label="OTP digit 1">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit1" class="otp-digit-input" aria-label="OTP digit 2">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit2" class="otp-digit-input" aria-label="OTP digit 3">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit3" class="otp-digit-input" aria-label="OTP digit 4">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit4" class="otp-digit-input" aria-label="OTP digit 5">
-                <input type="text" inputmode="numeric" maxlength="1" id="otpDigit5" class="otp-digit-input" aria-label="OTP digit 6">
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width:100%;" id="verifyOtpBtn">
-              Confirm OTP &amp; Enter Workspace →
-            </button>
-
-            <div class="otp-actions-row">
-              <button type="button" class="btn btn-outline btn-sm" id="resendOtpBtn" onclick="resendOtpCode()">Resend OTP</button>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="exitOtpPanel()">← Back to Forms</button>
-            </div>
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <footer class="bf-liquid-footer-wrap" aria-label="BuildersFrame footer">
-      <div class="bf-liquid-footer">
-        <div class="bf-footer-brand">
-          <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/><polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/><path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/></svg></span>
-          <div class="bf-footer-meta">
-            <strong>BuildersFrame</strong>
-            <span>Student hackathon discovery, 3D prototype lab &amp; team matching.</span>
-          </div>
-        </div>
-        <div class="bf-footer-links">
-          <a href="/" class="btn btn-outline btn-sm">Workspace Home</a>
-          <a href="/submit" class="btn btn-soft btn-sm">Submit Problem</a>
-        </div>
-      </div>
-    </footer>
-  </div>
-
-  <!-- Smooth Post-Login Workspace Loading Screen -->
-  <div id="loginLoadingOverlay" class="bf-loading-screen" role="status" aria-live="polite" aria-label="Preparing your BuildersFrame workspace">
-    <div class="bf-loading-card">
-      <div class="bf-loading-crest" aria-hidden="true">
-        <div class="bf-loading-ring"></div>
-        <div class="bf-loading-badge">BF</div>
-      </div>
-      <h2 class="bf-loading-title" id="loginLoadingTitle">Welcome to BuildersFrame</h2>
-      <p class="bf-loading-subtitle" id="loginLoadingSubtitle">Preparing your personalized challenge workspace…</p>
-      <div class="bf-loading-track" aria-hidden="true">
-        <div class="bf-loading-fill" id="loginLoadingBar"></div>
-      </div>
-      <ul class="bf-loading-steps">
-        <li class="bf-loading-step done" id="loadStepAuth">✓ Session verified</li>
-        <li class="bf-loading-step active" id="loadStepStack">• Syncing your saved problem stack &amp; skills…</li>
-        <li class="bf-loading-step" id="loadStepRadar">○ Loading curated hackathon radar…</li>
-      </ul>
+  <form id="otpForm" hidden novalidate>
+    <p class="sub">Enter the 6-digit code sent to <b id="otpTo"></b>.</p>
+    <div class="otp" id="otpBoxes">
+      <input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 2"><input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 3"><input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 4"><input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 5"><input class="f" inputmode="numeric" maxlength="1" aria-label="Digit 6">
     </div>
-  </div>
+    <button class="btn" id="vBtn" type="submit">Verify &amp; enter</button>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><button type="button" class="link" id="resend" disabled>Resend code</button><button type="button" class="link" id="otpBack">← Change email</button></div>
+  </form>
 
-  <script>
-    const AVAILABLE_SKILLS = [
-      'Python', 'TensorFlow/PyTorch', 'OpenCV', 'React', 'React Native',
-      'Flutter', 'Node.js', 'FastAPI', 'Embedded C/ESP32', 'IoT / Sensors',
-      'PostGIS / GIS', 'Web3 / Cryptography', 'MediaPipe', 'Signal Processing',
-      'YOLOv8/v11', 'UI/UX (Figma)', 'Docker'
-    ];
-    let selectedRegSkills = ['Python', 'React', 'FastAPI'];
-    let loginMethod = 'otp';
-    let otpState = { email: '', purpose: 'register', deliveryMode: 'smtp', returnTab: 'login' };
-    let resendCooldownTimer = null;
+  <div class="msg" id="msg" role="alert"></div>
+  <div class="pill" id="pill"><b></b><span>Checking mail service…</span></div>
+</main>
 
-    document.addEventListener('DOMContentLoaded', () => {
-      renderRegSkills();
-      setupOtpInputs();
-      setLoginMethod('otp');
-      checkCurrentSession();
-    });
+<script src="/stars2d.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const next = (() => { const n = new URLSearchParams(location.search).get('next') || '/'; return n.startsWith('/') && !n.startsWith('//') ? n : '/'; })();
+const S = { tab: 'login', method: 'otp', otp: null, fb: false, busy: false };
+const post = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }); let d = {}; try { d = await r.json(); } catch (e) {} d._http = r.status; return d; };
+function say(t, k) { const m = $('#msg'); m.className = 'msg'; if (!t) return; void m.offsetWidth; m.textContent = t; m.className = 'msg on ' + (k || 'err'); }
+function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.l = btn.innerHTML; btn.innerHTML = '<span class="sp"></span>' + (label || 'Working…'); } else if (btn.dataset.l) btn.innerHTML = btn.dataset.l; }
+document.addEventListener('pointerdown', e => { const b = e.target.closest('.btn'); if (!b || b.disabled) return; const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), d = document.createElement('span'); d.className = 'rp'; d.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`; b.appendChild(d); setTimeout(() => d.remove(), 650); });
+function tab(t) { S.tab = t; $('#tabs').dataset.i = t === 'login' ? 0 : 1; $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $('#loginForm').hidden = t !== 'login'; $('#regForm').hidden = t !== 'register'; $('#title').textContent = t === 'login' ? 'Welcome back' : 'Join the mission'; $('#sub').textContent = t === 'login' ? 'Sign in to sync your stack and join teams.' : 'Create your builder profile in under a minute.'; say(''); }
+function method(m) { S.method = m; $('#method').dataset.i = m === 'otp' ? 0 : 1; $$('#method button').forEach(b => b.setAttribute('aria-selected', b.dataset.m === m)); $('#pwWrap').hidden = m === 'otp'; $('#lBtn').textContent = m === 'otp' ? 'Send verification code' : 'Sign in'; }
+$$('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t)); $$('#method button').forEach(b => b.onclick = () => method(b.dataset.m));
+$$('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.textContent = s ? 'Hide' : 'Show'; });
+$('#rPw').addEventListener('input', e => { const v = e.target.value; let s = Math.min(4, (v.length >= 6) + (v.length >= 10) + /[A-Z]/.test(v) + /\d|[^\w]/.test(v)); const m = $('#meter'); m.style.width = s * 25 + '%'; m.style.background = ['#ff7a7a', '#ff7a7a', '#ffb35c', '#9ed0ff', '#6fe3a5'][s]; });
+const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
-    function setupOtpInputs() {
-      const inputs = Array.from(document.querySelectorAll('.otp-digit-input'));
-      inputs.forEach((input, idx) => {
-        input.addEventListener('input', (e) => {
-          const digits = (e.target.value || '').replace(/\D/g, '');
-          if (digits.length > 1) {
-            digits.slice(0, 6).split('').forEach((d, offset) => {
-              if (inputs[offset]) inputs[offset].value = d;
-            });
-            inputs[Math.min(digits.length - 1, 5)].focus();
-            return;
-          }
-          e.target.value = digits;
-          if (digits && idx < inputs.length - 1) {
-            inputs[idx + 1].focus();
-          }
-        });
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !input.value && idx > 0) {
-            inputs[idx - 1].focus();
-          }
-        });
-        input.addEventListener('paste', (e) => {
-          const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-          if (text) {
-            e.preventDefault();
-            text.slice(0, 6).split('').forEach((d, offset) => {
-              if (inputs[offset]) inputs[offset].value = d;
-            });
-            inputs[Math.min(text.length, 6) - 1]?.focus();
-          }
-        });
-      });
-    }
+function showOtp(email, purpose, data) {
+  S.otp = { email, purpose }; $('#forms').hidden = true; $('#otpForm').hidden = false; $('#otpTo').textContent = email; $('#title').textContent = 'Verify it’s you'; $('#sub').textContent = '';
+  $$('#otpBoxes input').forEach(i => i.value = ''); $('#otpBoxes input').focus();
+  say(data.delivery_mode === 'dev_console' ? 'Dev mode: the code was printed in the server terminal.' : (data.message || 'Code sent. Check your inbox.'), 'ok'); cooldown(30);
+}
+let cd; function cooldown(n) { const b = $('#resend'); clearInterval(cd); b.disabled = true; const t = () => { b.textContent = n > 0 ? `Resend in ${n}s` : 'Resend code'; if (n-- <= 0) { clearInterval(cd); b.disabled = false; } }; t(); cd = setInterval(t, 1000); }
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('#lEmail').value.trim().toLowerCase(), b = $('#lBtn'); if (!okEmail(email)) return say('Enter a valid email address.');
+  busy(b, true, S.method === 'otp' ? 'Sending code…' : 'Signing in…'); say('');
+  try {
+    const d = S.method === 'otp' ? await post('/api/auth/send-otp', { email, purpose: 'login' }) : await post('/api/auth/login', { email, password: $('#lPw').value });
+    if (d.otp_required) showOtp(email, d.purpose || 'login', d);
+    else if (d.authenticated) enter(d.user);
+    else if (d.code === 'account_not_found') { $('#rEmail').value = email; tab('register'); say('No account for that email yet — create one below.'); }
+    else say(d.message || 'Could not sign in.');
+  } catch (er) { say('Network error. Is the server running?'); } finally { busy(b, false); }
+});
+$('#regForm').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('#rEmail').value.trim().toLowerCase(), name = $('#rName').value.trim(), pw = $('#rPw').value, b = $('#rBtn');
+  if (name.length < 2) return say('Please enter your full name.'); if (!okEmail(email)) return say('Enter a valid email address.'); if (pw.length < 6) return say('Password must be at least 6 characters.');
+  busy(b, true, 'Creating account…'); say('');
+  try { const d = await post('/api/auth/register', { full_name: name, college: $('#rCollege').value.trim(), email, password: pw });
+    if (d.otp_required) showOtp(email, 'register', d); else say(d.message || 'Could not create the account.'); }
+  catch (er) { say('Network error. Is the server running?'); } finally { busy(b, false); }
+});
+const boxes = () => $$('#otpBoxes input');
+boxes().forEach((i, n, a) => { i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, '').slice(-1); if (i.value && a[n + 1]) a[n + 1].focus(); if (a.every(x => x.value)) $('#otpForm').requestSubmit(); });
+  i.addEventListener('keydown', e => { if (e.key === 'Backspace' && !i.value && a[n - 1]) a[n - 1].focus(); if (e.key === 'ArrowLeft' && a[n - 1]) a[n - 1].focus(); if (e.key === 'ArrowRight' && a[n + 1]) a[n + 1].focus(); });
+  i.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6); if (!t) return; e.preventDefault(); a.forEach((x, k) => x.value = t[k] || ''); (a[t.length] || a[5]).focus(); if (t.length === 6) $('#otpForm').requestSubmit(); }); });
+$('#otpForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const code = boxes().map(i => i.value).join(''); if (code.length !== 6) return say('Enter all 6 digits.');
+  S.busy = true; const b = $('#vBtn'); busy(b, true, 'Verifying…');
+  try { const d = await post('/api/auth/verify-otp', { ...S.otp, code }); if (d.authenticated) enter(d.user); else { say(d.message || 'Verification failed.'); boxes().forEach(i => i.value = ''); boxes()[0].focus(); } }
+  catch (er) { say('Network error while verifying.'); } finally { S.busy = false; busy(b, false); }
+});
+$('#resend').onclick = async () => { const b = $('#resend'); b.disabled = true; try { const d = await post('/api/auth/send-otp', S.otp); d.otp_required ? (say(d.delivery_mode === 'dev_console' ? 'New code printed in the server terminal.' : 'A fresh code is on its way.', 'ok'), cooldown(30)) : (say(d.message || 'Could not resend.'), b.disabled = false); } catch (er) { say('Network error.'); b.disabled = false; } };
+$('#otpBack').onclick = () => { $('#otpForm').hidden = true; $('#forms').hidden = false; tab(S.tab); };
+$('#demoBtn').onclick = async e => { const b = e.currentTarget; busy(b, true, 'Entering…'); try { const d = await post('/api/auth/demo'); d.authenticated ? enter(d.user) : say(d.message || 'Demo account unavailable.'); } catch (er) { say('Network error.'); } finally { busy(b, false); } };
+$$('[data-oauth]').forEach(b => b.onclick = async () => {
+  if (!S.fb || !window.BuildersFirebase) return say('Firebase sign-in is not configured on this server yet. Use email code or the demo account.');
+  const p = b.dataset.oauth; busy(b, true, '…'); try { const d = await ({ google: 'signInWithGoogle', github: 'signInWithGithub', guest: 'signInAsGuest' }[p] && window.BuildersFirebase[{ google: 'signInWithGoogle', github: 'signInWithGithub', guest: 'signInAsGuest' }[p]]()); d && d.authenticated ? enter(d.user) : say((d && d.message) || 'Sign-in was cancelled.'); } catch (er) { say(er.message || 'Provider sign-in failed.'); } finally { busy(b, false); }
+});
+function enter(u) { say('Signed in. Preparing launch…', 'ok'); $('#warpOut').classList.add('on'); $('#card').style.transition = 'transform .9s,opacity .9s'; $('#card').style.transform = 'scale(.92)'; $('#card').style.opacity = '0'; setTimeout(() => location.href = next, 850); }
+$('#goBtn').onclick = () => location.href = next;
+$('#outBtn').onclick = async () => { await post('/api/auth/logout'); location.reload(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#otpForm').hidden) $('#otpBack').click(); });
 
-    function getEnteredOtpCode() {
-      return Array.from(document.querySelectorAll('.otp-digit-input')).map(el => el.value.trim()).join('');
-    }
-
-    function clearOtpDigits() {
-      document.querySelectorAll('.otp-digit-input').forEach(el => { el.value = ''; });
-    }
-
-    function setLoginMethod(method) {
-      loginMethod = method;
-      hideAlert();
-      document.getElementById('modePasswordBtn').classList.toggle('active', method === 'password');
-      document.getElementById('modeOtpBtn').classList.toggle('active', method === 'otp');
-      const pwField = document.getElementById('loginPasswordField');
-      const pwInput = document.getElementById('loginPassword');
-      const submitBtn = document.getElementById('loginSubmitBtn');
-      if (method === 'otp') {
-        pwField.style.display = 'none';
-        pwInput.required = false;
-        submitBtn.textContent = 'Send 6-Digit Login OTP →';
-      } else {
-        pwField.style.display = 'block';
-        pwInput.required = true;
-        submitBtn.textContent = 'Verify Password & Send OTP →';
-      }
-    }
-
-    function enterOtpPanel(data, returnTab) {
-      otpState = {
-        email: data.email || '',
-        purpose: data.purpose || 'register',
-        deliveryMode: data.delivery_mode || 'smtp',
-        returnTab: returnTab || 'login'
-      };
-      clearOtpDigits();
-      document.getElementById('loginForm').style.display = 'none';
-      document.getElementById('registerForm').style.display = 'none';
-      document.getElementById('otpVerifyPanel').style.display = 'flex';
-      document.getElementById('otpTargetEmail').textContent = otpState.email;
-      document.getElementById('otpHeading').textContent =
-        otpState.purpose === 'register' ? 'Confirm Your Email with OTP' : 'Sign-In OTP Confirmation';
-
-      startResendCooldown(20);
-      setTimeout(() => document.getElementById('otpDigit0')?.focus(), 50);
-    }
-
-    function exitOtpPanel() {
-      document.getElementById('otpVerifyPanel').style.display = 'none';
-      switchAuthTab(otpState.returnTab || 'login');
-    }
-
-    function startResendCooldown(seconds) {
-      const btn = document.getElementById('resendOtpBtn');
-      if (!btn) return;
-      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
-      let remaining = seconds;
-      btn.disabled = true;
-      btn.textContent = `Resend OTP (${remaining}s)`;
-      resendCooldownTimer = setInterval(() => {
-        remaining -= 1;
-        if (remaining <= 0) {
-          clearInterval(resendCooldownTimer);
-          resendCooldownTimer = null;
-          btn.disabled = false;
-          btn.textContent = 'Resend OTP';
-        } else {
-          btn.textContent = `Resend OTP (${remaining}s)`;
-        }
-      }, 1000);
-    }
-
-    function renderRegSkills() {
-      const box = document.getElementById('regSkillsPicker');
-      if (!box) return;
-      box.innerHTML = AVAILABLE_SKILLS.map(skill => {
-        const active = selectedRegSkills.includes(skill);
-        return `<button type="button" class="skill-selectable ${active ? 'selected' : ''}" onclick="toggleRegSkill('${skill}')">${skill}</button>`;
-      }).join('');
-    }
-
-    function toggleRegSkill(skill) {
-      const idx = selectedRegSkills.indexOf(skill);
-      if (idx >= 0) selectedRegSkills.splice(idx, 1);
-      else selectedRegSkills.push(skill);
-      renderRegSkills();
-    }
-
-    function switchAuthTab(tab) {
-      hideAlert();
-      document.getElementById('otpVerifyPanel').style.display = 'none';
-      document.querySelectorAll('.auth-tab-btn').forEach(b => {
-        const active = b.dataset.authTab === tab;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      const loginEl = document.getElementById('loginForm');
-      const regEl = document.getElementById('registerForm');
-      loginEl.style.display = tab === 'login' ? 'block' : 'none';
-      regEl.style.display = tab === 'register' ? 'block' : 'none';
-      const activeForm = tab === 'login' ? loginEl : regEl;
-      activeForm.classList.remove('mp-panel-enter');
-      void activeForm.offsetWidth;
-      activeForm.classList.add('mp-panel-enter');
-    }
-
-    function showAlert(msg, type = 'error') {
-      const box = document.getElementById('authAlertBox');
-      box.textContent = msg;
-      box.className = `auth-alert ${type}`;
-    }
-
-    function hideAlert() {
-      const box = document.getElementById('authAlertBox');
-      box.className = 'auth-alert';
-      box.textContent = '';
-    }
-
-    function getSafeNextUrl() {
-      const next = new URLSearchParams(window.location.search).get('next') || '/';
-      return (next.startsWith('/') && !next.startsWith('//')) ? next : '/';
-    }
-
-    async function checkCurrentSession() {
-      try {
-        const res = await fetch('/api/auth/me');
-        const data = await res.json();
-        if (data.authenticated && data.user) {
-          const nextUrl = getSafeNextUrl();
-          if (nextUrl === '/review' && data.user.is_developer) {
-            enterWorkspaceWithLoadingScreen(data.user, '/review');
-            return;
-          }
-          document.getElementById('authFormsWrapper').style.display = 'none';
-          document.getElementById('alreadySignedInView').style.display = 'block';
-          document.getElementById('signedInUserName').textContent = `Signed in as ${data.user.full_name}`;
-          const roleTag = data.user.is_developer ? ' • Authorized Reviewer' : '';
-          document.getElementById('signedInUserMeta').textContent =
-            `${data.user.email} • ${data.user.level} • ${data.user.college || data.user.location}${roleTag}`;
-          if (nextUrl === '/review' && !data.user.is_developer) {
-            document.getElementById('signedInUserMeta').textContent +=
-              ' — Reviewer privileges required for /review. Sign out to switch accounts.';
-          }
-        }
-      } catch (e) {
-        // Stay on auth forms if session check fails
-      }
-    }
-
-    async function submitLogin() {
-      hideAlert();
-      const btn = document.getElementById('loginSubmitBtn');
-      btn.disabled = true;
-      const email = document.getElementById('loginEmail').value.trim();
-      try {
-        if (loginMethod === 'otp') {
-          const res = await fetch('/api/auth/send-otp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, purpose: 'login' })
-          });
-          const data = await res.json();
-          if (data.otp_required) {
-            showAlert(data.message || '6-digit OTP sent for verification.', 'success');
-            enterOtpPanel(data, 'login');
-          } else {
-            if (res.status === 404 && email) {
-              const regEmail = document.getElementById('regEmail');
-              if (regEmail) regEmail.value = email;
-              const box = document.getElementById('authAlertBox');
-              box.className = 'auth-alert error';
-              box.innerHTML = '';
-              const msgSpan = document.createElement('span');
-              msgSpan.textContent = (data.message || 'No account found for this email.') + ' ';
-              const switchBtn = document.createElement('button');
-              switchBtn.type = 'button';
-              switchBtn.className = 'btn btn-soft btn-sm';
-              switchBtn.style.marginLeft = '0.4rem';
-              switchBtn.textContent = 'Create Account →';
-              switchBtn.onclick = () => switchAuthTab('register');
-              box.appendChild(msgSpan);
-              box.appendChild(switchBtn);
-            } else {
-              showAlert(data.message || 'Could not send login OTP');
-            }
-          }
-          return;
-        }
-
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email,
-            password: document.getElementById('loginPassword').value
-          })
-        });
-        const data = await res.json();
-        if (data.status === 'success' && data.authenticated) {
-          enterWorkspaceWithLoadingScreen(data.user, getSafeNextUrl());
-        } else if (data.otp_required) {
-          showAlert(data.message || 'Please confirm the OTP code to continue.', 'success');
-          enterOtpPanel(data, 'login');
-        } else {
-          showAlert(data.message || 'Sign in failed');
-        }
-      } catch (err) {
-        showAlert('Network error contacting authentication server');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function loginWithDemoAccount() {
-      hideAlert();
-      const emailInput = document.getElementById('loginEmail');
-      if (emailInput) emailInput.value = 'builder@kpriet.ac.in';
-      const btn = document.getElementById('demoLoginBtn');
-      if (btn) btn.disabled = true;
-      try {
-        const res = await fetch('/api/auth/demo', { method: 'POST' });
-        const data = await res.json();
-        if (res.ok && data.status === 'success' && data.authenticated) {
-          enterWorkspaceWithLoadingScreen(data.user, getSafeNextUrl());
-        } else {
-          showAlert(data.message || 'Demo account unavailable');
-        }
-      } catch (err) {
-        showAlert('Network error signing into demo account');
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    async function submitRegister() {
-      hideAlert();
-      const btn = document.getElementById('regSubmitBtn');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            full_name: document.getElementById('regName').value,
-            college: document.getElementById('regCollege').value,
-            email: document.getElementById('regEmail').value,
-            password: document.getElementById('regPassword').value,
-            level: document.getElementById('regLevel').value,
-            location: document.getElementById('regLocation').value,
-            skills: selectedRegSkills
-          })
-        });
-        const data = await res.json();
-        if (data.otp_required) {
-          showAlert(data.message || 'Enter the 6-digit OTP to verify your account.', 'success');
-          enterOtpPanel(data, 'register');
-        } else if (data.status === 'success' && data.authenticated) {
-          enterWorkspaceWithLoadingScreen(data.user, '/');
-        } else {
-          showAlert(data.message || 'Registration failed');
-        }
-      } catch (err) {
-        showAlert('Network error contacting authentication server');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function resendOtpCode() {
-      hideAlert();
-      const btn = document.getElementById('resendOtpBtn');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/auth/send-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: otpState.email, purpose: otpState.purpose })
-        });
-        const data = await res.json();
-        if (data.otp_required) {
-          showAlert('Fresh 6-digit OTP issued.', 'success');
-          enterOtpPanel(data, otpState.returnTab);
-        } else {
-          showAlert(data.message || 'Failed to resend OTP');
-          btn.disabled = false;
-        }
-      } catch (err) {
-        showAlert('Network error while resending OTP');
-        btn.disabled = false;
-      }
-    }
-
-    async function submitOtpVerification() {
-      hideAlert();
-      const code = getEnteredOtpCode();
-      if (code.length !== 6) {
-        showAlert('Please enter all 6 digits of your OTP code.');
-        return;
-      }
-      const btn = document.getElementById('verifyOtpBtn');
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/auth/verify-otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: otpState.email,
-            purpose: otpState.purpose,
-            code
-          })
-        });
-        const data = await res.json();
-        if (data.status === 'success' && data.authenticated) {
-          enterWorkspaceWithLoadingScreen(data.user, getSafeNextUrl());
-        } else {
-          showAlert(data.message || 'OTP verification failed');
-        }
-      } catch (err) {
-        showAlert('Network error verifying OTP');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function enterWorkspaceWithLoadingScreen(user, targetUrl) {
-      const overlay = document.getElementById('loginLoadingOverlay');
-      const titleEl = document.getElementById('loginLoadingTitle');
-      const barEl = document.getElementById('loginLoadingBar');
-      const stepStack = document.getElementById('loadStepStack');
-      const stepRadar = document.getElementById('loadStepRadar');
-
-      const name = (user && user.full_name) ? user.full_name.trim() : '';
-      try {
-        sessionStorage.setItem('bf_just_logged_in', '1');
-        sessionStorage.setItem('bf_welcome_name', name);
-      } catch (e) {}
-
-      if (!overlay) {
-        window.location.href = targetUrl;
-        return;
-      }
-      if (titleEl && name) {
-        titleEl.textContent = `Welcome, ${name}!`;
-      }
-      overlay.classList.add('active');
-      if (barEl) barEl.style.transform = 'scaleX(0.45)';
-
-      setTimeout(() => {
-        if (stepStack) {
-          stepStack.classList.remove('active');
-          stepStack.classList.add('done');
-          stepStack.textContent = '✓ Saved problem stack & skills synced';
-        }
-        if (stepRadar) {
-          stepRadar.classList.add('active');
-          stepRadar.textContent = '• Opening BuildersFrame workspace…';
-        }
-        if (barEl) barEl.style.transform = 'scaleX(0.82)';
-      }, 360);
-
-      setTimeout(() => {
-        if (stepRadar) {
-          stepRadar.classList.remove('active');
-          stepRadar.classList.add('done');
-          stepRadar.textContent = '✓ Workspace ready';
-        }
-        if (barEl) barEl.style.transform = 'scaleX(1)';
-      }, 720);
-
-      setTimeout(() => {
-        window.location.href = targetUrl;
-      }, 940);
-    }
-
-    async function loginWithFirebaseProvider(provider) {
-      clearAlert();
-      if (!window.BuildersFirebase) {
-        showAlert('Firebase client is still loading. Please try again.');
-        return;
-      }
-      try {
-        await window.BuildersFirebase.init();
-        let data = null;
-        if (provider === 'google') {
-          data = await window.BuildersFirebase.signInWithGoogle();
-        } else if (provider === 'github') {
-          data = await window.BuildersFirebase.signInWithGithub();
-        } else {
-          data = await window.BuildersFirebase.signInAsGuest();
-        }
-        if (data && data.authenticated) {
-          showAlert('Signed in with Firebase Auth! Entering BuildersFrame...', 'success');
-          enterWorkspaceWithLoadingScreen(data.user, getNextUrl());
-        }
-      } catch (err) {
-        showAlert(err && err.message ? err.message : 'Firebase authentication failed.');
-      }
-    }
-
-    window.addEventListener('bf:firebase-status', (ev) => {
-      const hint = document.getElementById('fbAuthProviderHint');
-      if (!hint) return;
-      if (ev.detail && ev.detail.enabled) {
-        hint.textContent = 'Firebase Auth live — Google, GitHub & Guest sync directly to Cloud Firestore.';
-      } else {
-        hint.textContent = 'Add FIREBASE_API_KEY & FIREBASE_PROJECT_ID to .env to enable Google/GitHub sign-in (Email OTP & Demo work offline).';
-      }
-    });
-
-    async function handleLogout() {
-      if (window.BuildersFirebase && typeof window.BuildersFirebase.signOutFirebase === 'function') {
-        await window.BuildersFirebase.signOutFirebase();
-      }
-      await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.reload();
-    }
-  </script>
-  <script src="/firebase-client.js?v=20261210a" defer></script>
-  <script src="/motion-primitives.js?v=20261210a" defer></script>
-</body>
-</html>
+(async () => {
+  try { const me = await (await fetch('/api/auth/me')).json(); if (me.authenticated && me.user) { $('#forms').hidden = true; $('#signedIn').hidden = false; $('#title').textContent = 'You’re in orbit'; $('#sub').textContent = ''; $('#whoami').textContent = `Signed in as ${me.user.full_name || me.user.email}.`; } } catch (e) {}
+  try { const c = await (await fetch('/api/auth/config')).json(), p = $('#pill'); p.className = 'pill ' + (c.smtp_ready ? 'ok' : c.dev_otp_console ? 'dev' : 'bad');
+    p.querySelector('span').textContent = c.smtp_ready ? 'Email codes: live SMTP' : c.dev_otp_console ? 'Email codes: dev mode (server console)' : 'Email codes: SMTP not configured'; } catch (e) {}
+  try { const f = await (await fetch('/api/firebase/config')).json(); S.fb = !!f.enabled; if (S.fb) { const s = document.createElement('script'); s.src = '/firebase-client.js'; document.head.appendChild(s); } else $$('[data-oauth]').forEach(b => { b.title = 'Needs Firebase configuration on the server'; b.style.opacity = .55; }); } catch (e) {}
+})();
+})();
+</script>
+</body></html>

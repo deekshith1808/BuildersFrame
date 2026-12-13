@@ -36,6 +36,7 @@ from backend.mailer import (
     get_public_email_diagnostics,
     send_email,
     send_otp_email,
+    dev_otp_enabled,
     send_submission_notification,
 )
 from backend.firebase_service import (
@@ -212,7 +213,7 @@ def _issue_and_send_otp(email, purpose='register'):
     conn.close()
 
     delivery = send_otp_email(email, code, expires_minutes=10)
-    if delivery.get('delivery_mode') != 'smtp':
+    if delivery.get('delivery_mode') not in ('smtp', 'dev_console'):
         conn = get_db()
         conn.execute("UPDATE otp_codes SET consumed = 1 WHERE id = ?", (otp_id,))
         conn.commit()
@@ -1843,6 +1844,15 @@ class ReviewPageHandler(BaseHandler):
             self.write("Review page not found")
 
 
+class AuthConfigHandler(BaseHandler):
+    """Public, non-secret login-page capabilities: which verification delivery mode is active."""
+    def get(self):
+        load_dotenv_if_present()
+        ready = is_smtp_ready()
+        self.write_json({"status": "success", "smtp_ready": bool(ready), "dev_otp_console": bool(dev_otp_enabled() and not ready),
+                         "otp_available": bool(ready or dev_otp_enabled())})
+
+
 class AuthRegisterHandler(BaseHandler):
     def post(self):
         if not self.check_rate_limit(
@@ -2559,6 +2569,7 @@ def make_app():
         (r"/review", ReviewPageHandler),
         (r"/admin/review", ReviewPageHandler),
         (r"/api/health", HealthCheckHandler),
+        (r"/api/auth/config", AuthConfigHandler),
         (r"/api/auth/register", AuthRegisterHandler),
         (r"/api/auth/login", AuthLoginHandler),
         (r"/api/auth/send-otp", AuthSendOTPHandler),
