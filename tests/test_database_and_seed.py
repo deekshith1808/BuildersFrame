@@ -49,8 +49,9 @@ def test_init_db_seeds_problems_hackathons_and_demo_user(isolated_db):
     users = conn.execute('SELECT * FROM users ORDER BY email').fetchall()
     conn.close()
 
-    assert len(probs) == 75
-    assert len(hacks) == 26
+    assert len(probs) == 180
+    assert len(hacks) == 40
+    assert any('chennai' in (h['city'] or h['location'] or '').lower() for h in hacks)
     emails = {u['email']: u for u in users}
     assert 'builder@kpriet.ac.in' in emails
     assert 'dev@buildersframe.local' in emails

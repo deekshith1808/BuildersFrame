@@ -27,8 +27,23 @@ from backend.database import (
     verify_password,
     purge_expired_sessions_and_otps,
 )
-from backend.ai_engine import calculate_personalization_match, ProblemResearchAgent
+from backend.ai_engine import (
+    calculate_personalization_match,
+    ProblemResearchAgent,
+    BuildersFrameAssistant,
+)
 from backend.fetcher import fetch_and_ingest_problems
+from backend.realtime_discovery import (
+    discover_problems_realtime,
+    discover_hackathons_realtime,
+    reverse_geocode_city,
+    estimate_city_distance_km,
+)
+from backend.traffic_monitor import (
+    TRAFFIC_MONITOR,
+    init_sentry,
+    is_sentry_configured,
+)
 from backend.mailer import (
     load_dotenv_if_present,
     get_smtp_config,
@@ -52,9 +67,10 @@ from backend.firebase_service import (
 )
 
 load_dotenv_if_present()
+init_sentry()
 
 STATIC_DIR = os.path.join(BASE_DIR, 'static')
-STATIC_CACHE_VERSION = '20261210a'
+STATIC_CACHE_VERSION = '20261213g'
 SESSION_COOKIE_NAME = 'bf_session'
 DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026')
 PUBLIC_APPROVED_SQL = "COALESCE(moderation_status, 'published') IN ('published', 'approved')"
@@ -66,7 +82,9 @@ CONTENT_SECURITY_POLICY = "; ".join([
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.firebasestorage.app wss://*.firebaseio.com https://www.google-analytics.com http://127.0.0.1:* http://localhost:*",
+    "media-src 'self' data: blob:",
+    "worker-src 'self' blob:",
+    "connect-src 'self' data: blob: https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.firebasestorage.app wss://*.firebaseio.com https://www.google-analytics.com http://127.0.0.1:* http://localhost:*",
     "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
     "object-src 'none'",
     "base-uri 'self'",
@@ -85,6 +103,10 @@ AUTH_RATE_LIMIT_MAX = 60
 AUTH_RATE_LIMIT_WINDOW_SECONDS = 60
 WRITE_RATE_LIMIT_MAX = 45
 WRITE_RATE_LIMIT_WINDOW_SECONDS = 60
+DISCOVER_RATE_LIMIT_MAX = 20
+DISCOVER_RATE_LIMIT_WINDOW_SECONDS = 60
+LOCATION_RATE_LIMIT_MAX = 30
+LOCATION_RATE_LIMIT_WINDOW_SECONDS = 60
 
 EMAIL_REGEX = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
 TAG_STRIP_REGEX = re.compile(r"<[^>]+>")
@@ -159,7 +181,7 @@ def _apply_security_headers(handler):
     handler.set_header("X-Content-Type-Options", "nosniff")
     handler.set_header("X-Frame-Options", "SAMEORIGIN")
     handler.set_header("Referrer-Policy", "strict-origin-when-cross-origin")
-    handler.set_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    handler.set_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
     handler.set_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
 
 
@@ -247,6 +269,25 @@ def serialize_user(row):
 
 
 class BaseHandler(tornado.web.RequestHandler):
+    def prepare(self):
+        self._req_start_monotonic = time.monotonic()
+        self._cache_hit = False
+        self._cache_checked = False
+        self._rate_limited = False
+
+    def on_finish(self):
+        start = getattr(self, "_req_start_monotonic", None)
+        dur_ms = (time.monotonic() - start) * 1000.0 if start is not None else 0.0
+        TRAFFIC_MONITOR.record(
+            path=getattr(self.request, "path", "/"),
+            status=self.get_status(),
+            duration_ms=dur_ms,
+            cache_hit=bool(getattr(self, "_cache_hit", False)),
+            rate_limited=bool(getattr(self, "_rate_limited", False)),
+            client_ip=self.get_client_ip(),
+            cache_checked=bool(getattr(self, "_cache_checked", False)),
+        )
+
     def set_default_headers(self):
         origin = self.request.headers.get("Origin", "")
         if origin.startswith(("http://localhost:", "http://127.0.0.1:", "https://localhost:", "https://127.0.0.1:")):
@@ -296,6 +337,7 @@ class BaseHandler(tornado.web.RequestHandler):
             recent = [t for t in ENDPOINT_RATE_LIMITER[key] if now_ts - t < window_seconds]
             if len(recent) >= max_requests:
                 ENDPOINT_RATE_LIMITER[key] = recent
+                self._rate_limited = True
                 oldest = recent[0] if recent else now_ts
                 retry_after = max(1, int(math.ceil(window_seconds - (now_ts - oldest))))
                 self.set_header("Retry-After", str(retry_after))
@@ -548,18 +590,20 @@ class ProblemsListHandler(BaseHandler):
         status = self.get_argument('status', '').strip()
 
         try:
-            limit = min(int(self.get_argument('limit', '200')), 200)
+            limit = min(int(self.get_argument('limit', '300')), 500)
         except ValueError:
-            limit = 200
+            limit = 300
         try:
             offset = max(int(self.get_argument('offset', '0')), 0)
         except ValueError:
             offset = 0
 
-        is_default_list = not (query or domain or difficulty or category or status) and limit == 200 and offset == 0
+        is_default_list = not (query or domain or difficulty or category or status) and limit == 300 and offset == 0
         if is_default_list:
+            self._cache_checked = True
             cached = RESPONSE_CACHE.get("problems:default")
             if cached is not None:
+                self._cache_hit = True
                 self.set_header("X-Cache", "HIT")
                 self.write_raw_json(cached)
                 return
@@ -961,12 +1005,15 @@ class ProblemFetchHandler(BaseHandler):
 class HackathonsListHandler(BaseHandler):
     def get(self):
         location = self.get_argument('location', '').strip().lower()
+        city_arg = self.get_argument('city', '').strip()
+        city_low = city_arg.lower()
         region = self.get_argument('region', '').strip()
         format_type = self.get_argument('format', '').strip()
         status = self.get_argument('status', '').strip()
+        sort_mode = self.get_argument('sort', '').strip().lower()
 
         try:
-            limit = min(int(self.get_argument('limit', '100')), 200)
+            limit = min(int(self.get_argument('limit', '100')), 300)
         except ValueError:
             limit = 100
         try:
@@ -974,17 +1021,22 @@ class HackathonsListHandler(BaseHandler):
         except ValueError:
             offset = 0
 
+        effective_loc = city_low if (city_low and city_low != 'all') else location
+
         is_default_list = (
-            not location
+            not effective_loc
             and (not region or region == 'All')
-            and not format_type
+            and (not format_type or format_type == 'All')
             and not status
+            and not sort_mode
             and limit == 100
             and offset == 0
         )
         if is_default_list:
+            self._cache_checked = True
             cached = RESPONSE_CACHE.get("hackathons:default")
             if cached is not None:
+                self._cache_hit = True
                 self.set_header("X-Cache", "HIT")
                 self.write_raw_json(cached)
                 return
@@ -999,22 +1051,23 @@ class HackathonsListHandler(BaseHandler):
             sql += " AND region = ?"
             params.append(region)
 
-        if format_type:
-            sql += " AND format = ?"
-            params.append(format_type)
+        if format_type and format_type != 'All':
+            sql += " AND LOWER(format) = ?"
+            params.append(format_type.lower())
 
-        # Smart multi-token location proximity filter
-        if location and location != 'all':
-            # Extract tokens like 'coimbatore', 'tamil nadu', 'chennai', 'bengaluru'
-            tokens = [t.strip() for t in location.replace(',', ' ').split() if len(t.strip()) > 2]
-            if tokens:
-                token_clauses = []
-                for token in tokens:
-                    token_clauses.append("(LOWER(location) LIKE ? OR LOWER(city) LIKE ? OR LOWER(state) LIKE ? OR LOWER(region) LIKE ?)")
-                    t_param = f"%{token}%"
-                    params.extend([t_param, t_param, t_param, t_param])
-                # Also include National, Global, Online hackathons as universally accessible
-                sql += f" AND ({' OR '.join(token_clauses)} OR region IN ('National', 'Global', 'Online'))"
+        # Smart multi-token location / city proximity filter (when not sorting all by nearest)
+        if effective_loc and effective_loc != 'all' and sort_mode != 'nearest':
+            if effective_loc == 'online':
+                sql += " AND (LOWER(format) IN ('online', 'hybrid') OR LOWER(city) LIKE '%online%' OR region IN ('Online', 'Global'))"
+            else:
+                tokens = [t.strip() for t in effective_loc.replace(',', ' ').split() if len(t.strip()) > 2]
+                if tokens:
+                    token_clauses = []
+                    for token in tokens:
+                        token_clauses.append("(LOWER(location) LIKE ? OR LOWER(city) LIKE ? OR LOWER(state) LIKE ? OR LOWER(region) LIKE ?)")
+                        t_param = f"%{token}%"
+                        params.extend([t_param, t_param, t_param, t_param])
+                    sql += f" AND ({' OR '.join(token_clauses)} OR region IN ('National', 'Global', 'Online'))"
 
         sql += " ORDER BY registration_deadline ASC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
@@ -1040,7 +1093,25 @@ class HackathonsListHandler(BaseHandler):
                     pass
             if status and (d.get('status') or '').lower() != status.lower():
                 continue
+            if effective_loc and effective_loc not in ('all', 'online'):
+                dist = estimate_city_distance_km(effective_loc, f"{d.get('city') or ''} {d.get('location') or ''}")
+                if dist is not None:
+                    d['distance_km'] = dist
             results.append(d)
+
+        if sort_mode == 'nearest' and effective_loc and effective_loc != 'all':
+            def _nearest_key(item):
+                blob = f"{item.get('city') or ''} {item.get('location') or ''}".lower()
+                is_closed = 1 if (item.get('status') or '').lower() == 'closed' else 0
+                exact = 0 if effective_loc in blob else 1
+                dist_val = item.get('distance_km')
+                if dist_val is None:
+                    is_online = (item.get('format') or '').lower() == 'online' or (item.get('region') or '') in ('Online', 'Global', 'National')
+                    dist_val = 2500.0 if is_online else 9999.0
+                return (is_closed, exact, dist_val, item.get('registration_deadline') or '')
+            results.sort(key=_nearest_key)
+        elif sort_mode == 'deadline':
+            results.sort(key=lambda item: (1 if (item.get('status') or '').lower() == 'closed' else 0, item.get('registration_deadline') or ''))
 
         conn.close()
         payload_str = json.dumps({"status": "success", "count": len(results), "hackathons": results})
@@ -1823,7 +1894,7 @@ class ReviewPageHandler(BaseHandler):
             self.write("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reviewer Access Required — BuildersFrame</title>
-<link rel="stylesheet" href="/style.css?v=20261210a"></head>
+<link rel="stylesheet" href="/style.css?v=20261213g"></head>
 <body><main style="max-width:560px; margin:4rem auto; padding:2rem; background:#fff; border:1px solid rgba(22,36,27,0.2); border-radius:16px;">
 <p class="hero-eyebrow">Protected Admin Area</p>
 <h1 style="font-size:1.55rem; margin-bottom:0.65rem;">Authorized Reviewer Access Required</h1>
@@ -2241,8 +2312,10 @@ class StudentBuildersSpotlightHandler(BaseHandler):
     """Public opt-in student builder directory & active squad visibility feed (never exposes emails)."""
 
     def get(self):
+        self._cache_checked = True
         cached = RESPONSE_CACHE.get("builders:spotlight")
         if cached is not None:
+            self._cache_hit = True
             self.set_header("X-Cache", "HIT")
             self.write_raw_json(cached)
             return
@@ -2533,6 +2606,10 @@ class HealthCheckHandler(BaseHandler):
                 except Exception:
                     pass
 
+        has_llm_key = bool(
+            (os.environ.get("GEMINI_API_KEY") or "").strip()
+            or (os.environ.get("OPENAI_API_KEY") or "").strip()
+        )
         payload = {
             "status": "ok" if db_ok else "degraded",
             "db_ok": db_ok,
@@ -2543,14 +2620,141 @@ class HealthCheckHandler(BaseHandler):
             "users_count": users_count,
             "active_stacks_count": active_stacks_count,
             "firebase_configured": firebase_configured,
-            "ai_mode": "template-guided",
+            "ai_mode": "live_llm_and_rag" if has_llm_key else "local_rag_and_template",
             "smtp_ready": smtp_ready,
+            "sentry_configured": is_sentry_configured(),
             "cache_entries": RESPONSE_CACHE.size(),
             "uptime_seconds": uptime_seconds,
             "timestamp_utc": now_utc.isoformat(),
         }
         self.set_header("Cache-Control", "no-store")
         self.write_json(payload, status=200 if db_ok else 503)
+
+
+class DiscoverProblemsHandler(BaseHandler):
+    """Real-time web problem-theme discovery endpoint (SSRF-protected, parallel stdlib fetch)."""
+    def post(self):
+        if not self.check_rate_limit(
+            "discover",
+            DISCOVER_RATE_LIMIT_MAX,
+            DISCOVER_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many live discovery requests from your network. Please wait a minute and try again.",
+        ):
+            return
+        body = self.get_json_body()
+        query = _strip_plain_text(body.get("query") or body.get("q") or "", 120)
+        domain = _strip_plain_text(body.get("domain") or "", 80) or None
+        try:
+            limit = max(1, min(int(body.get("limit") or 8), 16))
+        except (TypeError, ValueError):
+            limit = 8
+        save = bool(body.get("save", True))
+        if not query and not domain:
+            self.write_json({"status": "error", "message": "Please enter a topic or keyword to discover."}, status=400)
+            return
+
+        result = discover_problems_realtime(query=query, domain=domain, limit=limit, save=save)
+        if result.get("saved_count", 0) > 0:
+            RESPONSE_CACHE.invalidate("problems:")
+        self.write_json(result)
+
+
+class DiscoverHackathonsHandler(BaseHandler):
+    """Real-time city hackathon discovery endpoint merging live feeds with SQLite city matches."""
+    def post(self):
+        if not self.check_rate_limit(
+            "discover",
+            DISCOVER_RATE_LIMIT_MAX,
+            DISCOVER_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many live hackathon search requests from your network. Please wait a minute and try again.",
+        ):
+            return
+        body = self.get_json_body()
+        city = _strip_plain_text(body.get("city") or body.get("location") or "Chennai", 80) or "Chennai"
+        query = _strip_plain_text(body.get("query") or body.get("q") or "", 80) or None
+        try:
+            limit = max(1, min(int(body.get("limit") or 8), 20))
+        except (TypeError, ValueError):
+            limit = 8
+        save = bool(body.get("save", True))
+
+        result = discover_hackathons_realtime(city=city, query=query, limit=limit, save=save)
+        if result.get("saved_count", 0) > 0:
+            RESPONSE_CACHE.invalidate("hackathons:")
+        self.write_json(result)
+
+
+class LocationResolveHandler(BaseHandler):
+    """Reverse-geocode lat/lon coordinates into city/state/country safely."""
+    def get(self):
+        if not self.check_rate_limit(
+            "location",
+            LOCATION_RATE_LIMIT_MAX,
+            LOCATION_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many location lookup requests from your network. Please wait a minute and try again.",
+        ):
+            return
+        raw_lat = self.get_argument("lat", "").strip()
+        raw_lon = self.get_argument("lon", "").strip()
+        if not raw_lat or not raw_lon:
+            self.write_json({"status": "error", "message": "Query parameters 'lat' and 'lon' are required."}, status=400)
+            return
+        try:
+            lat = float(raw_lat)
+            lon = float(raw_lon)
+            if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                raise ValueError("out of range")
+        except ValueError:
+            self.write_json({"status": "error", "message": "Invalid latitude or longitude values."}, status=400)
+            return
+
+        result = reverse_geocode_city(lat, lon)
+        self.set_header("Cache-Control", "no-store")
+        self.write_json(result)
+
+
+class AIAgentAskHandler(BaseHandler):
+    """AI Mission Copilot endpoint backed by live LLM (when key configured) or local RAG engine."""
+    def post(self):
+        if not self.check_rate_limit(
+            "write",
+            WRITE_RATE_LIMIT_MAX,
+            WRITE_RATE_LIMIT_WINDOW_SECONDS,
+            "Too many AI Copilot requests from your network. Please wait a moment and try again.",
+        ):
+            return
+        body = self.get_json_body()
+        message = _strip_plain_text(body.get("message") or body.get("prompt") or "", 1200)
+        if not message:
+            self.write_json({"status": "error", "message": "Message is required."}, status=400)
+            return
+        context = body.get("context") if isinstance(body.get("context"), dict) else {}
+
+        conn = get_db()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL} ORDER BY builders_rating DESC")
+            problems = [_serialize_problem_row(r, include_private=False) for r in cursor.fetchall()]
+
+            cursor.execute("SELECT * FROM hackathons ORDER BY registration_deadline ASC")
+            hackathons = []
+            for r in cursor.fetchall():
+                d = dict(r)
+                d["themes"] = json.loads(d["themes"]) if d.get("themes") else []
+                d["matched_problem_ids"] = json.loads(d["matched_problem_ids"]) if d.get("matched_problem_ids") else []
+                hackathons.append(d)
+        finally:
+            conn.close()
+
+        result = BuildersFrameAssistant.ask(message=message, context=context, problems=problems, hackathons=hackathons)
+        self.write_json(result)
+
+
+class TrafficMetricsHandler(BaseHandler):
+    """Live sliding-window request volume, latency, cache hit ratio & Sentry status telemetry."""
+    def get(self):
+        self.set_header("Cache-Control", "no-store")
+        self.write_json(TRAFFIC_MONITOR.snapshot())
 
 
 class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
@@ -2569,6 +2773,10 @@ def make_app():
         (r"/review", ReviewPageHandler),
         (r"/admin/review", ReviewPageHandler),
         (r"/api/health", HealthCheckHandler),
+        (r"/api/metrics/traffic", TrafficMetricsHandler),
+        (r"/api/discover/problems", DiscoverProblemsHandler),
+        (r"/api/discover/hackathons", DiscoverHackathonsHandler),
+        (r"/api/location/resolve", LocationResolveHandler),
         (r"/api/auth/config", AuthConfigHandler),
         (r"/api/auth/register", AuthRegisterHandler),
         (r"/api/auth/login", AuthLoginHandler),
@@ -2598,6 +2806,7 @@ def make_app():
         (r"/api/recommendations", PersonalizationMatchHandler),
         (r"/api/ai-agent/analyze", AIAgentAnalyzeHandler),
         (r"/api/ai-agent/chat", AIAgentChatHandler),
+        (r"/api/ai-agent/ask", AIAgentAskHandler),
         (r"/api/stack", UserStackHandler),
         (r"/api/community/([a-zA-Z0-9_\-]+)", CommunityHandler),
         (r"/api/community-upvote", CommunityUpvoteHandler),

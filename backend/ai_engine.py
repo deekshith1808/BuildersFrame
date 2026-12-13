@@ -1,6 +1,9 @@
 import json
+import os
 import re
-from datetime import datetime
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 
 
 SKILL_ALIAS_GROUPS = {
@@ -505,3 +508,302 @@ class ProblemResearchAgent:
             )
 
         return response
+
+
+class BuildersFrameAssistant:
+    """
+    AI Mission Copilot powering POST /api/ai-agent/ask.
+    Uses live GEMINI_API_KEY / OPENAI_API_KEY when set in environment/.env;
+    otherwise runs a fast, deterministic retrieval-augmented engine over all
+    problems, hackathons, city filters, stack items, and platform workflows.
+    """
+
+    @staticmethod
+    def _tokenize(text: str) -> set:
+        stop = {
+            "the", "and", "for", "with", "that", "this", "from", "what", "which", "how",
+            "can", "you", "are", "about", "find", "show", "give", "help", "need", "want",
+            "best", "good", "some", "near", "around", "into", "using", "build", "make",
+            "project", "hackathon", "hackathons", "problem", "problems", "challenge", "challenges",
+        }
+        toks = re.findall(r"[a-z0-9]{3,}", (text or "").lower())
+        return {t for t in toks if t not in stop}
+
+    @staticmethod
+    def _score_problem(prob: dict, query_low: str, q_tokens: set, ctx: dict) -> float:
+        score = 0.0
+        pid = str(prob.get("id") or "")
+        code = str(prob.get("code") or "").lower()
+        title = str(prob.get("title") or "").lower()
+        domain = str(prob.get("domain") or "").lower()
+        summary = str(prob.get("summary") or "").lower()
+        org = str(prob.get("organization") or "").lower()
+        skills = [str(s).lower() for s in _parse_json_list(prob.get("required_skills", []))]
+        blob = f"{code} {title} {domain} {summary} {org} {' '.join(skills)}"
+
+        if ctx.get("problem_id") and (ctx["problem_id"] == pid or str(ctx["problem_id"]).lower() == code):
+            score += 40.0
+        if code and code in query_low:
+            score += 30.0
+        for tok in q_tokens:
+            if tok in title:
+                score += 6.0
+            elif tok in domain:
+                score += 5.0
+            elif any(tok in s for s in skills):
+                score += 4.5
+            elif tok in summary or tok in org:
+                score += 2.5
+        if "beginner" in query_low and str(prob.get("difficulty") or "").lower() == "beginner":
+            score += 6.0
+        if "hardware" in query_low and str(prob.get("category") or "").lower() in ("hardware", "both"):
+            score += 5.0
+        if "software" in query_low and str(prob.get("category") or "").lower() in ("software", "both"):
+            score += 4.0
+        if ctx.get("stack_ids") and pid in ctx["stack_ids"]:
+            score += 2.0
+        score += float(prob.get("builders_rating") or 8.0) * 0.25
+        return score
+
+    @staticmethod
+    def _score_hackathon(hack: dict, query_low: str, q_tokens: set, city_hint: str) -> float:
+        if str(hack.get("status") or "").lower() == "closed":
+            return -10.0
+        score = 1.0
+        name = str(hack.get("name") or "").lower()
+        city = str(hack.get("city") or "").lower()
+        loc = str(hack.get("location") or "").lower()
+        state = str(hack.get("state") or "").lower()
+        region = str(hack.get("region") or "").lower()
+        themes = " ".join(str(t).lower() for t in _parse_json_list(hack.get("themes", [])))
+        blob = f"{name} {city} {loc} {state} {region} {themes}"
+
+        if city_hint:
+            c_low = city_hint.lower().strip()
+            if c_low and (c_low in city or c_low in loc):
+                score += 18.0
+            elif c_low and c_low in state:
+                score += 9.0
+        for tok in q_tokens:
+            if tok in city or tok in loc:
+                score += 12.0
+            elif tok in name:
+                score += 7.0
+            elif tok in themes or tok in region:
+                score += 4.0
+        if "online" in query_low and str(hack.get("format") or "").lower() == "online":
+            score += 8.0
+        if str(hack.get("status") or "").lower() == "ongoing":
+            score += 2.0
+        return score
+
+    @staticmethod
+    def _call_live_llm(message: str, system_prompt: str):
+        gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+        openai_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+
+        if gemini_key:
+            model = (os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            payload = json.dumps({
+                "contents": [
+                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nStudent Question: {message}"}]}
+                ],
+                "generationConfig": {"temperature": 0.35, "maxOutputTokens": 650},
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    data = json.loads(resp.read(256 * 1024).decode("utf-8"))
+                cands = data.get("candidates") or []
+                parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+                text = "".join(p.get("text", "") for p in parts).strip()
+                if text:
+                    return text
+            except Exception:
+                pass
+
+        if openai_key:
+            model = (os.environ.get("OPENAI_MODEL") or "gpt-4o-mini").strip()
+            url = "https://api.openai.com/v1/chat/completions"
+            payload = json.dumps({
+                "model": model,
+                "temperature": 0.35,
+                "max_tokens": 650,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": message},
+                ],
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    data = json.loads(resp.read(256 * 1024).decode("utf-8"))
+                choices = data.get("choices") or []
+                text = ((choices[0].get("message") or {}).get("content") or "").strip() if choices else ""
+                if text:
+                    return text
+            except Exception:
+                pass
+
+        return None
+
+    @classmethod
+    def ask(cls, message: str, context: dict = None, problems: list = None, hackathons: list = None) -> dict:
+        clean_msg = (message or "").strip()[:1200]
+        ctx = context if isinstance(context, dict) else {}
+        probs = problems or []
+        hacks = hackathons or []
+
+        query_low = clean_msg.lower()
+        q_tokens = cls._tokenize(clean_msg)
+        city_hint = (ctx.get("city") or "").strip()
+        if not city_hint:
+            for c in ("chennai", "coimbatore", "bengaluru", "bangalore", "hyderabad", "mumbai", "delhi", "pune", "kolkata", "kochi", "online"):
+                if c in query_low:
+                    city_hint = "Bengaluru" if c == "bangalore" else c.title()
+                    break
+
+        ranked_probs = sorted(
+            probs,
+            key=lambda p: cls._score_problem(p, query_low, q_tokens, ctx),
+            reverse=True,
+        )
+        top_probs = ranked_probs[:4]
+
+        ranked_hacks = sorted(
+            hacks,
+            key=lambda h: cls._score_hackathon(h, query_low, q_tokens, city_hint),
+            reverse=True,
+        )
+        top_hacks = [h for h in ranked_hacks if str(h.get("status") or "").lower() != "closed"][:3]
+
+        suggested_problems = [
+            {
+                "id": p.get("id"),
+                "code": p.get("code"),
+                "title": p.get("title"),
+                "domain": p.get("domain"),
+                "difficulty": p.get("difficulty"),
+                "category": p.get("category"),
+            }
+            for p in top_probs
+        ]
+        suggested_hackathons = [
+            {
+                "id": h.get("id"),
+                "name": h.get("name"),
+                "city": h.get("city") or h.get("location"),
+                "dates": h.get("dates"),
+                "format": h.get("format"),
+                "status": h.get("status"),
+                "official_url": h.get("official_url"),
+            }
+            for h in top_hacks
+        ]
+
+        active_prob = None
+        if ctx.get("problem_id"):
+            pid = str(ctx["problem_id"]).lower()
+            active_prob = next((p for p in probs if str(p.get("id") or "").lower() == pid or str(p.get("code") or "").lower() == pid), None)
+
+        # Try live LLM first if configured
+        prob_ctx_lines = "\n".join(
+            f"- [{p.get('code')}] {p.get('title')} ({p.get('domain')}, {p.get('difficulty')}, skills: {', '.join(_parse_json_list(p.get('required_skills'))[:4])})"
+            for p in top_probs
+        )
+        hack_ctx_lines = "\n".join(
+            f"- {h.get('name')} | {h.get('city') or h.get('location')} | {h.get('dates')} | {h.get('format')}"
+            for h in top_hacks
+        )
+        system_prompt = (
+            "You are BuildersFrame Mission Copilot helping college hackathon students discover real-world problems, "
+            "scope 36-hour prototypes, pick tech stacks, and find nearby hackathons. Be concise, honest, and practical.\n"
+            f"Catalog size: {len(probs)} problems, {len(hacks)} hackathons. Active city: {city_hint or 'Any'}.\n"
+            f"Top relevant problems:\n{prob_ctx_lines}\n"
+            f"Top relevant upcoming hackathons:\n{hack_ctx_lines}"
+        )
+        live_reply = cls._call_live_llm(clean_msg, system_prompt)
+        if live_reply:
+            return {
+                "status": "success",
+                "engine": "live_llm",
+                "reply": live_reply,
+                "suggested_problems": suggested_problems,
+                "suggested_hackathons": suggested_hackathons,
+                "follow_ups": [
+                    "Give me a 36-hour sprint plan for the top challenge",
+                    f"Show upcoming hackathons near {city_hint or 'Chennai'}",
+                    "What skills should my 4-member team split?",
+                ],
+            }
+
+        # Deterministic local retrieval-augmented response
+        wants_hack = any(w in query_low for w in ("hackathon", "event", "chennai", "coimbatore", "bengaluru", "bangalore", "hyderabad", "mumbai", "delhi", "pune", "kolkata", "kochi", "near", "city", "upcoming"))
+        wants_stack = any(w in query_low for w in ("stack", "kanban", "sprint", "plan", "36h", "36-hour", "roadmap", "checklist", "pitch"))
+        wants_site = any(w in query_low for w in ("how to use", "feature", "sky mode", "constellation", "3d", "matchmaker", "gps", "location"))
+
+        lines = []
+        if active_prob and not wants_hack:
+            req = _parse_json_list(active_prob.get("required_skills"))
+            lines.append(f"**Focused Challenge — {active_prob.get('code')}: {active_prob.get('title')}**")
+            lines.append(f"{active_prob.get('summary')}")
+            if active_prob.get("constraints"):
+                lines.append(f"• **Key Constraints:** {active_prob.get('constraints')}")
+            if req:
+                lines.append(f"• **Core Stack:** {', '.join(req[:5])}")
+            if active_prob.get("sample_solution_direction"):
+                lines.append(f"• **Recommended Starting Architecture:** {active_prob.get('sample_solution_direction')}")
+            if active_prob.get("hints"):
+                lines.append(f"• **Judge Edge:** {active_prob.get('hints')}")
+        elif wants_hack:
+            loc_label = city_hint or "India & Online"
+            lines.append(f"**Upcoming Hackathons Matched for {loc_label}** ({len(top_hacks)} highlighted from {len(hacks)} tracked events):")
+            for h in top_hacks:
+                lines.append(f"• **{h.get('name')}** — {h.get('city') or h.get('location')} ({h.get('format')}, {h.get('dates')}). Prize: {h.get('prize_pool') or 'Awards & Mentorship'}.")
+            lines.append("\nTip: Use **Use my location** or **Search live hackathons** in the Hackathons tab to pull newly listed events for your city in real time.")
+        elif wants_stack:
+            stack_count = len(ctx.get("stack_ids") or [])
+            lines.append(f"**36-Hour Hackathon Sprint & Stack Playbook** (You currently have {stack_count} saved challenge(s) in My Stack):")
+            lines.append("• **Hours 0–6 (Validate):** Pick 1 challenge from your Exploring column, drag it to Validating, and verify constraints + 20 local test inputs.")
+            lines.append("• **Hours 6–20 (Core Loop):** Build one working end-to-end input→processing→output flow first before polishing dashboards.")
+            lines.append("• **Hours 20–30 (Edge Cases):** Test offline/noisy failure cases and record a 60-second fallback demo video.")
+            lines.append("• **Hours 30–36 (Pitch):** Export the 6-slide Pitch Deck & Project Brief directly from the challenge dossier.")
+        elif wants_site:
+            lines.append(f"**BuildersFrame Workspace Guide** ({len(probs)} curated problems · {len(hacks)} verified hackathons):")
+            lines.append("• **Challenges & 3D Lab:** Click any challenge card to inspect its interactive 3D hardware assembly, constraints, prior-art pitfalls, and real-time web discovery.")
+            lines.append("• **Matchmaker:** Select your skills to rank all challenges with transparent weighted scoring.")
+            lines.append("• **Hackathons + GPS:** Use **Use my location** or pick a city chip (Chennai, Bengaluru, Coimbatore, etc.) + run live web discovery.")
+            lines.append("• **My Stack:** Drag cards across Exploring → Validating → Building → Accomplished.")
+        else:
+            lines.append(f"**Top Matched Real-World Challenges** (retrieved from {len(probs)} verified statements):")
+            for p in top_probs[:3]:
+                req = ", ".join(_parse_json_list(p.get("required_skills"))[:4])
+                lines.append(f"• **{p.get('code')} — {p.get('title')}** ({p.get('domain')} · {p.get('difficulty')} · {req})")
+            if top_hacks:
+                h0 = top_hacks[0]
+                lines.append(f"\n**Closest Active Event:** {h0.get('name')} ({h0.get('city') or h0.get('location')}, {h0.get('dates')}).")
+
+        follow_ups = [
+            f"Give me a 36-hour build plan for {top_probs[0].get('code')}" if top_probs else "Suggest beginner hardware problems",
+            f"Find upcoming hackathons in {city_hint or 'Chennai'}",
+            "How should a 4-member team split roles for a hardware+AI track?",
+        ]
+        return {
+            "status": "success",
+            "engine": "local_rag_engine",
+            "reply": "\n".join(lines),
+            "suggested_problems": suggested_problems,
+            "suggested_hackathons": suggested_hackathons,
+            "follow_ups": follow_ups,
+        }

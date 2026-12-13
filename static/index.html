@@ -4,19 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BuildersFrame — Real problems. Real builders.</title>
-<meta name="description" content="Verified student challenges and hackathons, explored as a constellation.">
+<meta name="description" content="Verified student challenges and hackathons, explored as a constellation around Gargantua.">
 <meta name="theme-color" content="#02030a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2302030a'/><circle cx='50' cy='50' r='16' fill='none' stroke='%23ffb35c' stroke-width='6'/><circle cx='50' cy='50' r='6' fill='%23fff'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cosmos.css?v=2">
+<link rel="stylesheet" href="/cosmos.css?v=3">
 </head>
 <body>
 <canvas id="space" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
 <div id="warp" aria-hidden="true"></div>
 <div id="prog" aria-hidden="true"></div><div id="jump" aria-hidden="true"></div><div id="labels" aria-label="Constellations"></div><div id="tip" role="status"></div>
-<div id="intro" role="presentation"><div class="vig"></div><h1 id="introTitle" aria-label="BuildersFrame"></h1><p id="introSub">Real problems. Real builders.</p><button id="skip">Skip intro <kbd>Space</kbd></button></div>
+<div id="intro" role="presentation">
+  <div class="vig"></div>
+  <div id="shotHud" aria-live="polite">
+    <span class="shot-pill" id="shotPill">A · Deep Space</span>
+    <span class="shot-cap" id="shotCap">Approaching Gargantua horizon</span>
+  </div>
+  <h1 id="introTitle" aria-label="BuildersFrame"></h1>
+  <p id="introSub">Real problems. Real builders.</p>
+  <button id="skip">Skip intro <kbd>Space</kbd></button>
+</div>
 
 <header class="bar">
   <a class="brand" href="#/" aria-label="BuildersFrame home"><span class="brand-mark"></span>BuildersFrame</a>
@@ -29,7 +38,8 @@
     <i class="menu-pill" id="menuPill"></i>
   </nav>
   <div class="bar-right">
-    <button class="ghost kbd" id="openSearch" aria-label="Search (press /)">Search <kbd>/</kbd></button>
+    <button class="ghost kbd" id="openAi" data-act="ai" aria-label="AI Mission Copilot (press A)">Copilot <kbd>A</kbd></button>
+    <button class="ghost kbd" id="openSearch" data-act="search" aria-label="Search (press /)">Search <kbd>/</kbd></button>
     <a class="ghost" id="signLink" href="/login">Sign in</a>
   </div>
 </header>
@@ -37,46 +47,100 @@
 <main id="main" tabindex="-1">
   <section class="view" data-view="home">
     <div class="hero">
-      <p class="eyebrow">Verified challenges · Collegiate hackathons</p>
+      <p class="eyebrow">Verified challenges · Collegiate hackathons · Real-time discovery</p>
       <h1>Find the problem<br>worth <em>building</em>.</h1>
-      <p class="lede">Every challenge is a star. Every constellation, a theme. Click any star to enter its domain — or search, match your skills, and track missions from Exploring to Accomplished.</p>
-      <form class="search" id="heroSearch" role="search"><input id="heroInput" type="search" placeholder="Search crop pests, water, mobility…" aria-label="Search challenges" autocomplete="off"><button class="solid">Explore</button></form>
+      <p class="lede">Every challenge is a star. Every constellation, a domain. Orbit Gargantua, search live web themes, match your skills, and track missions from Exploring to Accomplished.</p>
+      <form class="search" id="heroSearch" role="search"><input id="heroInput" type="search" placeholder="Search crop pests, water, mobility, or any new theme…" aria-label="Search challenges" autocomplete="off"><button class="solid" type="submit">Explore</button></form>
       <div class="stats" id="stats"><div><b data-n="problems">—</b><span>challenges</span></div><div><b data-n="hacks">—</b><span>hackathons</span></div><div><b data-n="domains">—</b><span>domains</span></div></div>
       <p class="scrollcue" aria-hidden="true">Scroll to fly deeper <i></i></p>
     </div>
-    <div class="beats">
-      <article class="beat"><span class="num">01</span><h2>Navigate the constellations</h2><p>Each cluster is a real-world theme — agriculture, energy, water, health, mobility. Hover to light a constellation; click a star to open its mission brief.</p></article>
-      <article class="beat r"><span class="num">02</span><h2>Match your skills</h2><p>Pick what you know and watch the sky scatter into grains, then reassemble into the challenges you are best placed to solve.</p></article>
-      <article class="beat"><span class="num">03</span><h2>Track every mission</h2><p>Move challenges through Exploring, Validating, Building and Accomplished. Your stack syncs to your account when you sign in.</p><a class="solid" href="#/challenges">Begin exploring</a></article>
+    <div class="beats" id="homeBeats">
+      <article class="beat" data-beat="0">
+        <div class="beat-rail" aria-hidden="true"></div>
+        <span class="chapter-tag"><span class="num">01</span> · Constellation Atlas</span>
+        <h2>Navigate the <em>constellations</em></h2>
+        <p>Each cluster is a real-world engineering theme — agriculture, energy, water, biomedical, aerospace, and mobility. Hover to light a constellation; click any star to inspect its 3D prototype and brief.</p>
+      </article>
+      <article class="beat r" data-beat="1">
+        <div class="beat-rail" aria-hidden="true"></div>
+        <span class="chapter-tag"><span class="num">02</span> · Real-Time Web &amp; Local Radar</span>
+        <h2>Discover <em>live problems</em> &amp; nearby hackathons</h2>
+        <p>Can’t find a niche topic locally? Trigger live real-time discovery across public repositories and research feeds, or lock your GPS hub to pull upcoming hackathons in Chennai, Bengaluru, Coimbatore, and beyond.</p>
+      </article>
+      <article class="beat" data-beat="2">
+        <div class="beat-rail" aria-hidden="true"></div>
+        <span class="chapter-tag"><span class="num">03</span> · Weighted Skill Fit</span>
+        <h2>Match your <em>skills</em></h2>
+        <p>Pick what you know and watch the starfield scatter into grains, then reassemble into the challenges your team is best positioned to prototype in 36 hours.</p>
+      </article>
+      <article class="beat r" data-beat="3">
+        <div class="beat-rail" aria-hidden="true"></div>
+        <span class="chapter-tag"><span class="num">04</span> · Mission Stack &amp; Copilot</span>
+        <h2>Drag, plan, and ship <em>every mission</em></h2>
+        <p>Drag shortlisted challenges across Exploring, Validating, Building, and Accomplished — and open AI Mission Copilot anytime for architecture plans, BOM ideas, and hackathon prep.</p>
+        <div class="actions">
+          <a class="solid" href="#/challenges">Begin exploring</a>
+          <button type="button" class="ghost" data-act="ai">Ask AI Copilot</button>
+        </div>
+      </article>
     </div>
   </section>
 
   <section class="view" data-view="challenges" hidden>
-    <header class="vhead"><h2>Challenges</h2><p id="chCount" class="muted"></p></header>
+    <header class="vhead">
+      <div class="vhead-row">
+        <div>
+          <h2>Challenges</h2>
+          <p id="chCount" class="muted"></p>
+        </div>
+        <button type="button" class="sky-toggle" id="skyToggle" aria-pressed="false">Explore Constellations</button>
+      </div>
+    </header>
+    <form class="ch-search-row" id="chSearchForm" role="search">
+      <input id="chSearch" type="search" placeholder="Search or discover any engineering theme live on the web…" aria-label="Search challenges" autocomplete="off">
+    </form>
+    <div id="probLiveBar" class="live-bar" hidden>
+      <span class="live-badge">LIVE WEB</span>
+      <span id="probLiveText" class="muted" style="flex:1 1 220px">Search live real-world problems across public engineering feeds</span>
+      <button type="button" class="live-btn" id="discoverProbBtn">Search live web</button>
+    </div>
     <div class="chips" id="domainChips" role="group" aria-label="Filter by domain"></div>
     <div class="grid" id="chGrid"></div>
   </section>
 
   <section class="view" data-view="hackathons" hidden>
-    <header class="vhead"><h2>Hackathon radar</h2><p class="muted">Sorted by nearest registration deadline.</p></header>
+    <header class="vhead">
+      <h2>Hackathon radar</h2>
+      <p class="muted">Sorted by nearest registration deadline or proximity to your city.</p>
+    </header>
+    <div class="loc-bar" id="locBar">
+      <div class="loc-bar-row">
+        <button type="button" class="gps-btn" id="gpsBtn">Use my location</button>
+        <input id="cityInput" type="search" placeholder="Filter by city (e.g. Chennai, Bengaluru)…" aria-label="Filter hackathons by city" autocomplete="off">
+        <button type="button" class="live-btn" id="discoverHackBtn">Search live hackathons</button>
+        <span id="locStatus">All hubs</span>
+      </div>
+      <div class="city-pills" id="cityChips" role="group" aria-label="Quick city hubs"></div>
+    </div>
     <div class="chips" id="fmtChips" role="group" aria-label="Filter by format"></div>
     <div class="grid" id="hkGrid"></div>
   </section>
 
   <section class="view" data-view="match" hidden>
-    <header class="vhead"><h2>Skill match</h2><p class="muted">Pick what you know. Challenges are ranked by weighted skill overlap (a heuristic, not an AI verdict).</p></header>
+    <header class="vhead"><h2>Skill match</h2><p class="muted">Pick what you know. Challenges are ranked by weighted skill overlap (a deterministic heuristic, not an opaque verdict).</p></header>
     <div class="chips" id="skillChips" role="group" aria-label="Your skills"></div>
     <div class="grid" id="matchGrid"></div>
   </section>
 
   <section class="view" data-view="stack" hidden>
-    <header class="vhead"><h2>Mission stack</h2><p class="muted">Track each challenge from first look to accomplished.</p><div id="stackSummary" class="summary"></div></header>
+    <header class="vhead"><h2>Mission stack</h2><p class="muted">Drag cards across columns — or use arrows — to track each challenge from Exploring to Accomplished.</p><div id="stackSummary" class="summary"></div></header>
     <div class="board" id="stackBoard"></div>
   </section>
 </main>
 
 <nav class="dock" id="dock" aria-label="Shortcuts">
   <button data-act="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><kbd>/</kbd><span>Search everything</span></button>
+  <button data-act="ai" aria-label="AI Mission Copilot"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg><kbd>A</kbd><span>AI Mission Copilot</span></button>
   <button data-act="random" aria-label="Random mission"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg><kbd>R</kbd><span>Random mission</span></button>
   <button data-act="intro" aria-label="Replay intro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/></svg><kbd>I</kbd><span>Replay intro</span></button>
   <button data-act="calm" aria-label="Calm mode"><svg viewBox="0 0 24 24"><path d="M20 14a8 8 0 11-10-10 6 6 0 0010 10z"/></svg><kbd>M</kbd><span>Calm / full motion</span></button>
@@ -87,15 +151,64 @@
 <div class="overlay" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search">
   <div class="sheet"><input id="palInput" type="search" placeholder="Search challenges and hackathons…" autocomplete="off" aria-label="Search"><ul id="palList"></ul></div>
 </div>
+
 <div class="overlay" id="detail" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <article class="sheet wide"><button class="x" id="dClose" aria-label="Close">×</button><div id="dBody"></div></article>
 </div>
-<div class="overlay" id="help" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"><div class="sheet wide"><button class="x" id="hClose" aria-label="Close">×</button><h2 style="font:400 24px var(--disp);margin-bottom:16px">Flight controls</h2>
-<dl class="keys"><dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search challenges &amp; hackathons</dd><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Home · Challenges · Hackathons · Match · Stack</dd><dt><kbd>R</kbd></dt><dd>Random mission</dd><dt><kbd>I</kbd></dt><dd>Replay the cinematic intro</dd><dt><kbd>M</kbd></dt><dd>Calm mode (lighter, slower motion)</dd><dt><kbd>F</kbd></dt><dd>Fullscreen</dd><dt><kbd>L</kbd></dt><dd>Sign in</dd><dt><kbd>Esc</kbd></dt><dd>Close panels · skip intro</dd><dt>Click a star</dt><dd>Open that constellation’s theme</dd></dl></div></div>
+
+<div class="overlay" id="help" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="sheet wide">
+    <button class="x" id="hClose" aria-label="Close">×</button>
+    <h2 style="font:400 24px var(--disp);margin-bottom:16px">Flight controls</h2>
+    <dl class="keys">
+      <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search challenges &amp; hackathons</dd>
+      <dt><kbd>A</kbd></dt><dd>Open AI Mission Copilot drawer</dd>
+      <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Home · Challenges · Hackathons · Match · Stack</dd>
+      <dt><kbd>R</kbd></dt><dd>Random mission</dd>
+      <dt><kbd>I</kbd></dt><dd>Replay 6-shot Gargantua cinematic intro</dd>
+      <dt><kbd>M</kbd></dt><dd>Calm mode (lighter, slower motion)</dd>
+      <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+      <dt><kbd>L</kbd></dt><dd>Sign in</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close panels · skip intro</dd>
+      <dt>Drag cards</dt><dd>Move missions between Stack columns</dd>
+      <dt>Click a star</dt><dd>Open that constellation’s theme</dd>
+    </dl>
+  </div>
+</div>
+
+<div id="liveLoader" hidden role="dialog" aria-modal="true" aria-labelledby="loaderTitle">
+  <div class="loader-card">
+    <div class="loader-orb" aria-hidden="true">
+      <div class="loader-ring"></div>
+      <div class="loader-core"></div>
+    </div>
+    <h3 class="loader-title" id="loaderTitle">Scanning real-time web sources…</h3>
+    <p class="loader-steps" id="loaderSteps" aria-live="polite">Querying live public repositories and event feeds</p>
+    <button type="button" class="ghost" id="loaderCancel">Cancel</button>
+  </div>
+</div>
+
+<aside id="aiDrawer" hidden role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="ai-panel">
+    <header class="ai-head">
+      <h3 id="aiTitle">AI Mission Copilot <span class="ai-engine-pill" id="aiEngineBadge">Ready</span></h3>
+      <button type="button" class="x" id="aiClose" aria-label="Close AI Copilot">×</button>
+    </header>
+    <div class="ai-feed" id="aiFeed" aria-live="polite"></div>
+    <div class="ai-starters" id="aiStarters"></div>
+    <form class="ai-form" id="aiForm">
+      <input id="aiInput" type="text" placeholder="Ask about challenges, Chennai hackathons, or build plans…" autocomplete="off" aria-label="Message AI Mission Copilot" required>
+      <button type="submit" class="solid" id="aiSend">Ask</button>
+    </form>
+  </div>
+</aside>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/vendor/three.min.js"></script>
-<script src="/models.js?v=2"></script>
-<script src="/cosmos.js?v=2"></script>
+<script src="/gargantua-shaders.js?v=3"></script>
+<script src="/gargantua-camera.js?v=3"></script>
+<script src="/models.js?v=3"></script>
+<script src="/cosmos.js?v=3"></script>
 </body>
 </html>

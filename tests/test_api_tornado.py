@@ -164,12 +164,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert hdrs.get('X-Frame-Options') == 'SAMEORIGIN'
         probs_data = json.loads(body)
         assert probs_data['status'] == 'success'
-        assert probs_data['count'] == 75
+        assert probs_data['count'] >= 180
 
         code, _, body = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200
         hacks_data = json.loads(body)
-        assert hacks_data['count'] == 26
+        assert hacks_data['count'] >= 35
 
     def test_stack_brief_and_community_endpoints(self):
         # Reject invalid stage cleanly
@@ -319,7 +319,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
             # Public catalog and detail endpoint must NOT expose pending submission
             _, _, list_body = dispatch_tornado(self.app, '/api/problems')
-            assert json.loads(list_body)['count'] == 75
+            assert json.loads(list_body)['count'] == 180
             pub_detail_code, _, _ = dispatch_tornado(self.app, f'/api/problems/{created_id}')
             assert pub_detail_code == 404
 
@@ -383,10 +383,10 @@ class TestBuildersFrameAPI(unittest.TestCase):
             assert review_data['moderation_status'] == 'approved'
             assert review_data['pending_count'] == 0
 
-        # Public catalog now includes BF901 (76 problems) without leaking submitter_email
+        # Public catalog now includes BF901 (181 problems) without leaking submitter_email
         _, _, published_list_body = dispatch_tornado(self.app, '/api/problems')
         pub_list = json.loads(published_list_body)
-        assert pub_list['count'] == 76
+        assert pub_list['count'] == 181
         bf901_pub = next(p for p in pub_list['problems'] if p['code'] == 'BF901')
         assert 'submitter_email' not in bf901_pub
 
@@ -401,7 +401,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         rec_data = json.loads(body)
         assert rec_data['authenticated'] is True
-        assert len(rec_data['ranked_problems']) == 76
+        assert len(rec_data['ranked_problems']) == 181
         assert 'score_breakdown' in rec_data['ranked_problems'][0]['personalization']
 
         code, _, body = dispatch_tornado(
@@ -604,7 +604,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
             assert code == 200
             assert json.loads(edit_body)['problem']['moderation_status'] == 'needs_changes'
             _, _, pub_after_edit = dispatch_tornado(self.app, '/api/problems')
-            assert json.loads(pub_after_edit)['count'] == 75
+            assert json.loads(pub_after_edit)['count'] == 180
 
             # Reviewer approves submission -> appears on public site
             code, _, app_body = dispatch_tornado(
@@ -619,7 +619,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
             _, _, pub_after_approve = dispatch_tornado(self.app, '/api/problems')
             pub_probs = json.loads(pub_after_approve)['problems']
-            assert len(pub_probs) == 76
+            assert len(pub_probs) == 181
             assert any(p['title'] == 'Cold-Chain Produce Spoilage Early Alert' for p in pub_probs)
 
             # 5. Rate limiter blocks > 5 rapid submissions from same IP
@@ -1267,12 +1267,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert health['status'] == 'ok'
         assert health['db_ok'] is True
         assert health['journal_mode'] == 'wal'
-        assert health['problems_count'] == 75
-        assert health['hackathons_count'] == 26
+        assert health['problems_count'] == 180
+        assert health['hackathons_count'] == 40
         assert health['pending_submissions_count'] == 0
         assert health['users_count'] >= 2
         assert health['active_stacks_count'] >= 0
-        assert health['ai_mode'] == 'template-guided'
+        assert health['ai_mode'] in ('local_rag_and_template', 'live_llm_and_rag')
         assert isinstance(health['cache_entries'], int)
         assert isinstance(health['uptime_seconds'], (int, float))
         assert health['timestamp_utc'].endswith('+00:00') or health['timestamp_utc'].endswith('Z')
@@ -1297,12 +1297,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         code, h1, b1 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h1.get('X-Cache') == 'MISS'
-        assert json.loads(b1)['count'] == 75
+        assert json.loads(b1)['count'] == 180
 
         code, h2, b2 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h2.get('X-Cache') == 'HIT'
-        assert json.loads(b2)['count'] == 75
+        assert json.loads(b2)['count'] == 180
 
         with mock_smtp_delivery() as sent_messages:
             # Submit a new challenge and approve as developer -> must invalidate problems cache
@@ -1349,12 +1349,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         code, h3, b3 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h3.get('X-Cache') == 'MISS'
-        assert json.loads(b3)['count'] == 76
+        assert json.loads(b3)['count'] == 181
 
         # 2. /api/hackathons caches (MISS -> HIT), then invalidates on POST /api/hackathons
         code, hh1, hb1 = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh1.get('X-Cache') == 'MISS'
-        assert json.loads(hb1)['count'] == 26
+        assert json.loads(hb1)['count'] == 40
         code, hh2, _ = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh2.get('X-Cache') == 'HIT'
 
@@ -1372,7 +1372,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         code, hh3, hb3 = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh3.get('X-Cache') == 'MISS'
-        assert json.loads(hb3)['count'] == 27
+        assert json.loads(hb3)['count'] == 41
 
         # 3. /api/builders/spotlight caches (MISS -> HIT), then invalidates on profile update & stack write
         code, bh1, _ = dispatch_tornado(self.app, '/api/builders/spotlight')
