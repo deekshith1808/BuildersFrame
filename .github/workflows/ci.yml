@@ -1,0 +1,68 @@
+name: BuildersFrame CI
+
+on:
+  push:
+    branches:
+      - main
+      - gargantua-ag
+      - cosmos-gargantua-cinematic
+      - cosmos-redesign
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install --no-cache-dir -r requirements.txt
+
+      - name: Check JavaScript syntax
+        run: |
+          for f in static/*.js; do
+            [ -f "$f" ] || continue
+            echo "Checking $f"
+            node --check "$f"
+          done
+
+      - name: Run root pytest suite
+        run: python -m pytest -v
+
+      - name: Run Antigravity Studio pytest suite
+        run: |
+          cd antigravity-studio
+          python -m pytest -v
+
+      - name: Smoke-test live Tornado server
+        env:
+          BF_DEV_OTP_CONSOLE: "true"
+          PORT: "8000"
+        run: |
+          python backend/server.py >/tmp/buildersframe-ci.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:8000/ >/dev/null

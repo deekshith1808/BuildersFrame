@@ -1,0 +1,28 @@
+{
+  "name": "BuildersFrame (Python Tornado + SQLite)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "containerEnv": {
+    "BF_DEV_OTP_CONSOLE": "true",
+    "PORT": "8000"
+  },
+  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "postStartCommand": "bash -lc 'pgrep -f \"backend/server.py\" >/dev/null || nohup python3 backend/server.py >/tmp/buildersframe.log 2>&1 &'",
+  "forwardPorts": [8000, 8100],
+  "portsAttributes": {
+    "8000": {
+      "label": "BuildersFrame App",
+      "onAutoForward": "openBrowser"
+    },
+    "8100": {
+      "label": "Antigravity Studio",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}
