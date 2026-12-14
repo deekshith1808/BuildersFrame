@@ -153,3 +153,10 @@ h1 em{background:none;-webkit-text-fill-color:initial;color:#ffcf99;animation:no
 h1 em .ch{background:none;-webkit-text-fill-color:initial;color:#ffcf99;animation:chIn .9s var(--ease) calc(var(--i)*28ms + .1s) both,glint 3.6s ease-in-out calc(var(--i)*110ms + 1.6s) infinite}
 @keyframes glint{0%,70%,100%{color:#ffcf99;text-shadow:0 0 30px rgba(255,179,92,.5)}35%{color:#fff;text-shadow:0 0 38px rgba(255,255,255,.9)}}
 @media(prefers-reduced-motion:reduce){h1 em .ch{animation:none}}
+
+/* ───── Gargantua intro: title clears so the page stays usable during the final hero shot ───── */
+#intro.clear{pointer-events:none}#intro.clear #introTitle,#intro.clear #introSub{opacity:0;transition:opacity 1.4s var(--ease);animation:none}
+#skip{pointer-events:auto;z-index:41}#skip[hidden]{display:none}
+
+#labels{display:none!important}
+.scard[draggable=true]{cursor:grab}.scard.dragging{opacity:.35;cursor:grabbing}.col.drop{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 40px -10px rgba(255,179,92,.5);background:rgba(255,179,92,.06)}

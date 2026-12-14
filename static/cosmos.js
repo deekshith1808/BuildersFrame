@@ -27,7 +27,7 @@ async function stackSet(id, stage) {
 /* ───────── scene ───────── */
 const V = { cam: null, look: null, bh: null, constelT: 0.15, constel: 0.15 };
 const U = { uTime: { value: 0 }, uPx: { value: 600 }, uScatter: { value: 0 }, uBH: { value: new THREE.Vector2(9, 9) }, uAspect: { value: 1 } };
-let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [], pf = false;
+let post = null, holeSphere, plasmaPts, constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [], pf = false;
 const VIEWS = {
   home:       { p: [0, 1.5, 16],  l: [3, 0.5, -14], bh: [11.5, 1.2, -7], c: 0.8, g: [16, 5, -12, .58] },
   challenges: { p: [0, 0, 11],    l: [0, 0, -30],   bh: [28, 9, -48],   c: 1 },
@@ -84,7 +84,7 @@ function initScene() {
 
   // black hole
   hole = new THREE.Group(); scene.add(hole);
-  hole.add(new THREE.Mesh(new THREE.SphereGeometry(1.25, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+  holeSphere = new THREE.Mesh(new THREE.SphereGeometry(1.25, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 })); hole.add(holeSphere);
   disk = new THREE.Mesh(new THREE.RingGeometry(1.8, 7.4, 200, 1), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform float uTime;varying vec2 vP;${noise2}${ramp}
@@ -100,7 +100,7 @@ function initScene() {
   const plasma = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'uniform float uTime,uPx;attribute float aR,aA,aZ,aSz;varying float vR;void main(){float ang=aA+uTime*1.7/pow(aR,1.5);vec3 p=vec3(cos(ang)*aR,sin(ang)*aR,aZ);vec4 mv=modelViewMatrix*vec4(p,1.);vR=(aR-1.9)/6.2;gl_PointSize=clamp(aSz*uPx/-mv.z,1.,20.);gl_Position=projectionMatrix*mv;}',
     fragmentShader: 'varying float vR;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=pow(1.-d,2.);gl_FragColor=vec4(mix(vec3(1.,.92,.78),vec3(1.,.4,.15),vR)*a*1.4,a*(1.-vR*.5));}' }));
-  plasma.frustumCulled = false; disk.add(plasma);
+  plasma.frustumCulled = false; disk.add(plasma); plasmaPts = plasma;
   halo = new THREE.Mesh(new THREE.RingGeometry(1.3, 5, 160, 1), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform float uTime;varying vec2 vP;${ramp}void main(){float r=length(vP),a=atan(vP.y,vP.x),t=clamp((r-1.3)/3.7,0.,1.);
@@ -108,6 +108,13 @@ function initScene() {
   hole.add(halo);
   glowSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .35 })); glowSpr.scale.setScalar(20); hole.add(glowSpr);
   hole.position.copy(V.bh); hole.scale.setScalar(BHS);
+  // Gargantua pipeline: geodesic lensing + HDR bloom/tone-map replace the legacy disk/halo/sphere/point-lens when available.
+  try {
+    const coarse = matchMedia('(pointer: coarse)').matches || innerWidth < 820, q = coarse ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid';
+    post = window.Gargantua.createPost(renderer, q);
+    [holeSphere, disk, halo, glowSpr].forEach(o => o.visible = false); stars.material.uniforms.uLens.value = 0; galaxy.children[0].material.uniforms.uLens.value = 0;
+    renderer.setClearColor(0x02030a); camera.near = .1; rocks.material.color.setHex(0xb3aca4);   // rocks render linear into the HDR target → lift slightly
+  } catch (e) { post = null; console.warn('Gargantua pipeline unavailable, using legacy renderer', e); }
 
   // asteroid belt
   const rg = new THREE.IcosahedronGeometry(1, 2), pp = rg.attributes.position, v = new THREE.Vector3();
@@ -172,50 +179,78 @@ const hlIds = ids => setHl(i => ids.has(meta[i].id) ? 1 : 0);
 
 /* ───────── loop, camera, intro ───────── */
 let pr = 1, maxPr = 1, ema = 1 / 60, frames = 0, lastDrop = 0, last = performance.now(), mx = 0, my = 0, smx = 0, smy = 0, run = true, route = 'home', scrollP = 0, hover = -1, ptr = { x: -9, y: -9 }, modalOpen = false, skipFrame = false;
-const INTRO = { on: false, t: 0, D: 9.2 };
-const KF = [{ t: 0, p: [4.6, .9, 6.6], l: [0, 0, 0], f: 72 }, { t: 2.6, p: [3.4, .75, 4.9], l: [0, 0, 0], f: 78 }, { t: 6.3, p: [0, 2.2, 17], l: [3.5, .3, -8], f: 54 }, { t: 9.2, p: [0, 1.5, 16], l: [3, .5, -14], f: 55 }];
+const INTRO = { on: false, t: 0, D: window.Gargantua ? window.Gargantua.DURATION : 9.2, phase: 'play', bt: 0, bd: 1, track: null, ui: false, rs: 1.2 };
+const POSE = () => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, roll: 0, exp: 1, bloom: .5 });
+const poseNow = POSE(), poseFrom = POSE(), poseTo = POSE(), EX = { exp: 1, bloom: .5 };
 function resize() {
-  const w = innerWidth, h = innerHeight; maxPr = Math.min(devicePixelRatio || 1, 1.75); if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .8); if (!pr || pr > maxPr) pr = maxPr;
-  renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); U.uAspect.value = w / h;
+  const w = innerWidth, h = innerHeight; maxPr = Math.min(devicePixelRatio || 1, post ? post.preset.maxPr : 1.75); if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .8); if (!pr || pr > maxPr) pr = maxPr;
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (post) post.setSize(w, h, pr); camera.aspect = w / h; camera.updateProjectionMatrix(); U.uAspect.value = w / h;
   U.uPx.value = h * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
 }
-function kfAt(t) { let i = 0; while (i < KF.length - 2 && t > KF[i + 1].t) i++; const a = KF[i], b = KF[i + 1], k = sstep(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t)))), L = (x, y) => x + (y - x) * k; return { p: a.p.map((v, j) => L(v, b.p[j])), l: a.l.map((v, j) => L(v, b.l[j])), f: L(a.f, b.f) }; }
+function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); } }
 function startIntro() {
-  if (!renderer) return; INTRO.on = true; INTRO.t = 0; document.body.classList.remove('intro-done'); document.body.classList.add('intro'); $('#intro').hidden = false; hole.position.set(0, 0, 0); hole.scale.setScalar(BHS * 1.1);
-  const t = $('#introTitle'); t.innerHTML = ''; [...'BUILDERSFRAME'].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.style.setProperty('--i', i); t.appendChild(s); });
+  if (!renderer) return; const G = window.Gargantua;
+  INTRO.on = true; INTRO.t = 0; INTRO.phase = 'play'; INTRO.ui = false; document.body.classList.remove('intro-done'); document.body.classList.add('intro'); const I = $('#intro'); I.classList.remove('clear', 'out'); I.hidden = false; $('#skip').hidden = false;
+  hole.position.copy(V.bh); hole.scale.setScalar(BHS * (route === 'home' ? 1 : .8)); INTRO.rs = hole.scale.x * G.RS_K;
+  // final key = this route's own navigation pose (hole-relative, in rs) → seamless hand-off to the site
+  INTRO.track = G.introTrack(_v.copy(V.cam).sub(V.bh).divideScalar(INTRO.rs).toArray(), _w.copy(V.look).sub(V.bh).divideScalar(INTRO.rs).toArray(), 55);
+  const t = $('#introTitle'); t.innerHTML = ''; [...'BUILDERSFRAME'].forEach((ch, i) => { const s = document.createElement('span'); s.textContent = ch; s.style.setProperty('--i', i); t.appendChild(s); }); t.classList.remove('on'); $('#introSub').classList.remove('on');
 }
-function endIntro() { if (!INTRO.on) return; INTRO.on = false; try { sessionStorage.setItem('bf.intro', '1'); } catch (e) {} camera.fov = 55; camera.updateProjectionMatrix(); resize(); document.body.classList.remove('intro'); document.body.classList.add('intro-done'); $('#intro').classList.add('out'); setTimeout(() => { $('#intro').hidden = true; $('#intro').classList.remove('out'); }, 1200); splitAll(); }
+function revealUI() { if (INTRO.ui) return; INTRO.ui = true; document.body.classList.remove('intro'); document.body.classList.add('intro-done'); splitAll(); }
+/** Interruptible: the first call starts a smooth blend from wherever the camera is into the live navigation pose. */
+function endIntro(fast) {
+  if (!INTRO.on) return; revealUI(); $('#intro').classList.add('clear'); $('#skip').hidden = true;
+  if (INTRO.phase === 'play') { poseFrom.pos.copy(camera.position); poseFrom.look.copy(poseNow.look); poseFrom.fov = camera.fov; poseFrom.roll = poseNow.roll; poseFrom.exp = EX.exp; poseFrom.bloom = EX.bloom; INTRO.phase = 'blend'; INTRO.bt = 0; INTRO.bd = fast ? 1.5 : .9; if (INTRO.t < .3) INTRO.bd = .01; }
+}
+function finishIntro() {
+  INTRO.on = false; try { sessionStorage.setItem('bf.intro', '1'); } catch (e) {} setFov(55); resize(); revealUI(); const I = $('#intro'); I.classList.add('out'); setTimeout(() => { I.hidden = true; I.classList.remove('out', 'clear'); }, 1200);
+}
+/** Live website pose (parallax + scroll). Used both for normal navigation and as the blend target when leaving the intro. */
+function navPose(o) { const home = route === 'home', sc = scrollP * 12; o.pos.set(V.cam.x + smx * 1.4, V.cam.y - smy * .9 + (home ? scrollP * 2.2 : 0), V.cam.z - (home ? sc : 0)); o.look.copy(V.look); o.fov = 55; o.roll = 0; o.exp = document.body.classList.contains('calm') ? .92 : 1; o.bloom = .5; return o; }
+function applyRoll(r) { if (Math.abs(r) > 1e-4) camera.rotateZ(r * Math.PI / 180); }
 
 function project(v, o) { _p.copy(v).project(camera); o.x = (_p.x * .5 + .5) * innerWidth; o.y = (-_p.y * .5 + .5) * innerHeight; o.v = _p.z < 1 && _p.z > -1 && Math.abs(_p.x) < 1.15 && Math.abs(_p.y) < 1.15; return o; }
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), diskN = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 function tick(now) {
   if (!run) return; requestAnimationFrame(tick);
   const dt = Math.min(.05, (now - last) / 1000); last = now; const sp = RM ? .15 : document.body.classList.contains('calm') ? .35 : 1;
   ema += (dt - ema) * .08; if (++frames % 30 === 0) { // adaptive resolution holds ≥60fps
-    if (ema > 1 / 54 && pr > .5) { pr = Math.max(.5, pr - .15); lastDrop = now; resize(); } else if (ema < 1 / 62 && pr < maxPr && now - lastDrop > 4000) { pr = Math.min(maxPr, pr + .1); resize(); } }
+    if (ema > 1 / 54 && pr > .5) { pr = Math.max(.5, pr - .15); lastDrop = now; resize(); if (post && pr <= .65 && post.degrade(pr, innerWidth, innerHeight)) { maxPr = Math.min(maxPr, post.preset.maxPr); pr = Math.min(pr + .3, maxPr); resize(); } } else if (ema < 1 / 62 && pr < maxPr && now - lastDrop > 4000) { pr = Math.min(maxPr, pr + .1); resize(); } }
   if (modalOpen && (skipFrame = !skipFrame)) return; // main scene idles at 30fps behind the 3D model viewer
   U.uTime.value += dt * sp; const k = 1 - Math.exp(-dt * 1.6); smx += (mx - smx) * k; smy += (my - smy) * k;
+  let roll = 0;
   if (INTRO.on) {
-    INTRO.t += dt; const f = kfAt(Math.min(INTRO.t, INTRO.D)); camera.position.set(...f.p); camera.lookAt(...f.l); if (Math.abs(camera.fov - f.f) > .01) { camera.fov = f.f; camera.updateProjectionMatrix(); U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); }
-    if (INTRO.t > 6.3) { const m = sstep(Math.min(1, (INTRO.t - 6.3) / 2.9)); hole.position.lerpVectors(_v.set(0, 0, 0), V.bh, m); hole.scale.setScalar(BHS * (1.1 - .1 * m)); }
-    const tt = INTRO.t, T = $('#introTitle'); T.classList.toggle('on', tt > 4.1); $('#introSub').classList.toggle('on', tt > 5.6); $('#intro').style.setProperty('--fade', tt < 1.2 ? 1 - tt / 1.2 : 0); if (tt > INTRO.D) endIntro();
+    const G = window.Gargantua, rsW = hole.scale.x * G.RS_K; INTRO.rs = rsW; hole.position.copy(V.bh);
+    if (INTRO.phase === 'play') {
+      INTRO.t += dt; const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = INTRO.t > 20 ? 0 : 1;   // light parallax only, never shaky
+      camera.position.set(V.bh.x + f.p[0] * rsW, V.bh.y + f.p[1] * rsW, V.bh.z + f.p[2] * rsW); poseNow.look.set(V.bh.x + (f.l[0] + smx * .5 * par) * rsW, V.bh.y + (f.l[1] - smy * .35 * par) * rsW, V.bh.z + f.l[2] * rsW);
+      setFov(f.fov); camera.lookAt(poseNow.look); roll = poseNow.roll = f.roll; applyRoll(roll); EX.exp = f.exp; EX.bloom = f.bloom;
+      const tt = INTRO.t, T = $('#introTitle'); T.classList.toggle('on', tt > 3.4); $('#introSub').classList.toggle('on', tt > 4.8); $('#intro').style.setProperty('--fade', tt < 1.6 ? 1 - tt / 1.6 : 0);
+      if (tt > 10.5) $('#intro').classList.add('clear');   // title leaves, pointer events return to the page
+      if (tt > INTRO.D - 3.2) revealUI();                  // site fades in during the final hero shot
+      if (tt >= INTRO.D) endIntro();
+    } else {
+      INTRO.bt += dt / INTRO.bd; const m = sstep(Math.min(1, INTRO.bt)); navPose(poseTo);
+      camera.position.lerpVectors(poseFrom.pos, poseTo.pos, m); _w.lerpVectors(poseFrom.look, poseTo.look, m); setFov(poseFrom.fov + (poseTo.fov - poseFrom.fov) * m);
+      camera.lookAt(_w); roll = poseFrom.roll * (1 - m); applyRoll(roll); EX.exp = poseFrom.exp + (poseTo.exp - poseFrom.exp) * m; EX.bloom = poseFrom.bloom + (poseTo.bloom - poseFrom.bloom) * m;
+      if (INTRO.bt >= 1) finishIntro();
+    }
   } else {
-    const sc = scrollP * 12;
-    _v.set(V.cam.x + smx * 1.4, V.cam.y - smy * .9 + (route === 'home' ? scrollP * 2.2 : 0), V.cam.z - (route === 'home' ? sc : 0)); camera.position.lerp(_v, 1 - Math.exp(-dt * 3.2)); camera.lookAt(V.look);
+    const ho = navPose(poseTo); _v.copy(ho.pos); camera.position.lerp(_v, 1 - Math.exp(-dt * 3.2)); camera.lookAt(V.look); EX.exp += (ho.exp - EX.exp) * k; EX.bloom += (ho.bloom - EX.bloom) * k;
     hole.position.lerp(V.bh, k); const bs = BHS * (route === 'home' ? 1 + scrollP * .55 : .8); hole.scale.setScalar(hole.scale.x + (bs - hole.scale.x) * k);
   }
   nebula.position.copy(camera.position); halo.quaternion.copy(camera.quaternion);
-  disk.rotation.x = -1.32 + smy * .25; disk.rotation.z = smx * .3;
-  _v.copy(hole.position).project(camera); U.uBH.value.set(_v.x, _v.y); const bhOn = _v.z < 1; stars.material.uniforms.uLens.value = bhOn ? .014 * hole.scale.x / BHS : 0; galaxy.children[0].material.uniforms.uLens.value = bhOn ? .006 * hole.scale.x / BHS : 0;
+  disk.rotation.x = -1.32 + smy * .25; disk.rotation.z = smx * .3; diskN.set(0, 0, 1).applyAxisAngle(AX, -1.32 + smy * .25).applyAxisAngle(AZ, smx * .06);
+  _v.copy(hole.position).project(camera); U.uBH.value.set(_v.x, _v.y); const bhOn = _v.z < 1; if (!post) { stars.material.uniforms.uLens.value = bhOn ? .014 * hole.scale.x / BHS : 0; galaxy.children[0].material.uniforms.uLens.value = bhOn ? .006 * hole.scale.x / BHS : 0; }
   glowSpr.material.opacity = (INTRO.on ? .16 : .32) + .05 * Math.sin(U.uTime.value * 1.3);
   galaxy.rotation.y += dt * .012 * sp; stars.rotation.y += dt * .002 * sp; stepRocks(dt); stepComets(dt * sp);
   const gt = V.g || GDEF; constel.position.x += (gt[0] - constel.position.x) * k; constel.position.y += (gt[1] - constel.position.y) * k; constel.position.z += (gt[2] - constel.position.z) * k; constel.scale.setScalar(constel.scale.x + (gt[3] - constel.scale.x) * k); constel.updateMatrixWorld(true);
   V.constel += (V.constelT - V.constel) * k; const cv = INTRO.on ? 0 : V.constel; if (constelLines) { constelLines.material.opacity = cv * .26 * (1 - Math.min(1, U.uScatter.value * 1.6)); constelPts.material.uniforms.uA.value = INTRO.on ? 0 : .3 + V.constel * .7; }
   if (constelPts && !INTRO.on) updatePicking();
-  renderer.render(scene, camera);
+  if (post) { camera.updateMatrixWorld(); post.render(scene, camera, { time: U.uTime.value, bh: hole.position, rs: hole.scale.x * window.Gargantua.RS_K, diskN, exposure: EX.exp, bloom: RM ? EX.bloom * .6 : EX.bloom, ring: .2 }); } else renderer.render(scene, camera);
 }
 function updatePicking() {
-  const live = (route === 'home' || route === 'challenges') && !modalOpen, L = $('#labels'); L.classList.toggle('on', route === 'challenges' && live && V.constel > .3);
+  const live = (route === 'home' || route === 'challenges') && !modalOpen, L = $('#labels'); L.classList.remove('on');   // pills removed (clumsy); stars stay clickable via the minimal hover tooltip
   if (!live || V.constel < .3) { if (hover >= 0) setHover(-1); return; }
   let best = -1, bd = 26 * 26; for (let i = 0; i < meta.length; i++) { const s = project(constelPts.geometry.attributes.position ? _v.fromBufferAttribute(constelPts.geometry.attributes.position, i).applyMatrix4(constel.matrixWorld) : _v, scr[i]); if (!s.v) continue; const d = (s.x - ptr.x) ** 2 + (s.y - ptr.y) ** 2; if (d < bd) { bd = d; best = i; } }
   if (best !== hover) setHover(best);
@@ -228,6 +263,7 @@ function setHover(i) {
   const m = meta[i]; t.innerHTML = `<b>${esc(m.d)}</b><span>${esc(m.code)} · ${esc(m.t)}</span><i>Click to open this theme</i>`; t.classList.add('on'); setHl(j => j === i ? 1 : meta[j].d === m.d ? .35 : 0);
 }
 document.addEventListener('visibilitychange', () => { run = !document.hidden; if (run) { last = performance.now(); requestAnimationFrame(tick); } });
+addEventListener('wheel', () => { if (INTRO.on && INTRO.t > 1.2) endIntro(true); }, { passive: true }); addEventListener('touchmove', () => { if (INTRO.on && INTRO.t > 1.2) endIntro(true); }, { passive: true });
 addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
 
 /* ───────── effects: click bursts, hyperspace, tilt, reveal, text ───────── */
@@ -294,7 +330,7 @@ function onSkill(btn) {
 function renderStack() {
   const items = Object.entries(S.stack).map(([id, st]) => [S.problems.find(p => p.id === id), st]).filter(x => x[0]), done = items.filter(x => x[1] === 'accomplished').length;
   $('#stackSummary').innerHTML = items.length ? `<div class="bar2"><i style="width:${Math.round(done / items.length * 100)}%"></i></div><span>${done} of ${items.length} accomplished</span>` : '';
-  $('#stackBoard').innerHTML = items.length ? STAGES.map(([k, t, d]) => { const L = items.filter(x => x[1] === k); return `<section class="col" data-stage="${k}"><header><h3>${t}<em>${L.length}</em></h3><p>${d}</p></header>${L.map(([p]) => `<div class="scard"><button class="open" data-pid="${esc(p.id)}"><span class="tag">${esc(p.domain)}</span><b>${esc(p.title)}</b></button><div class="mv"><button data-mv="${esc(p.id)}" data-dir="-1" aria-label="Move back" ${k === STAGES[0][0] ? 'disabled' : ''}>◀</button><button data-mv="${esc(p.id)}" data-dir="1" aria-label="Move forward" ${k === STAGES[3][0] ? 'disabled' : ''}>▶</button><button data-rm="${esc(p.id)}" aria-label="Remove">✕</button></div></div>`).join('') || '<p class="muted ph">Nothing here yet</p>'}</section>`; }).join('') : '<p class="empty">Your stack is empty. Open a challenge, pick a stage, and it appears here.</p>';
+  $('#stackBoard').innerHTML = items.length ? STAGES.map(([k, t, d]) => { const L = items.filter(x => x[1] === k); return `<section class="col" data-stage="${k}"><header><h3>${t}<em>${L.length}</em></h3><p>${d}</p></header>${L.map(([p]) => `<div class="scard" draggable="true" data-drag="${esc(p.id)}"><button class="open" data-pid="${esc(p.id)}"><span class="tag">${esc(p.domain)}</span><b>${esc(p.title)}</b></button><div class="mv"><button data-mv="${esc(p.id)}" data-dir="-1" aria-label="Move back" ${k === STAGES[0][0] ? 'disabled' : ''}>◀</button><button data-mv="${esc(p.id)}" data-dir="1" aria-label="Move forward" ${k === STAGES[3][0] ? 'disabled' : ''}>▶</button><button data-rm="${esc(p.id)}" aria-label="Remove">✕</button></div></div>`).join('') || '<p class="muted ph">Nothing here yet</p>'}</section>`; }).join('') : '<p class="empty">Your stack is empty. Open a challenge, pick a stage, and it appears here.</p>';
 }
 function stats() { const t = { problems: S.problems.length, hacks: S.hacks.length, domains: new Set(S.problems.map(p => p.domain)).size }; $$('[data-n]').forEach(el => { const to = t[el.dataset.n], t0 = performance.now(); (function f(n) { const k = Math.min(1, (n - t0) / (RM ? 1 : 1400)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); }); }
 
@@ -323,6 +359,12 @@ function openDetail(kind, id) {
 function closeModels() { if (viewer) { viewer.dispose(); viewer = null; } }
 function closeAll() { closeModels(); $('#detail').hidden = true; $('#palette').hidden = true; $('#help').hidden = true; modalOpen = false; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 
+/* ───────── stack: drag a card to another stage ───────── */
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-drag]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); document.body.classList.add('dragging'); });
+document.addEventListener('dragend', () => { document.body.classList.remove('dragging'); $$('.dragging,.drop').forEach(x => x.classList.remove('dragging', 'drop')); });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.col'); if (!col || !document.body.classList.contains('dragging')) return; e.preventDefault(); $$('.col.drop').forEach(x => x !== col && x.classList.remove('drop')); col.classList.add('drop'); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.col'); if (!col) return; e.preventDefault(); const id = e.dataTransfer.getData('text/plain'), st = col.dataset.stage; if (!id || !st || S.stack[id] === st) return; stackSet(id, st); renderStack(); reveal(); burst(e.clientX, e.clientY, st === 'accomplished'); if (st === 'accomplished') toast('Mission accomplished 🚀'); });
+
 /* ───────── palette & dock shortcuts ───────── */
 let pal = [], palI = 0;
 function openPalette() { lastFocus = document.activeElement; $('#palette').hidden = false; modalOpen = true; $('#palInput').value = ''; palList(); $('#palInput').focus(); }
@@ -350,13 +392,13 @@ document.addEventListener('click', e => {
   else if (t.dataset.rm) { stackSet(t.dataset.rm, null); closeAll(); render(); toast('Removed from stack'); }
   else if (t.dataset.share) { const u = location.origin + '/#/challenges?c=' + encodeURIComponent(t.dataset.share); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link copied'), () => toast(u)); }
   else if (t.id === 'clrQ') { S.q = ''; S.domain = 'All'; if (hl) setHl(() => 0); render(); } else if (t.id === 'dClose' || t.id === 'hClose') closeAll();
-  else if (t.dataset.act) ACTIONS[t.dataset.act](); else if (t.dataset.i) pick(+t.dataset.i); else if (t.id === 'skip') endIntro();
+  else if (t.dataset.act) ACTIONS[t.dataset.act](); else if (t.dataset.i) pick(+t.dataset.i); else if (t.id === 'skip') endIntro(true);
 });
 $('#heroSearch').addEventListener('submit', e => { e.preventDefault(); S.q = $('#heroInput').value.trim(); S.domain = 'All'; location.hash = '#/challenges'; });
 $('#palInput').addEventListener('input', palList);
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName), mod = e.metaKey || e.ctrlKey || e.altKey;
-  if (INTRO.on && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endIntro(); }
+  if (INTRO.on && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endIntro(true); }
   if (e.key === 'Escape') return closeAll();
   if (!$('#palette').hidden) { if (e.key === 'ArrowDown') { palI = Math.min(pal.length - 1, palI + 1); paint(); e.preventDefault(); } else if (e.key === 'ArrowUp') { palI = Math.max(0, palI - 1); paint(); e.preventDefault(); } else if (e.key === 'Enter') pick(palI); return; }
   if (!$('#detail').hidden && e.key === 'Tab') { const f = $$('#detail button,#detail a'); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); } return; }
@@ -379,5 +421,5 @@ async function boot() {
   if (gl) buildConstellations(); stats(); go(); requestAnimationFrame(pill);
 }
 boot();
-window.__bf = { S, U, startIntro, endIntro, INTRO, open: openDetail, get scr() { return scr; }, get meta() { return meta; }, get hover() { return hover; }, get pr() { return pr; }, get fps() { return 1 / ema; } };
+window.__bf = { post: () => post, S, U, startIntro, endIntro, INTRO, open: openDetail, get scr() { return scr; }, get meta() { return meta; }, get hover() { return hover; }, get pr() { return pr; }, get fps() { return 1 / ema; } };
 })();
