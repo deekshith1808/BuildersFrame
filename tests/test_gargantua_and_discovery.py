@@ -344,25 +344,69 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
             with server._RATE_LIMIT_LOCK:
                 server.ENDPOINT_RATE_LIMITER.clear()
 
+    def test_security_fail_closed_dev_key_proxy_ip_and_https_cookie(self):
+        # 1. Hardcoded BF-DEV-2026 fallback is gone: fails closed when BUILDERSFRAME_DEV_KEY is unset or < 16 chars
+        with patch.object(server, 'DEV_VERIFICATION_KEY', ''), patch.dict(os.environ, {'BUILDERSFRAME_DEV_KEY': ''}, clear=False):
+            code, _, _ = dispatch_tornado(self.app, '/api/problems/pending', headers={'X-Dev-Key': 'BF-DEV-2026'})
+            assert code == 401
+
+        with patch.object(server, 'DEV_VERIFICATION_KEY', 'short-key'), patch.dict(os.environ, {'BUILDERSFRAME_DEV_KEY': 'short-key'}, clear=False):
+            code, _, _ = dispatch_tornado(self.app, '/api/problems/pending', headers={'X-Dev-Key': 'short-key'})
+            assert code == 401
+
+        strong_key = 'bf-strong-reviewer-secret-2026'
+        with patch.object(server, 'DEV_VERIFICATION_KEY', strong_key), patch.dict(os.environ, {'BUILDERSFRAME_DEV_KEY': strong_key}, clear=False):
+            code, _, _ = dispatch_tornado(self.app, '/api/problems/pending', headers={'X-Dev-Key': strong_key})
+            assert code == 200
+
+        # 2. Proxy IP resolution ignores X-Forwarded-For unless BF_TRUST_PROXY=1, and uses rightmost hop when trusted
+        class _Req:
+            def __init__(self, xff='', remote_ip='10.0.0.5'):
+                self.headers = {'X-Forwarded-For': xff}
+                self.remote_ip = remote_ip
+
+        with patch.dict(os.environ, {'BF_TRUST_PROXY': ''}, clear=False):
+            assert server._resolve_client_ip(_Req(xff='1.2.3.4, 203.0.113.9', remote_ip='10.0.0.5')) == '10.0.0.5'
+        with patch.dict(os.environ, {'BF_TRUST_PROXY': '1', 'BF_TRUST_PROXY_HOPS': '1'}, clear=False):
+            assert server._resolve_client_ip(_Req(xff='1.2.3.4, 203.0.113.9', remote_ip='10.0.0.5')) == '203.0.113.9'
+
+        # 3. Session cookie sets Secure only over HTTPS / trusted X-Forwarded-Proto=https
+        with patch.dict(os.environ, {'BF_TRUST_PROXY': '1'}, clear=False):
+            code_tls, hdrs_tls, _ = dispatch_tornado(
+                self.app,
+                '/api/auth/demo',
+                method='POST',
+                headers={'X-Forwarded-Proto': 'https'},
+                body='{}',
+            )
+            assert code_tls == 200
+            set_cookie_tls = hdrs_tls.get('Set-Cookie', '')
+            assert 'HttpOnly' in set_cookie_tls and 'Secure' in set_cookie_tls
+
+        code_plain, hdrs_plain, _ = dispatch_tornado(self.app, '/api/auth/demo', method='POST', body='{}')
+        assert code_plain == 200
+        set_cookie_plain = hdrs_plain.get('Set-Cookie', '')
+        assert 'HttpOnly' in set_cookie_plain and 'Secure' not in set_cookie_plain
+
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=6 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=7 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=6',
+            '/cosmos.css?v=7',
             '/vendor/three.min.js',
-            '/gargantua.js?v=6',
-            '/gargantua-shaders.js?v=6',
-            '/gargantua-camera.js?v=6',
-            '/models.js?v=6',
-            '/cosmos.js?v=6',
+            '/gargantua.js?v=7',
+            '/gargantua-shaders.js?v=7',
+            '/gargantua-camera.js?v=7',
+            '/models.js?v=7',
+            '/cosmos.js?v=7',
             'Space+Grotesk',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua.js?v=6') < html.index('/cosmos.js?v=6')
-        assert html.index('/gargantua-shaders.js?v=6') < html.index('/cosmos.js?v=6')
-        assert html.index('/gargantua-camera.js?v=6') < html.index('/cosmos.js?v=6')
-        assert html.index('/models.js?v=6') < html.index('/cosmos.js?v=6')
+        assert html.index('/gargantua.js?v=7') < html.index('/cosmos.js?v=7')
+        assert html.index('/gargantua-shaders.js?v=7') < html.index('/cosmos.js?v=7')
+        assert html.index('/gargantua-camera.js?v=7') < html.index('/cosmos.js?v=7')
+        assert html.index('/models.js?v=7') < html.index('/cosmos.js?v=7')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
@@ -384,7 +428,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         assert css_clean.count('{') == css_clean.count('}')
         for token in ('#02030a', '#ffb35c', '#9ed0ff', '[data-theme="light"]'):
             assert token in css, f'Missing theme token {token} in cosmos.css'
-        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.model-caption', '.load-more-btn', '.search-warn'):
+        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.ai-list', '.model-caption', '.load-more-btn', '.search-warn'):
             assert cls in css, f'Missing CSS rule {cls} in cosmos.css'
 
         # 3. Verify Gargantua geodesic pipeline, shaders, camera shots A-F, 36+ BFModels archetypes, and cosmos.js hooks serve 200 OK

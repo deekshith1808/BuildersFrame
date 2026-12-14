@@ -27,7 +27,7 @@ const S = {
   q: '', skills: new Set(), stack: {}, user: null, focus: null, skyMode: false,
   activeProblemId: null, activeHackathonId: null, aiBooted: false,
   aiHistory: [], aiProvidersLoaded: false,
-  chLimit: 24, hkLimit: 24, theme: 'dark'
+  chLimit: 24, hkLimit: 24, theme: 'dark', cityDistCity: '', cityDistMap: new Map()
 };
 let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [];
 let post = null, gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
@@ -917,11 +917,25 @@ function cityMatchesHack(h, city) {
 }
 const hCard = h => {
   const d = daysLeft(h);
-  const nearMatch = S.city !== 'All' && cityMatchesHack(h, S.city);
-  const onlineMatch = S.city !== 'All' && !nearMatch && String(h.format || '').toLowerCase().includes('online');
-  const distTag = nearMatch
-    ? `<span class="dist-tag">Near ${esc(S.city)}</span>`
-    : onlineMatch ? `<span class="dist-tag">Online · open from ${esc(S.city)}</span>` : '';
+  const city = (S.city || 'All').trim();
+  const distKm = (city !== 'All' && S.cityDistCity.toLowerCase() === city.toLowerCase() && S.cityDistMap.has(h.id))
+    ? S.cityDistMap.get(h.id) : null;
+  const nearMatch = city !== 'All' && cityMatchesHack(h, city);
+  const onlineMatch = city !== 'All' && !nearMatch && String(h.format || '').toLowerCase().includes('online');
+  let distTag = '';
+  if (city !== 'All' && city.toLowerCase() !== 'online') {
+    if (typeof distKm === 'number') {
+      distTag = distKm <= 5
+        ? `<span class="dist-tag">In ${esc(city)}</span>`
+        : `<span class="dist-tag">~${Math.round(distKm)} km from ${esc(city)}</span>`;
+    } else if (nearMatch) {
+      distTag = `<span class="dist-tag">Near ${esc(city)}</span>`;
+    } else if (onlineMatch) {
+      distTag = `<span class="dist-tag">Online · open from ${esc(city)}</span>`;
+    }
+  } else if (onlineMatch) {
+    distTag = `<span class="dist-tag">Online · open from ${esc(city)}</span>`;
+  }
   const canSave = Boolean(h.is_live_discovered && h.ephemeral && !h.saved_to_catalog);
   const tagName = canSave ? 'article' : 'button';
   const roleAttr = canSave ? ' role="button" tabindex="0"' : ' type="button"';
@@ -1012,12 +1026,25 @@ function render() {
     $('#fmtChips').innerHTML = fm.map(f => chip(f, S.fmt === f, `data-f="${esc(f)}"`)).join('');
     const key = h => { const d = daysLeft(h); return d == null ? 9e4 : d < 0 ? 5e4 - d : d; };
     const city = (S.city || 'All').trim();
+    const hasDist = city !== 'All' && city.toLowerCase() !== 'online' && S.cityDistCity.toLowerCase() === city.toLowerCase();
+    const getDist = h => (hasDist && S.cityDistMap.has(h.id)) ? S.cityDistMap.get(h.id) : null;
     const L = S.hacks
-      .filter(h => (S.fmt === 'All' || h.format === S.fmt) && (city === 'All' || cityMatchesHack(h, city) || String(h.format || '').toLowerCase().includes('online')))
+      .filter(h => {
+        if (S.fmt !== 'All' && h.format !== S.fmt) return false;
+        if (city === 'All') return true;
+        if (cityMatchesHack(h, city)) return true;
+        if (String(h.format || '').toLowerCase().includes('online')) return true;
+        const dk = getDist(h);
+        return typeof dk === 'number' && dk <= 650;
+      })
       .sort((a, b) => {
         if (city !== 'All') {
           const ma = cityMatchesHack(a, city) ? 0 : 1, mb = cityMatchesHack(b, city) ? 0 : 1;
           if (ma !== mb) return ma - mb;
+          const da = getDist(a), db = getDist(b);
+          if (da != null && db != null && Math.abs(da - db) > 5) return da - db;
+          if (da != null && db == null) return -1;
+          if (db != null && da == null) return 1;
         }
         return key(a) - key(b);
       });
@@ -1304,6 +1331,30 @@ async function saveDiscoveryItem(token, btnEl) {
   }
 }
 
+let citySyncToken = 0;
+async function syncCityHackathons(city) {
+  const c = (city || 'All').trim();
+  const tok = ++citySyncToken;
+  if (!c || c === 'All' || c.toLowerCase() === 'online') {
+    S.cityDistCity = '';
+    S.cityDistMap = new Map();
+    return;
+  }
+  try {
+    const res = await fetch(`/api/hackathons?city=${encodeURIComponent(c)}&sort=nearest&limit=150`);
+    if (!res.ok || tok !== citySyncToken) return;
+    const data = await res.json();
+    if (tok !== citySyncToken || !Array.isArray(data.hackathons)) return;
+    const distMap = new Map();
+    data.hackathons.forEach(h => {
+      if (typeof h.distance_km === 'number') distMap.set(h.id, h.distance_km);
+    });
+    S.cityDistCity = c;
+    S.cityDistMap = distMap;
+    if (route === 'hackathons') render();
+  } catch (e) {}
+}
+
 async function detectMyLocation() {
   const btn = $('#gpsBtn'), st = $('#locStatus');
   if (!navigator.geolocation) { toast('Geolocation is not supported in this browser'); return; }
@@ -1323,6 +1374,7 @@ async function detectMyLocation() {
           if (st) st.textContent = `Near ${data.city}${data.state ? ', ' + data.state : ''}`;
           toast(`Location locked: ${data.city}`);
           render();
+          syncCityHackathons(S.city);
         } else throw new Error('City lookup returned empty');
       } catch (e) {
         if (st) st.textContent = 'GPS unavailable';
@@ -1431,11 +1483,36 @@ function renderAiStarters(customList) {
   box.innerHTML = defaults.slice(0, 4).map(q => `<button type="button" data-ai-prompt="${esc(q)}">${esc(q)}</button>`).join('');
 }
 
-function formatAiReply(text) {
-  return esc(text)
+function formatInlineAi(escaped) {
+  return escaped
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-    .replace(/\r?\n/g, '<br>');
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+}
+
+function formatAiReply(text) {
+  const lines = String(text ?? '').split(/\r?\n/);
+  const out = [];
+  let inList = false;
+  const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    const bullet = line.match(/^\s*(?:[•\-\*]|\d+[.)])\s+(.+)$/);
+    const heading = !bullet && line.match(/^\s*#{1,3}\s+(.+)$/);
+    if (bullet) {
+      if (!inList) { out.push('<ul class="ai-list">'); inList = true; }
+      out.push(`<li>${formatInlineAi(esc(bullet[1]))}</li>`);
+    } else if (heading) {
+      closeList();
+      out.push(`<div class="ai-h">${formatInlineAi(esc(heading[1]))}</div>`);
+    } else if (!line.trim()) {
+      closeList();
+    } else {
+      closeList();
+      out.push(`<p class="ai-p">${formatInlineAi(esc(line))}</p>`);
+    }
+  }
+  closeList();
+  return out.join('') || formatInlineAi(esc(text));
 }
 
 function appendAiMsg(role, text, extra = {}) {
@@ -1642,7 +1719,7 @@ document.addEventListener('click', e => {
   }
   if (t.id === 'themeToggle') {
     applyTheme(S.theme === 'light' ? 'dark' : 'light');
-    toast(S.theme === 'light' ? 'Warm Vanilla light theme' : 'Deep Moonstone dark theme');
+    toast(S.theme === 'light' ? 'Warm Ivory light theme' : 'Obsidian Cosmos dark theme');
     return;
   }
   if (t.id === 'chLoadMore') { S.chLimit += 24; render(); return; }
@@ -1683,7 +1760,7 @@ document.addEventListener('click', e => {
     S.activeHackathonId = t.dataset.aiHack;
     return openAiDrawer(h ? `How should our team prepare for ${h.name} (${h.format}, ${h.location}) and which catalog challenges fit best?` : 'Help me prepare for this hackathon');
   }
-  if (t.dataset.city) { S.city = t.dataset.city; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); return; }
+  if (t.dataset.city) { S.city = t.dataset.city; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); syncCityHackathons(S.city); return; }
   if (t.dataset.pid && !t.classList.contains('scard')) return openDetail('p', t.dataset.pid);
   if (t.dataset.hid) return openDetail('h', t.dataset.hid);
   if (t.dataset.dom) { burst(e.clientX, e.clientY, true); return goDomain(t.dataset.dom); }
@@ -1748,7 +1825,7 @@ let cityTimer = null;
 $('#cityInput')?.addEventListener('input', e => {
   clearTimeout(cityTimer);
   const val = e.target.value.trim();
-  cityTimer = setTimeout(() => { S.city = val || 'All'; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); }, 150);
+  cityTimer = setTimeout(() => { S.city = val || 'All'; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); syncCityHackathons(S.city); }, 180);
 });
 
 $('#aiForm')?.addEventListener('submit', e => {

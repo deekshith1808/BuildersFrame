@@ -69,16 +69,31 @@ from backend.firebase_service import (
     sync_catalog_to_firestore as fb_sync_catalog_to_firestore,
 )
 
+_SHELL_PORT = (os.environ.get("PORT") or "").strip()
 load_dotenv_if_present()
 init_sentry()
 
 STATIC_DIR = os.path.join(BASE_DIR, 'static')
-STATIC_CACHE_VERSION = '20261214v4'
+STATIC_CACHE_VERSION = '20261214v7'
 SESSION_COOKIE_NAME = 'bf_session'
-DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026')
+DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', '').strip()
 PUBLIC_APPROVED_SQL = "COALESCE(moderation_status, 'published') IN ('published', 'approved')"
 SERVER_START_MONOTONIC = time.monotonic()
 IO_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=12)
+
+
+def _resolve_client_ip(request):
+    """Resolve the client IP, trusting only the configured rightmost proxy hop when BF_TRUST_PROXY=1."""
+    if os.environ.get("BF_TRUST_PROXY") == "1":
+        raw_xff = request.headers.get("X-Forwarded-For") or ""
+        parts = [p.strip() for p in raw_xff.split(",") if p.strip()]
+        if parts:
+            try:
+                hops = max(1, int(os.environ.get("BF_TRUST_PROXY_HOPS", "1") or 1))
+            except ValueError:
+                hops = 1
+            return parts[-hops] if len(parts) >= hops else parts[0]
+    return getattr(request, "remote_ip", None) or "127.0.0.1"
 
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
@@ -405,15 +420,19 @@ class BaseHandler(tornado.web.RequestHandler):
         )
         conn.commit()
         conn.close()
-        self.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, path="/", samesite="Lax", expires_days=14)
+        is_https = (
+            (getattr(self.request, "protocol", "") == "https")
+            or (
+                os.environ.get("BF_TRUST_PROXY") == "1"
+                and (self.request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower() == "https"
+            )
+            or (os.environ.get("BF_COOKIE_SECURE") == "1")
+        )
+        self.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, secure=is_https, path="/", samesite="Lax", expires_days=14)
         return token
 
     def get_client_ip(self):
-        if os.environ.get("BF_TRUST_PROXY") == "1":
-            forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            if forwarded:
-                return forwarded
-        return getattr(self.request, "remote_ip", None) or "127.0.0.1"
+        return _resolve_client_ip(self.request)
 
     def require_reviewer(self):
         user = self.get_current_user()
@@ -422,7 +441,8 @@ class BaseHandler(tornado.web.RequestHandler):
         dev_key = (self.request.headers.get("X-Dev-Key") or "").strip()
         if not dev_key and self.request.method in ("POST", "PUT", "PATCH"):
             dev_key = (self.get_json_body().get("dev_key") or "").strip()
-        if dev_key and DEV_VERIFICATION_KEY and hmac.compare_digest(dev_key, DEV_VERIFICATION_KEY):
+        expected_key = (os.environ.get("BUILDERSFRAME_DEV_KEY") or DEV_VERIFICATION_KEY or "").strip()
+        if len(expected_key) >= 16 and dev_key and hmac.compare_digest(dev_key, expected_key):
             return user or {"id": "key-reviewer", "full_name": "Authorized Reviewer", "email": "", "is_developer": True}
 
         if user:
@@ -2885,18 +2905,13 @@ class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
     def on_finish(self):
         start = getattr(self, "_req_start_monotonic", None)
         dur_ms = (time.monotonic() - start) * 1000.0 if start is not None else 0.0
-        client_ip = getattr(self.request, "remote_ip", None) or "127.0.0.1"
-        if os.environ.get("BF_TRUST_PROXY") == "1":
-            forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            if forwarded:
-                client_ip = forwarded
         TRAFFIC_MONITOR.record(
             path=getattr(self.request, "path", "/"),
             status=self.get_status(),
             duration_ms=dur_ms,
             cache_hit=False,
             rate_limited=False,
-            client_ip=client_ip,
+            client_ip=_resolve_client_ip(self.request),
             cache_checked=False,
         )
 
@@ -2960,7 +2975,7 @@ def make_app():
 if __name__ == '__main__':
     init_db()
     purge_expired_sessions_and_otps()
-    port = int(os.environ.get("PORT", 8000))
+    port = int(_SHELL_PORT or os.environ.get("PORT", 8000))
     app = make_app()
     app.listen(port)
     print(f"🚀 BuildersFrame Server running smoothly on http://localhost:{port}")

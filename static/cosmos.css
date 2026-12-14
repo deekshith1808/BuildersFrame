@@ -736,7 +736,36 @@ body.sky-mode [data-view=challenges] .sky-toggle{
   border:1px solid var(--line);
   color:var(--fg);
   border-bottom-left-radius:4px;
+  white-space:normal;
 }
+.ai-p{margin:0 0 7px}
+.ai-p:last-child{margin-bottom:0}
+.ai-h{
+  margin:9px 0 4px;
+  font:600 12px/1.35 var(--mono);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--amber);
+}
+.ai-h:first-child{margin-top:0}
+.ai-list{
+  margin:4px 0 8px;
+  padding-left:18px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.ai-list:last-child{margin-bottom:0}
+.ai-list li::marker{color:var(--amber)}
+.ai-msg code{
+  font:500 12px var(--mono);
+  padding:1px 6px;
+  border-radius:6px;
+  background:rgba(158,208,255,.12);
+  border:1px solid rgba(158,208,255,.22);
+  color:var(--ice);
+}
+.ai-msg strong{color:var(--vanilla);font-weight:600}
 .ai-cards{
   display:flex;
   flex-direction:column;
@@ -1174,6 +1203,10 @@ body.sky-mode [data-view=challenges] .sky-toggle{
 [data-theme="light"] .ai-form{background:#FFF6DC}
 [data-theme="light"] .ai-msg.user{background:#FFEBAF;border-color:#D8B866;color:#132C34}
 [data-theme="light"] .ai-msg.bot{background:#FFFFFF;border-color:rgba(19,44,52,.14);color:#132C34}
+[data-theme="light"] .ai-h{color:#266979}
+[data-theme="light"] .ai-msg strong{color:#132C34}
+[data-theme="light"] .ai-msg code{background:#E8F4F7;border-color:rgba(38,105,121,.25);color:#1D5361}
+[data-theme="light"] .ai-list li::marker{color:#266979}
 [data-theme="light"] .ai-card-link{background:#F4F9FA;border-color:rgba(76,157,176,.3);color:#132C34}
 [data-theme="light"] .ai-card-link:hover{background:#FFEBAF;border-color:#266979}
 [data-theme="light"] .ai-starters button{background:#FFFFFF;color:#2E525E;border-color:rgba(19,44,52,.18)}

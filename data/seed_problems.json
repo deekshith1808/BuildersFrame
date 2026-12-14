@@ -407,7 +407,7 @@
     "code": "SH2502",
     "title": "Autonomous 3D LiDAR-Inertial SLAM and Dynamic Obstacle Avoidance for Industrial AGVs in GPS-Denied Warehouses",
     "organization": "Caterpillar Inc. & Shaastra Autonomous Systems Lab",
-    "domain": "Smart Mobility",
+    "domain": "Smart Mobility & Transport",
     "category": "Both",
     "affected_group": "Factory floor workers, logistics operators, and heavy machinery facilities",
     "summary": "Engineer an onboard sensor fusion pipeline combining 3D LiDAR point clouds and 6-DOF IMU telemetry to achieve centimeter-accurate mapping and real-time obstacle avoidance around moving forklifts and personnel.",
