@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuildersFrame — Hackathon Challenge Discovery & Planning for Students</title>
+  <meta name="description" content="Explore sourced hackathon challenges, evaluate fit against your skills, track selected problems, and turn ideas into a focused first build plan.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230D1F25'/><path d='M22 34V22h12M78 34V22H66M22 66v12h12M78 66v12H66' stroke='%234C9DB0' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/><polygon points='50,27 70,39 70,61 50,73 30,61 30,39' stroke='%23FFEBAF' stroke-width='5.5' stroke-linejoin='round' fill='none'/><path d='M50 50v23M50 50l20-11M50 50L30 39' stroke='%238CC5D2' stroke-width='4.5' stroke-linecap='round' fill='none'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261210a">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('bf_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="intro-active">
+  <!-- Opening Intro: Cascading Light Fall -> Holographic BuildersFrame Title Projection -->
+  <div id="bfIntroOverlay" class="bf-intro-overlay active" role="dialog" aria-modal="true" aria-label="BuildersFrame opening animation">
+    <canvas id="bfIntroCanvas" class="bf-intro-canvas" aria-hidden="true"></canvas>
+    <div class="bf-intro-vignette" aria-hidden="true"></div>
+
+    <!-- Phase 1: Cascading Vertical Light Fall Curtain -->
+    <div class="bf-intro-light-curtain" aria-hidden="true">
+      <span class="intro-beam beam-1"></span>
+      <span class="intro-beam beam-2"></span>
+      <span class="intro-beam beam-3"></span>
+      <span class="intro-beam beam-4"></span>
+      <span class="intro-beam beam-5"></span>
+      <span class="intro-beam beam-6"></span>
+      <span class="intro-beam beam-7"></span>
+    </div>
+
+    <!-- Phase 2: Volumetric Projection Cone & BuildersFrame Title Projection -->
+    <div class="bf-intro-stage">
+      <div class="bf-intro-projector-cone" aria-hidden="true"></div>
+      <div class="bf-intro-floor-pool" aria-hidden="true"></div>
+
+      <div class="bf-intro-brand bf-intro-projected">
+        <p class="bf-intro-kicker" id="bfIntroTagline">COLLEGIATE HACKATHON &amp; PROJECT WORKSPACE</p>
+        <h2 class="bf-intro-wordmark bf-wordmark-projected" aria-label="BuildersFrame">
+          <span class="bf-word-left">BUILDERS</span><span class="bf-intro-wordmark-accent bf-word-right">FRAME</span>
+        </h2>
+        <div class="bf-intro-scan-bar" aria-hidden="true"></div>
+        <div class="bf-intro-pillars" aria-hidden="true">
+          <span>01 REAL PROBLEMS</span>
+          <span class="bf-pillar-dot"></span>
+          <span>02 CAMPUS SKILL FIT</span>
+          <span class="bf-pillar-dot"></span>
+          <span>03 PROTOTYPE SPRINT</span>
+        </div>
+        <div class="bf-intro-progress-track" aria-hidden="true">
+          <div class="bf-intro-progress-bar" id="bfIntroProgressBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bf-intro-top-actions">
+      <button type="button" id="bfIntroFastToggle" class="bf-intro-skip-btn bf-intro-fast-btn" onclick="toggleFastIntroPreference()" aria-pressed="false" title="Use a faster 0.75s light-fall sweep on future reloads">
+        Fast on reload: Off
+      </button>
+      <button type="button" id="bfIntroSkipBtn" class="bf-intro-skip-btn" onclick="skipOpening3DIntro()" aria-label="Skip opening animation">
+        Skip Intro <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var el = document.getElementById('bfIntroOverlay');
+        if (reduced && el) {
+          el.classList.remove('active');
+          document.body.classList.remove('intro-active');
+          return;
+        }
+        var name = sessionStorage.getItem('bf_welcome_name') || '';
+        var tag = document.getElementById('bfIntroTagline');
+        if (name && tag) {
+          tag.textContent = 'WELCOME BACK, ' + name.toUpperCase();
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+  <!-- Top App Navigation Bar -->
+  <header class="app-header">
+    <div class="header-container">
+      <button type="button" class="brand-wrapper" onclick="switchView('home')" aria-label="BuildersFrame home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/>
+            <polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/>
+            <path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">BuildersFrame</span>
+          <span class="brand-tagline">Student Challenge Workspace</span>
+        </span>
+      </button>
+
+      <!-- Desktop Navigation Tabs (with AnimatedBackground hover pill) -->
+      <nav class="main-nav" id="mainNav" data-mp-animated-bg="tab" aria-label="Primary sections">
+        <div class="nav-indicator-pill" id="navIndicatorPill" aria-hidden="true"></div>
+        <button type="button" class="nav-item active" data-view="home" onclick="switchView('home')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-item" data-view="discovery" onclick="switchView('discovery')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+          <span>Challenges</span>
+        </button>
+        <button type="button" class="nav-item" data-view="lab3d" onclick="switchView('lab3d')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 12v9M12 12l8-4.5M12 12L4 7.5"/></svg>
+          <span>3D Lab</span>
+        </button>
+        <button type="button" class="nav-item" data-view="matchmaker" onclick="switchView('matchmaker')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <span>Matchmaker</span>
+        </button>
+        <button type="button" class="nav-item" data-view="stack" onclick="switchView('stack')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="16" y="4" width="5" height="14" rx="1"/></svg>
+          <span>My Stack</span>
+          <span class="nav-badge" id="stackCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="hackathons" onclick="switchView('hackathons')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h3M8 17h6"/></svg>
+          <span>Hackathons</span>
+        </button>
+        <button type="button" class="nav-item" data-view="community" onclick="switchView('community')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1.1-4.8A8 8 0 1 1 21 12z"/></svg>
+          <span>Community</span>
+        </button>
+        <button type="button" class="nav-item" data-view="collaboration" onclick="switchView('collaboration')">
+          <svg class="ui-icon ui-icon-sm nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 19a4.5 4.5 0 0 1 5.5-3.2"/></svg>
+          <span>Teams</span>
+        </button>
+      </nav>
+
+      <!-- Header Actions & Mobile Menu Control -->
+      <div class="header-actions">
+        <div class="location-indicator desktop-only-control" title="Filter nearby hackathons and recommendations">
+          <label for="userLocationSelect" class="sr-only">Hub location</label>
+          <span class="loc-pin" aria-hidden="true">
+            <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          </span>
+          <select id="userLocationSelect" onchange="handleLocationChange(this.value)">
+            <option value="Coimbatore, Tamil Nadu" selected>Coimbatore, TN</option>
+            <option value="Chennai, Tamil Nadu">Chennai, TN</option>
+            <option value="Bengaluru, Karnataka">Bengaluru, KA</option>
+            <option value="Pan-India">Pan-India</option>
+            <option value="Global / Online">Global / Online</option>
+          </select>
+        </div>
+
+        <a href="/submit" class="btn btn-soft btn-sm desktop-only-control" id="headerAddProblemsBtn" title="Submit a real-world problem for reviewer approval">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Submit</span>
+        </a>
+
+        <button type="button" class="bf-cmd-trigger-btn desktop-only-control" id="headerCmdPaletteBtn" onclick="openCommandPalette()" aria-label="Open quick command palette" title="Quick Command Palette (⌘K / Ctrl+K)">
+          <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <kbd class="bf-cmd-kbd">⌘K</kbd>
+        </button>
+
+        <button type="button" class="bf-mode-switch" id="themeToggleBtn" role="switch" aria-checked="false" aria-label="Toggle light and dark mode" onclick="toggleTheme()" title="Toggle Light / Dark Mode">
+          <span class="bf-mode-track" aria-hidden="true">
+            <span class="bf-mode-stars">
+              <span class="bf-star s1"></span>
+              <span class="bf-star s2"></span>
+              <span class="bf-star s3"></span>
+            </span>
+            <span class="bf-mode-clouds">
+              <span class="bf-cloud c1"></span>
+              <span class="bf-cloud c2"></span>
+            </span>
+            <span class="bf-mode-thumb" id="themeToggleIcon">
+              <svg class="bf-mode-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.1M12 19.7v2.1M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2.2 12h2.1M19.7 12h2.1M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg>
+              <svg class="bf-mode-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+            </span>
+          </span>
+          <span class="sr-only" id="themeToggleLabel">Dark</span>
+        </button>
+
+        <div id="headerAuthContainer" class="desktop-only-control header-auth-container">
+          <a href="/login" class="btn btn-primary btn-sm" id="headerLoginLink">Sign In</a>
+        </div>
+
+        <button type="button" class="btn btn-outline btn-sm mobile-menu-toggle" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileNavDrawer" onclick="toggleMobileMenu()">
+          <span id="mobileMenuBtnLabel">Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Accessible Mobile / Tablet Navigation Drawer -->
+    <div class="mobile-nav-drawer" id="mobileNavDrawer" hidden>
+      <div class="mobile-nav-inner">
+        <nav class="mobile-nav-links" aria-label="Mobile navigation">
+          <button type="button" class="mobile-nav-item active" data-view="home" onclick="switchViewFromMobile('home')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg><span>Home</span></button>
+          <button type="button" class="mobile-nav-item" data-view="discovery" onclick="switchViewFromMobile('discovery')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>Explore Challenges</span></button>
+          <button type="button" class="mobile-nav-item" data-view="lab3d" onclick="switchViewFromMobile('lab3d')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 12v9M12 12l8-4.5M12 12L4 7.5"/></svg><span>3D Prototype Lab (10 Models)</span></button>
+          <button type="button" class="mobile-nav-item" data-view="matchmaker" onclick="switchViewFromMobile('matchmaker')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Skill Matchmaker</span></button>
+          <button type="button" class="mobile-nav-item" data-view="stack" onclick="switchViewFromMobile('stack')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="16" y="4" width="5" height="14" rx="1"/></svg>
+            <span>My Problem Stack</span>
+            <span class="nav-badge" id="mobileStackBadge">0</span>
+          </button>
+          <button type="button" class="mobile-nav-item" data-view="hackathons" onclick="switchViewFromMobile('hackathons')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Hackathons Radar</span></button>
+          <button type="button" class="mobile-nav-item" data-view="community" onclick="switchViewFromMobile('community')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1.1-4.8A8 8 0 1 1 21 12z"/></svg><span>Community Rooms</span></button>
+          <button type="button" class="mobile-nav-item" data-view="collaboration" onclick="switchViewFromMobile('collaboration')"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/></svg><span>Team Matcher</span></button>
+        </nav>
+
+        <div class="mobile-nav-utilities">
+          <div class="mobile-utility-row">
+            <label for="mobileLocationSelect">Location hub</label>
+            <select id="mobileLocationSelect" class="filter-select" onchange="syncLocationFromMobile(this.value)">
+              <option value="Coimbatore, Tamil Nadu" selected>Coimbatore, TN</option>
+              <option value="Chennai, Tamil Nadu">Chennai, TN</option>
+              <option value="Bengaluru, Karnataka">Bengaluru, KA</option>
+              <option value="Pan-India">Pan-India</option>
+              <option value="Global / Online">Global / Online</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="mobileCmdPaletteBtn" onclick="closeMobileMenu(); openCommandPalette();">
+            Quick Command Palette (⌘K)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="mobileFlashlightBtn" onclick="closeMobileMenu(); toggleFlashlightMode();">
+            Toggle Landing Flashlight Mode
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" id="mobileThemeToggleBtn" onclick="toggleTheme()">
+            Switch to Moonstone Dark Theme
+          </button>
+          <a href="/submit" class="btn btn-soft btn-sm" style="width:100%; justify-content:center;" onclick="closeMobileMenu();">
+            Submit a Real-World Problem
+          </a>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="closeMobileMenu(); openFetchModal();">
+            Sync Challenge Catalog
+          </button>
+          <div id="mobileAuthContainer" class="mobile-auth-container">
+            <a href="/login" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" id="mobileLoginLink">Sign In / Create Builder Account</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-container" id="mainContent">
+
+    <!-- 0. HOME PAGE VIEW (Clean, Fast 5-Section Editorial Flow) -->
+    <section id="homeView" class="view-section active" aria-label="BuildersFrame overview">
+      <div class="home-page-container">
+
+        <!-- 01. THREE.JS ANIMATED HERO STAGE -->
+        <div class="hero-stage" id="homeHeroStage" data-home-section="homeHeroStage">
+          <!-- Lightweight Three.js Hero 3D Spatial Animation (auto-pauses offscreen & on other tabs) -->
+          <canvas id="heroMeshCanvas" class="hero-mesh-canvas" aria-hidden="true"></canvas>
+          <!-- Lightweight pure-CSS vertical light-fall rays -->
+          <div class="bf-light-fall" aria-hidden="true">
+            <span class="light-ray ray-1"></span>
+            <span class="light-ray ray-3"></span>
+            <span class="light-ray ray-4"></span>
+          </div>
+
+          <div class="hero-editorial-grid">
+            <!-- Left Column: Sharp Value Prop, Actions & Direct Search -->
+            <div class="hero-copy-col">
+              <p class="hero-welcome-badge" id="homeHeroWelcome" style="display:none;"></p>
+              <p class="mp-text-loop-line" aria-label="Built for Student Builders, Hackathon Squads, Hardware Hackers, and Design Engineers">
+                <span>Built for</span>
+                <span class="mp-text-loop" id="mpHeroTextLoop" data-mp-text-loop>
+                  <span class="mp-text-loop-item is-active">Student Builders</span>
+                  <span class="mp-text-loop-item">Hackathon Squads</span>
+                  <span class="mp-text-loop-item">Hardware Hackers</span>
+                  <span class="mp-text-loop-item">Design Engineers</span>
+                </span>
+              </p>
+
+              <h1 class="home-hero-title">Find the challenge <span class="hero-accent-sweep">worth building.</span></h1>
+
+              <p class="home-hero-subtitle" data-mp-text-fade>
+                Browse sourced problem statements, match them against your college squad's skills, and ship a focused 36-hour prototype.
+              </p>
+
+              <div class="hero-cta-row">
+                <button type="button" class="btn btn-primary btn-lg glow-cta-btn" onclick="switchView('discovery')">
+                  <span>Explore challenges</span>
+                  <span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-lg" onclick="switchView('lab3d')">
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 12v9M12 12l8-4.5M12 12L4 7.5"/></svg>
+                  <span>Open 3D Lab (10 Models)</span>
+                </button>
+              </div>
+
+              <!-- Clean Search Input inside Hero -->
+              <form class="home-center-search-box" id="homeSearchForm" onsubmit="event.preventDefault(); handleHomeCenterSearch();" role="search" aria-label="Search challenges">
+                <div class="home-search-bar">
+                  <span class="hero-search-label" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+                  </span>
+                  <input type="text" id="homeSearchInput" class="home-search-input" placeholder="Code (SIH1601), keyword, or skill..." required autocomplete="off" onfocus="handleHomeSearchFocus()" onclick="handleHomeSearchFocus()" oninput="handleHomeSearchInput(this.value)" aria-label="Search problem statements by keyword, code, ministry, or skill">
+                  <button type="button" id="homeSearchClearBtn" class="search-clear-btn" onclick="clearHomeSearch()" style="display:none;" aria-label="Clear search">✕</button>
+                  <kbd class="search-key-badge" title="Press '/' to focus search">/</kbd>
+                  <button type="submit" class="home-search-btn">
+                    <span>Find</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <div id="homeSearchSuggestions" class="home-search-suggestions" role="listbox" aria-label="Matching challenges"></div>
+              </form>
+
+              <!-- Compact Live Metrics Strip -->
+              <div class="hero-student-strip" id="heroStudentStrip">
+                <span class="hero-strip-dot" aria-hidden="true"></span>
+                <span id="heroStudentStripText">Loading live student workspace metrics...</span>
+                <button type="button" class="hero-strip-link" onclick="scrollToHomeSection(event, 'studentSpotlightSection')">Meet Builders →</button>
+              </div>
+              <p class="bf-flashlight-clue" aria-hidden="true">// 01.TORCH_LOCK — SWEEP BEAM ACROSS THE 3D ORBITAL STAGE &amp; HIDDEN SPEC NOTES</p>
+            </div>
+
+            <!-- Right Column: Clean Interactive Workflow Card with 3D Perspective Tilt & BorderTrail -->
+            <div class="hero-frame-col">
+              <div class="builders-frame-widget tilt-3d-card mp-has-border-trail" id="buildersFrameVisual" aria-label="Interactive workflow preview">
+                <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+                <div class="frame-visual-banner">
+                  <img src="/images/hero-spatial-workspace.jpg?v=20261210a" alt="Isometric 3D BuildersFrame wireframe blueprint with microcontroller and solar microgrid" class="frame-banner-img" loading="eager" decoding="async" fetchpriority="high">
+                  <div class="frame-banner-overlay">
+                    <span class="frame-banner-tag">PROBLEM → FIT → SPRINT</span>
+                    <span class="frame-banner-sub">Interactive 3D Preview</span>
+                  </div>
+                </div>
+
+                <div class="frame-widget-header">
+                  <span style="display:inline-flex; align-items:center; gap:0.45rem;">
+                    <span class="hero-mini-3d-badge" aria-hidden="true">
+                      <span class="hero-mini-3d-cube"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                    </span>
+                    <span class="frame-label-mono">Sample workflow</span>
+                  </span>
+                  <div class="frame-stage-tabs" role="tablist" aria-label="BuildersFrame workflow steps">
+                    <button type="button" class="frame-tab active" role="tab" aria-selected="true" data-frame-step="problem" onclick="selectHeroFrameStep('problem')">01 Problem</button>
+                    <button type="button" class="frame-tab" role="tab" aria-selected="false" data-frame-step="fit" onclick="selectHeroFrameStep('fit')">02 Fit</button>
+                    <button type="button" class="frame-tab" role="tab" aria-selected="false" data-frame-step="plan" onclick="selectHeroFrameStep('plan')">03 Plan</button>
+                  </div>
+                </div>
+
+                <div class="frame-canvas-card" id="heroFrameCard">
+                  <div class="frame-panel active" id="framePanelProblem" role="tabpanel">
+                    <div class="frame-panel-meta">
+                      <span class="f-code-badge" id="heroFrameCode">SIH1601</span>
+                      <span class="frame-meta-note" id="heroFrameOrg">Ministry of Agriculture</span>
+                    </div>
+                    <h2 class="frame-panel-title" id="heroFrameTitle">Early Detection &amp; Advisory for Crop Pest Infestations</h2>
+                    <p class="frame-panel-summary" id="heroFrameSummary">
+                      Constraint: offline on-device inference, low-cost optics under ₹800, and local-language audio prompts.
+                    </p>
+                    <div class="frame-panel-footer">
+                      <span class="frame-detail-line"><strong>Affected group:</strong> <span id="heroFrameAffected">Smallholder farmers in delta &amp; drought districts</span></span>
+                    </div>
+                  </div>
+
+                  <div class="frame-panel" id="framePanelFit" role="tabpanel" hidden>
+                    <div class="frame-panel-meta">
+                      <span class="frame-score-pill">Deterministic Skill Fit</span>
+                      <span class="frame-meta-note">Weighted overlap formula</span>
+                    </div>
+                    <h2 class="frame-panel-title">See matched skills and gaps before committing</h2>
+                    <div class="frame-fit-rows" id="heroFrameFitRows">
+                      <div class="frame-fit-row ok"><span>Matched:</span> Python, OpenCV, Flutter</div>
+                      <div class="frame-fit-row gap"><span>Gap to fill:</span> Embedded C / ESP32 teammate</div>
+                    </div>
+                    <div class="frame-panel-footer">
+                      <button type="button" class="btn btn-soft btn-sm" onclick="switchView('matchmaker')">Run with your own skills →</button>
+                    </div>
+                  </div>
+
+                  <div class="frame-panel" id="framePanelPlan" role="tabpanel" hidden>
+                    <div class="frame-panel-meta">
+                      <span class="frame-score-pill">Suggested Starting Plan</span>
+                      <span class="frame-meta-note">Template-guided scaffold</span>
+                    </div>
+                    <h2 class="frame-panel-title">Move from problem brief to a focused first sprint</h2>
+                    <ul class="frame-plan-list">
+                      <li><span>01</span> Freeze 1 primary user flow &amp; test offline inference</li>
+                      <li><span>02</span> Review 2 historical student prototype constraints</li>
+                      <li><span>03</span> Save to My Stack &amp; export a 6-slide pitch outline</li>
+                    </ul>
+                    <div class="frame-panel-footer">
+                      <button type="button" class="btn btn-soft btn-sm" onclick="openHeroSamplePlan()">Inspect sample plan →</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean 5-Item Section Nav (with AnimatedBackground hover highlight) -->
+          <div class="hero-bottom-bar">
+            <nav class="hero-section-nav" id="homeSectionNav" data-mp-animated-bg="pill" aria-label="Home page sections">
+              <a href="#homeHeroStage" class="section-nav-link active" data-section-target="homeHeroStage" aria-current="true" onclick="scrollToHomeSection(event, 'homeHeroStage')">01 Overview</a>
+              <a href="#spatialShowcaseSection" class="section-nav-link" data-section-target="spatialShowcaseSection" onclick="scrollToHomeSection(event, 'spatialShowcaseSection')">02 3D Prototypes</a>
+              <a href="#discoverSection" class="section-nav-link" data-section-target="discoverSection" onclick="scrollToHomeSection(event, 'discoverSection')">03 Domains</a>
+              <a href="#campusJourneySection" class="section-nav-link" data-section-target="campusJourneySection" onclick="scrollToHomeSection(event, 'campusJourneySection')">04 Campus Squad</a>
+              <a href="#studentSpotlightSection" class="section-nav-link" data-section-target="studentSpotlightSection" onclick="scrollToHomeSection(event, 'studentSpotlightSection')">05 Builders</a>
+            </nav>
+
+            <div class="hero-bottom-actions">
+              <button type="button" class="flashlight-toggle-pill" id="flashlightToggleBtn" onclick="toggleFlashlightMode()" aria-pressed="false" title="Toggle interactive Flashlight Mode on the landing page (Shortcut: F)">
+                <svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-5 5-4 1-5 5 3 3 5-5 1-4 5-5-3-3z"/><path d="M15 3l6 6"/><path d="M9 3v2M3 9h2"/></svg>
+                <span id="flashlightToggleLabel">Flashlight</span>
+                <kbd class="flashlight-key-hint">F</kbd>
+              </button>
+              <a href="#spatialShowcaseSection" class="scroll-cue-btn" onclick="scrollToHomeSection(event, 'spatialShowcaseSection')">
+                <span>Explore 3D Lab</span>
+                <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- INFINITE SLIDER: Verified Hackathon Tracks & College Engineering Stacks -->
+        <div class="mp-infinite-slider-band" id="mpTechSliderSection" data-mp-in-view aria-label="Supported hackathon tracks and engineering stacks">
+          <p class="mp-slider-kicker">Curated Tracks &amp; Builder Stacks</p>
+          <div class="mp-infinite-slider">
+            <div class="mp-slider-track">
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Smart India Hackathon</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>ISRO BAH 2026</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>IITM Shaastra</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Three.js 3D Lab</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>ESP32 &amp; LoRaWAN</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>PyTorch &amp; OpenCV</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>FastAPI &amp; Tornado</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Flutter &amp; React</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>PostGIS / DEM</span>
+              <span class="mp-slider-chip"><span class="mp-slider-dot"></span>YOLOv11 Edge CV</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Smart India Hackathon</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>ISRO BAH 2026</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>IITM Shaastra</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Three.js 3D Lab</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>ESP32 &amp; LoRaWAN</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>PyTorch &amp; OpenCV</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>FastAPI &amp; Tornado</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Flutter &amp; React</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>PostGIS / DEM</span>
+              <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>YOLOv11 Edge CV</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 02. 3D PROTOTYPE LAB LAUNCHER, VISUAL TRACKS & LIVE METRICS -->
+        <section id="spatialShowcaseSection" class="home-narrative-section gsap-scroll-section" data-home-section="spatialShowcaseSection">
+          <div class="home-section-title-wrap" data-mp-in-view>
+            <p class="section-kicker">Dedicated 3D Prototype Lab</p>
+            <h2 class="home-section-title" data-mp-text-fade>Inspect 10 real problem systems in 3D</h2>
+            <p class="home-section-sub">Open our dedicated Three.js 3D Lab to rotate, zoom, and inspect 10 interactive engineering prototypes directly linked to BuildersFrame problem statements.</p>
+            <p class="bf-flashlight-clue" aria-hidden="true">// 02.CAD_SCAN — DRAG THE 3D TURNTABLE 360° OR INSPECT ALL 10 MODELS IN 3D LAB</p>
+          </div>
+
+          <div class="lab3d-teaser-banner mp-has-border-trail" data-mp-in-view>
+            <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+            <div class="lab3d-teaser-copy">
+              <span class="principle-tag">10 Interactive Three.js Models</span>
+              <h3>From Crop Drones &amp; Solar Microgrids to EEG Headsets &amp; LiDAR Rovers</h3>
+              <p>Every 3D model maps to a live catalog statement (SIH1601, SIH1804, SH2502, SH2501, SH2503, SIH26192, BAH2611, SIH1645, SIH1710, BF311) with wireframe inspection, zoom controls, and 1-click dossier launch.</p>
+              <div class="lab3d-teaser-chips" aria-label="Featured 3D models" style="margin-top:0.25rem;">
+                <button type="button" class="home-chip" onclick="openLab3DModel('agri_drone')">01 Agri Drone</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('solar_microgrid')">02 Solar &amp; Wind Grid</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('slam_rover')">03 LiDAR SLAM Rover</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('eeg_bci')">04 EEG BCI Headset</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('pipeline_leak')">05 Pipeline Acoustic Node</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('flood_drone_map')">06 Flood Rescue Map</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('earth_satellite')">07 ISRO Earth Satellite</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('rail_track_node')">08 Road Hazard Scanner</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('bio_coldchain')">09 Bio Cold-Chain Pod</button>
+                <button type="button" class="home-chip" onclick="openLab3DModel('tactile_stem_pad')">10 Tactile STEM Pad</button>
+              </div>
+              <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.55rem;">
+                <button type="button" class="btn btn-primary" onclick="switchView('lab3d')"><span>Launch Full 3D Lab</span> <span class="btn-arrow" aria-hidden="true">→</span></button>
+                <button type="button" class="btn btn-outline" onclick="openActiveTurntableInLab()">Inspect Active Model in Lab</button>
+              </div>
+            </div>
+
+            <!-- Live Animated 3D Prototype Turntable right on the Landing Page -->
+            <div class="home-3d-turntable-card">
+              <div class="home-3d-turntable-stage" id="home3dTurntableStage">
+                <div class="home-3d-turntable-hud">
+                  <span class="home-3d-hud-tag" id="home3dTurntableTag">01 • SIH1601 Crop Drone</span>
+                  <span class="home-3d-hud-hint">Drag 360°</span>
+                </div>
+                <canvas id="home3dTurntableCanvas" class="home-3d-turntable-canvas" aria-label="Animated 3D engineering prototype turntable"></canvas>
+                <div class="home-3d-turntable-dots" role="tablist" aria-label="Switch landing 3D prototype">
+                  <button type="button" class="home-3d-dot-btn active" data-turntable-idx="0" onclick="selectHome3DTurntable(0)">01 Drone</button>
+                  <button type="button" class="home-3d-dot-btn" data-turntable-idx="1" onclick="selectHome3DTurntable(1)">02 Microgrid</button>
+                  <button type="button" class="home-3d-dot-btn" data-turntable-idx="2" onclick="selectHome3DTurntable(2)">03 EEG BCI</button>
+                  <button type="button" class="home-3d-dot-btn" data-turntable-idx="3" onclick="selectHome3DTurntable(3)">04 Satellite</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="visual-gallery-grid visual-gallery-4col" data-mp-animated-group>
+            <button type="button" class="visual-cue-card tilt-3d-card" data-morph-key="agri_energy" onclick="openMorphingDialog(this, 'agri_energy')" aria-haspopup="dialog" aria-label="Expand Agriculture and Microgrids blueprint details">
+              <div class="visual-cue-media">
+                <img src="/images/domain-agri-energy.svg?v=20261210a" alt="Isometric smart agriculture greenhouse and solar microgrid blueprint" loading="lazy" decoding="async">
+                <span class="visual-cue-chip">AgriTech + Energy</span>
+              </div>
+              <div class="visual-cue-body">
+                <div class="visual-cue-footer-row">
+                  <div>
+                    <h4>Agriculture &amp; Microgrids</h4>
+                    <p>Crop pest advisory, soil telemetry, and solar forecasting.</p>
+                  </div>
+                  <span class="mp-morph-plus-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="visual-cue-card tilt-3d-card" data-morph-key="health_mobility" onclick="openMorphingDialog(this, 'health_mobility')" aria-haspopup="dialog" aria-label="Expand Biomedical and Mobility blueprint details">
+              <div class="visual-cue-media">
+                <img src="/images/domain-health-mobility.svg?v=20261210a" alt="Isometric healthcare diagnostic telemetry, mobility route network, and security shield" loading="lazy" decoding="async">
+                <span class="visual-cue-chip">Health + Mobility</span>
+              </div>
+              <div class="visual-cue-body">
+                <div class="visual-cue-footer-row">
+                  <div>
+                    <h4>Biomedical &amp; Mobility</h4>
+                    <p>EEG decoding, cold-chain loggers, and SLAM rovers.</p>
+                  </div>
+                  <span class="mp-morph-plus-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="visual-cue-card tilt-3d-card" data-morph-key="disaster_stem" onclick="openMorphingDialog(this, 'disaster_stem')" aria-haspopup="dialog" aria-label="Expand Disaster, Water and STEM blueprint details">
+              <div class="visual-cue-media">
+                <img src="/images/domain-edu-disaster.svg?v=20261210a" alt="Isometric aerial disaster mapping drone, clean water sensor, and offline STEM node" loading="lazy" decoding="async">
+                <span class="visual-cue-chip">Disaster + STEM</span>
+              </div>
+              <div class="visual-cue-body">
+                <div class="visual-cue-footer-row">
+                  <div>
+                    <h4>Disaster, Water &amp; STEM</h4>
+                    <p>Flood routing, leak sensors, and accessible learning.</p>
+                  </div>
+                  <span class="mp-morph-plus-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="visual-cue-card tilt-3d-card" data-morph-key="student_builders" onclick="openMorphingDialog(this, 'student_builders')" aria-haspopup="dialog" aria-label="Expand Student Builders showcase details">
+              <div class="visual-cue-media">
+                <img src="/images/student-builders-lab.svg?v=20261210a" alt="Student hackathon team collaborating around a 3D holographic workbench" loading="lazy" decoding="async">
+                <span class="visual-cue-chip">Student Visibility</span>
+              </div>
+              <div class="visual-cue-body">
+                <div class="visual-cue-footer-row">
+                  <div>
+                    <h4>Student Builders</h4>
+                    <p>Showcase your skills, GitHub, and team availability.</p>
+                  </div>
+                  <span class="mp-morph-plus-btn" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Clean 4-Metric Live Catalog Bar -->
+          <div class="home-stats-strip" data-mp-animated-group aria-label="Live catalog metrics">
+            <button type="button" class="stat-strip-item" onclick="switchView('discovery')">
+              <strong id="statNumberProblems">—</strong>
+              <span>Curated Challenges</span>
+            </button>
+            <button type="button" class="stat-strip-item" onclick="switchView('hackathons')">
+              <strong id="statNumberHackathons">—</strong>
+              <span>Tracked Hackathons</span>
+            </button>
+            <button type="button" class="stat-strip-item" onclick="switchView('stack')">
+              <strong id="statNumberStack">—</strong>
+              <span>In Your Stack</span>
+            </button>
+            <button type="button" class="stat-strip-item" onclick="openFetchModal()">
+              <strong id="statCatalogChecked">—</strong>
+              <span>Latest Record Check</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 03. EXPLORE BY ACADEMIC GOAL, FEATURED CAROUSEL & FLOWING DOMAIN MENU -->
+        <section id="discoverSection" class="home-narrative-section gsap-scroll-section" data-home-section="discoverSection">
+          <div class="home-section-title-wrap" data-mp-in-view>
+            <p class="section-kicker">Challenge Discovery</p>
+            <h2 class="home-section-title" data-mp-text-fade>Start by college goal or problem domain</h2>
+            <p class="home-section-sub">Pick a student preset, browse the spotlight carousel, or hover any domain track below to jump straight into filtered challenges.</p>
+            <p class="bf-flashlight-clue" aria-hidden="true">// 03.BUILDER_KEY — PRESS '/' TO SEARCH • 'F' OR 'ESC' TO EXIT FLASHLIGHT</p>
+          </div>
+
+          <!-- Compact 1-Click Academic Presets (AnimatedGroup staggered reveal) -->
+          <div class="campus-scenarios-strip" data-mp-animated-group aria-label="Quick college student scenarios">
+            <button type="button" class="campus-scenario-card" onclick="applyAcademicScenario('first_year')">
+              <div class="scenario-head-row">
+                <span class="scenario-kicker">Year 1–2</span>
+                <span class="scenario-icon-badge" aria-hidden="true"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+              </div>
+              <strong>First Hackathon Starter</strong>
+              <span>Scoped Beginner software challenges.</span>
+            </button>
+            <button type="button" class="campus-scenario-card" onclick="applyAcademicScenario('capstone')">
+              <div class="scenario-head-row">
+                <span class="scenario-kicker">Year 3–4</span>
+                <span class="scenario-icon-badge" aria-hidden="true"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5v5.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5.5"/></svg></span>
+              </div>
+              <strong>Capstone / Mini-Project</strong>
+              <span>High-evidence verified problem briefs.</span>
+            </button>
+            <button type="button" class="campus-scenario-card" onclick="applyAcademicScenario('hardware_lab')">
+              <div class="scenario-head-row">
+                <span class="scenario-kicker">ECE / EEE / IoT</span>
+                <span class="scenario-icon-badge" aria-hidden="true"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>
+              </div>
+              <strong>Hardware &amp; Sensor Lab</strong>
+              <span>ESP32, telemetry &amp; hybrid prototypes.</span>
+            </button>
+            <button type="button" class="campus-scenario-card" onclick="applyAcademicScenario('sih_squad')">
+              <div class="scenario-head-row">
+                <span class="scenario-kicker">National Track</span>
+                <span class="scenario-icon-badge" aria-hidden="true"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1 0-4h2M18 9h2a2 2 0 0 0 0-4h-2"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v4M8 20h8"/></svg></span>
+              </div>
+              <strong>Smart India Hackathon</strong>
+              <span>Ministry briefs with 6-slide pitch export.</span>
+            </button>
+          </div>
+
+          <!-- MOTION PRIMITIVES CAROUSEL: Spotlight Real Problem Statements -->
+          <div class="mp-carousel-shell" id="mpFeaturedCarousel" data-mp-in-view aria-label="Featured problem statements carousel">
+            <div class="mp-carousel-header">
+              <div>
+                <span class="frame-label-mono">SPOTLIGHT CHALLENGE CAROUSEL</span>
+                <h3 style="font-size:1.02rem; margin-top:0.18rem;">High-impact statements ready for a 36-hour sprint</h3>
+              </div>
+              <div class="mp-carousel-controls">
+                <button type="button" class="btn btn-outline btn-sm" onclick="stepFeaturedCarousel(-1)" aria-label="Previous featured challenges">←</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="stepFeaturedCarousel(1)" aria-label="Next featured challenges">→</button>
+              </div>
+            </div>
+            <div class="mp-carousel-viewport">
+              <div class="mp-carousel-track" id="mpFeaturedCarouselTrack">
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>SIH1601</span><span>Smart Agriculture</span></div>
+                  <h4>Edge-AI Crop Pest Detection &amp; Advisory</h4>
+                  <p>Offline mobile vision &amp; low-cost optics helping smallholder farmers identify early pest infestations.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('sih-1601')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('agri_drone')">3D Model</button>
+                  </div>
+                </article>
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>SIH1804</span><span>Renewable Energy</span></div>
+                  <h4>Rural Campus P2P Solar Micro-Grid</h4>
+                  <p>Forecast rooftop generation, schedule battery dispatch, and balance peak lab loads dynamically.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('sih-1804')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('solar_microgrid')">3D Model</button>
+                  </div>
+                </article>
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>SH2502</span><span>Smart Mobility</span></div>
+                  <h4>3D LiDAR-Inertial SLAM for GPS-Denied AGVs</h4>
+                  <p>Real-time obstacle avoidance and mapping for autonomous industrial &amp; campus warehouse rovers.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('shaastra-2502')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('slam_rover')">3D Model</button>
+                  </div>
+                </article>
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>SH2501</span><span>Healthcare &amp; Bio</span></div>
+                  <h4>Non-Invasive EEG BCI Assistive Control</h4>
+                  <p>Decode multi-channel motor imagery EEG waveforms for affordable assistive communication rigs.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('shaastra-2501')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('eeg_bci')">3D Model</button>
+                  </div>
+                </article>
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>BAH2611</span><span>ISRO Space Tech</span></div>
+                  <h4>Cross-Modal Satellite Imagery Retrieval</h4>
+                  <p>Fuse optical and SAR multi-sensor Earth-observation frames for fast geospatial change retrieval.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('isro-bah26-11')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('earth_satellite')">3D Model</button>
+                  </div>
+                </article>
+                <article class="mp-carousel-slide">
+                  <div class="mp-carousel-meta"><span>BF311</span><span>Smart Education</span></div>
+                  <h4>Tactile &amp; Audio STEM Diagram Converter</h4>
+                  <p>Convert circuits, math graphs, and geometry into refreshable Braille relief &amp; audio prompts.</p>
+                  <div style="display:flex; gap:0.4rem; margin-top:0.3rem;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="openProblemDossier('bf-311')">Brief →</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openLab3DModel('tactile_stem_pad')">3D Model</button>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div class="mp-carousel-dots" id="mpFeaturedCarouselDots" role="tablist" aria-label="Carousel pages"></div>
+          </div>
+
+          <!-- Kinetic Flowing Domain Explorer Menu (No duplicate card grid below) -->
+          <div class="flowing-menu-shell" aria-label="Flowing domain explorer menu">
+            <div class="flowing-menu-top">
+              <span class="frame-label-mono">FLOWING DOMAIN EXPLORER</span>
+              <span class="frame-label-mono">Hover or tap a track to open challenges →</span>
+            </div>
+            <div class="flowing-menu-list" id="flowingDomainMenu">
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Smart Agriculture')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">01</span>
+                  <span class="flowing-title">Smart Agriculture</span>
+                  <span class="flowing-count" data-domain-count="Smart Agriculture">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Smart Agriculture • Crop Pest CV • Soil IoT • Offline Advisory •</span>
+                    <span>Smart Agriculture • Crop Pest CV • Soil IoT • Offline Advisory •</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Smart Mobility & Transport')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">02</span>
+                  <span class="flowing-title">Smart Mobility &amp; Transport</span>
+                  <span class="flowing-count" data-domain-count="Smart Mobility">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Smart Mobility • Pothole Telemetry • Rail Diagnostics • Warehouse AGVs •</span>
+                    <span>Smart Mobility • Pothole Telemetry • Rail Diagnostics • Warehouse AGVs •</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Healthcare & Biomedical')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">03</span>
+                  <span class="flowing-title">Healthcare &amp; Biomedical</span>
+                  <span class="flowing-count" data-domain-count="Healthcare & Biomedical">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Healthcare &amp; Bio • Cold-Chain Sensors • ISL Triage • Wearable EEG •</span>
+                    <span>Healthcare &amp; Bio • Cold-Chain Sensors • ISL Triage • Wearable EEG •</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Renewable Energy')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">04</span>
+                  <span class="flowing-title">Renewable Energy</span>
+                  <span class="flowing-count" data-domain-count="Renewable Energy">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Renewable Energy • Campus Microgrids • Solar Forecasting • Carbon Ledger •</span>
+                    <span>Renewable Energy • Campus Microgrids • Solar Forecasting • Carbon Ledger •</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Cyber Security & Defence')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">05</span>
+                  <span class="flowing-title">Cyber Security &amp; Defence</span>
+                  <span class="flowing-count" data-domain-count="Cyber Security & Defence">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Cyber Security • Deepfake Audio Defense • Zero-Trust Forensics • Phishing Shield •</span>
+                    <span>Cyber Security • Deepfake Audio Defense • Zero-Trust Forensics • Phishing Shield •</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="flowing-menu-item" onclick="jumpToDomain('Disaster Management')">
+                <div class="flowing-item-base">
+                  <span class="flowing-idx">06</span>
+                  <span class="flowing-title">Disaster Relief, Water &amp; Education</span>
+                  <span class="flowing-count" data-domain-count="Disaster Management">—</span>
+                </div>
+                <div class="flowing-marquee" aria-hidden="true">
+                  <div class="flowing-marquee-track">
+                    <span>Disaster Relief • Flood Mapping • Clean Water Sensors • Offline STEM •</span>
+                    <span>Disaster Relief • Flood Mapping • Clean Water Sensors • Offline STEM •</span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04. COLLEGE SEMESTER JOURNEY & SQUAD ROLE BALANCE -->
+        <section id="campusJourneySection" class="home-narrative-section gsap-scroll-section" data-home-section="campusJourneySection">
+          <div class="home-section-title-wrap" data-mp-in-view>
+            <p class="section-kicker">College Build Track</p>
+            <h2 class="home-section-title" data-mp-text-fade>From semester mini-project to demo day</h2>
+            <p class="home-section-sub">Check your squad's role coverage and move smoothly from problem selection to a 6-slide pitch outline.</p>
+          </div>
+
+          <div class="campus-timeline-grid" id="campusTimelineGrid" data-mp-animated-group>
+            <article class="campus-step-card">
+              <span class="campus-step-badge">SEM 1–3</span>
+              <h3>First Hackathon</h3>
+              <p>Pick Beginner software challenges scoped for one weekend.</p>
+              <button type="button" class="pillar-action-link" onclick="applyAcademicScenario('first_year')">Starter picks →</button>
+            </article>
+
+            <article class="campus-step-card">
+              <span class="campus-step-badge">SEM 4–5</span>
+              <h3>Skill Fit Check</h3>
+              <p>Score problems deterministically against your team's real skills.</p>
+              <button type="button" class="pillar-action-link" onclick="switchView('matchmaker')">Run matchmaker →</button>
+            </article>
+
+            <article class="campus-step-card">
+              <span class="campus-step-badge">36H SPRINT</span>
+              <h3>Stack &amp; Pitch Deck</h3>
+              <p>Track your 5-step readiness checklist and export SIH slides.</p>
+              <button type="button" class="pillar-action-link" onclick="switchView('stack')">Open My Stack →</button>
+            </article>
+
+            <article class="campus-step-card">
+              <span class="campus-step-badge">SEM 6–8</span>
+              <h3>Capstone &amp; Portfolio</h3>
+              <p>Showcase your GitHub and availability in the Student Spotlight.</p>
+              <button type="button" class="pillar-action-link" onclick="openProfileModal()">Edit public card →</button>
+            </article>
+          </div>
+
+          <div class="squad-balance-card mp-has-border-trail" id="squadBalanceCard" data-mp-in-view>
+            <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+            <div class="squad-balance-copy">
+              <span class="principle-tag">Campus Squad Balance Check</span>
+              <h3 style="font-size:1.08rem; margin-top:0.35rem;">Toggle the roles covered in your college team</h3>
+              <div class="squad-role-pills" id="squadRolePills" role="group" aria-label="Select roles in your college squad">
+                <button type="button" class="squad-role-pill active" data-squad-role="frontend" onclick="toggleSquadRole('frontend')">Frontend / UI</button>
+                <button type="button" class="squad-role-pill active" data-squad-role="backend" onclick="toggleSquadRole('backend')">Backend / API</button>
+                <button type="button" class="squad-role-pill active" data-squad-role="aiml" onclick="toggleSquadRole('aiml')">AI / ML / CV</button>
+                <button type="button" class="squad-role-pill" data-squad-role="iot" onclick="toggleSquadRole('iot')">Embedded / IoT (ECE)</button>
+                <button type="button" class="squad-role-pill" data-squad-role="pitch" onclick="toggleSquadRole('pitch')">Research &amp; Pitch</button>
+              </div>
+            </div>
+            <div class="squad-balance-meter">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                <strong id="squadVerdictTitle" style="font-size:0.94rem;">Software &amp; AI Track Ready</strong>
+                <span class="principle-tag" id="squadCoveragePct">3/5 Roles</span>
+              </div>
+              <div class="kanban-progress-track" style="height:7px; margin:0.5rem 0;">
+                <div class="kanban-progress-fill" id="squadMeterFill" style="width:60%;"></div>
+              </div>
+              <p id="squadVerdictNote" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                Strong for Software &amp; Edge-AI challenges. Add an Embedded / IoT teammate for Hardware tracks or recruit via Teams.
+              </p>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="matchProblemsForCampusSquad()">Match Problems →</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="switchView('collaboration')">Find Teammate</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOTION PRIMITIVES TRANSITION PANEL + ANIMATED BACKGROUND TABS: 3-Phase Hackathon Sprint Playbook -->
+          <div class="mp-playbook-card" id="mpPlaybookPanel" data-mp-in-view>
+            <div class="mp-playbook-top">
+              <div>
+                <span class="principle-tag">Transition Panel • Sprint Playbook</span>
+                <h3 style="font-size:1.05rem; margin-top:0.25rem;">How winning student teams use BuildersFrame</h3>
+              </div>
+              <div class="mp-playbook-tabs" id="mpPlaybookTabs" data-mp-animated-bg="tab" role="tablist" aria-label="Hackathon sprint phases">
+                <button type="button" class="mp-playbook-tab active" role="tab" aria-selected="true" data-playbook-idx="0" onclick="selectPlaybookPanel(0)">01 Pre-Hackathon</button>
+                <button type="button" class="mp-playbook-tab" role="tab" aria-selected="false" data-playbook-idx="1" onclick="selectPlaybookPanel(1)">02 36h Build Sprint</button>
+                <button type="button" class="mp-playbook-tab" role="tab" aria-selected="false" data-playbook-idx="2" onclick="selectPlaybookPanel(2)">03 Jury Demo &amp; Pitch</button>
+              </div>
+            </div>
+
+            <div class="mp-transition-panel-body">
+              <div class="mp-transition-pane active" data-playbook-pane="0" role="tabpanel">
+                <div>
+                  <h4 style="font-size:1rem;">Shortlist 3 viable problems before Day 1</h4>
+                  <ul class="mp-playbook-points">
+                    <li><span>01</span> Run the deterministic Skill Matchmaker with your squad's real tech stack.</li>
+                    <li><span>02</span> Compare up to 3 statements side-by-side on difficulty, hardware BOM &amp; constraints.</li>
+                    <li><span>03</span> Inspect the linked 3D Lab prototype to verify subsystem feasibility in 60 seconds.</li>
+                  </ul>
+                </div>
+                <div class="mp-playbook-callout">
+                  <span class="frame-label-mono">RECOMMENDED START</span>
+                  <strong style="font-size:0.9rem;">Lock your Top 3 in My Stack</strong>
+                  <p style="font-size:0.78rem; color:var(--text-muted);">Drag shortlisted problems from Exploring → Validating as your mentor signs off.</p>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="switchView('matchmaker')">Open Skill Matchmaker →</button>
+                </div>
+              </div>
+
+              <div class="mp-transition-pane" data-playbook-pane="1" role="tabpanel" hidden>
+                <div>
+                  <h4 style="font-size:1rem;">Stay focused during the 36-hour build window</h4>
+                  <ul class="mp-playbook-points">
+                    <li><span>01</span> Follow the 5-step readiness checklist inside each problem dossier (evidence, scope, repo).</li>
+                    <li><span>02</span> Share architecture blockers and verified datasets inside per-problem Community Rooms.</li>
+                    <li><span>03</span> Recruit missing ECE/UI/ML teammates directly from the Student Builders Directory.</li>
+                  </ul>
+                </div>
+                <div class="mp-playbook-callout">
+                  <span class="frame-label-mono">SPRINT EXECUTION</span>
+                  <strong style="font-size:0.9rem;">Track every milestone in one Kanban</strong>
+                  <p style="font-size:0.78rem; color:var(--text-muted);">Keep notes, target hackathon dates, and stage progress synced to your account.</p>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="switchView('stack')">Open My Problem Stack →</button>
+                </div>
+              </div>
+
+              <div class="mp-transition-pane" data-playbook-pane="2" role="tabpanel" hidden>
+                <div>
+                  <h4 style="font-size:1rem;">Walk into jury evaluation with clear proof</h4>
+                  <ul class="mp-playbook-points">
+                    <li><span>01</span> Export the structured 6-slide SIH Pitch Outline directly from any problem brief.</li>
+                    <li><span>02</span> Show judges the interactive 3D Lab wireframe &amp; subsystem breakdown during Q&amp;A.</li>
+                    <li><span>03</span> Publish your GitHub link on your public Builder Card for recruiters &amp; college leads.</li>
+                  </ul>
+                </div>
+                <div class="mp-playbook-callout">
+                  <span class="frame-label-mono">DEMO DAY READY</span>
+                  <strong style="font-size:0.9rem;">Present with interactive 3D visuals</strong>
+                  <p style="font-size:0.78rem; color:var(--text-muted);">Rotate, zoom, and toggle wireframe mode live in front of hackathon mentors.</p>
+                  <button type="button" class="btn btn-soft btn-sm" onclick="switchView('lab3d')">Launch 3D Prototype Lab →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 05. STUDENT BUILDERS SPOTLIGHT, DISCLOSURES & WORKSPACE FOOTER CTA -->
+        <section id="studentSpotlightSection" class="home-narrative-section gsap-scroll-section" data-home-section="studentSpotlightSection">
+          <div class="home-section-title-wrap" data-mp-in-view>
+            <p class="section-kicker">Student Visibility</p>
+            <h2 class="home-section-title" data-mp-text-fade>Active student builders &amp; squads</h2>
+            <p class="home-section-sub">Publish your skills and GitHub link so nearby college teams can discover and recruit you.</p>
+          </div>
+
+          <div class="student-visibility-banner" id="studentVisibilityBanner">
+            <div class="student-vis-left">
+              <img src="/images/student-builders-lab.svg?v=20261210a" alt="Student builders collaborating at a blueprint table" class="student-vis-thumb" loading="lazy" decoding="async">
+              <div>
+                <span class="principle-tag" id="myVisibilityStatusPill">Student Visibility</span>
+                <h3 id="myVisibilityHeadline" style="font-size:1.04rem; margin-top:0.3rem;">Showcase your builder profile on BuildersFrame</h3>
+                <p id="myVisibilitySubtext" style="font-size:0.82rem; color:var(--text-muted); margin-top:0.18rem;">
+                  Add your core skills, availability status, and GitHub link (your email stays private).
+                </p>
+              </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="visibilityActionBtn" onclick="openProfileModal()">Edit My Public Card</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openStudentDirectoryInTeams()">All Builders →</button>
+            </div>
+          </div>
+
+          <div id="homeStudentSpotlightGrid" class="student-spotlight-grid">
+            <div style="grid-column:1/-1; text-align:center; padding:1.5rem; color:var(--text-subtle); font-size:0.86rem;">
+              Loading active student builders...
+            </div>
+          </div>
+
+          <!-- MOTION PRIMITIVES DISCLOSURES: Quick Student FAQ & Verification Notes -->
+          <div class="mp-disclosure-wrap" id="mpDisclosuresGrid" data-mp-in-view>
+            <span class="frame-label-mono">QUICK DISCLOSURES • HOW BUILDERSFRAME WORKS</span>
+            <div class="mp-disclosure-grid">
+              <div class="mp-disclosure-item open">
+                <button type="button" class="mp-disclosure-trigger" aria-expanded="true" onclick="toggleDisclosureItem(this)">
+                  <span>How does Skill Matchmaker score each problem?</span>
+                  <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="mp-disclosure-content">
+                  <div class="mp-disclosure-inner">
+                    <p>Matching uses a transparent, weighted heuristic (skill overlap, domain affinity, difficulty readiness, and squad size fit) — never opaque guesswork — and displays the exact score breakdown on every card.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mp-disclosure-item">
+                <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+                  <span>How are the 78+ problem statements curated?</span>
+                  <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="mp-disclosure-content">
+                  <div class="mp-disclosure-inner">
+                    <p>Catalog briefs come from verified Smart India Hackathon, ISRO BAH, IITM Shaastra, and curated student submissions that pass a protected editorial review queue before going live.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mp-disclosure-item">
+                <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+                  <span>How do the 10 3D Lab models help during hackathons?</span>
+                  <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="mp-disclosure-content">
+                  <div class="mp-disclosure-inner">
+                    <p>Each interactive Three.js prototype maps directly to a live problem brief so your squad can inspect mechanical, sensor, and telemetry subsystems in 360° wireframe mode before writing code or ordering parts.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mp-disclosure-item">
+                <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+                  <span>Is my personal email shared in the Student Spotlight?</span>
+                  <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="mp-disclosure-content">
+                  <div class="mp-disclosure-inner">
+                    <p>Never. Only your chosen display name, college, skills, availability status, short bio, and optional GitHub link appear in the public directory — and you can opt out anytime from Edit Profile.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Compact Quick-Jump Footer Strip -->
+          <div class="home-quick-footer-bar">
+            <div class="quick-footer-info">
+              <span class="principle-tag" id="homeEventsBadge">Tracking live events...</span>
+              <span style="font-size:0.84rem; color:var(--text-muted);">Pair your problem with upcoming deadlines, peer notes, or a clean starter brief.</span>
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('hackathons')">Hackathons Radar</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('community')">Community Rooms</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="replayOpening3DIntro()">Replay Intro</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- 0.5 DEDICATED 3D PROTOTYPE LAB VIEW (10 Interactive Problem-Statement Three.js Models) -->
+    <section id="lab3dView" class="view-section" aria-label="Interactive 3D prototype lab">
+      <div class="clean-hero-bar" data-mp-in-view>
+        <div class="hero-text-col">
+          <p class="mp-text-loop-line" style="margin-bottom:0.35rem;">
+            <span>Inspect live 3D</span>
+            <span class="mp-text-loop" data-mp-text-loop>
+              <span class="mp-text-loop-item is-active">Crop-Pest Drone</span>
+              <span class="mp-text-loop-item">Solar Microgrid</span>
+              <span class="mp-text-loop-item">EEG BCI Headset</span>
+              <span class="mp-text-loop-item">ISRO Satellite</span>
+            </span>
+          </p>
+          <h2 data-mp-text-fade>3D Prototype Lab</h2>
+          <p>
+            Explore <strong>10 interactive Three.js hardware &amp; system prototypes</strong> mapped directly to real BuildersFrame problem statements. Drag to inspect 360°, zoom into subsystems, toggle wireframe mode, and jump straight into the linked problem brief.
+          </p>
+        </div>
+        <div class="hero-cta-group">
+          <button type="button" class="btn btn-outline btn-sm" onclick="switchView('discovery')">Browse All Challenges</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openActive3DModelProblem()">Open Active Problem Brief →</button>
+        </div>
+      </div>
+
+      <!-- Domain Filter Strip for the 10 3D Models (with AnimatedBackground hover highlight) -->
+      <div class="lab3d-filter-bar" id="lab3dFilterBar" data-mp-animated-bg="pill" role="group" aria-label="Filter 3D models by domain">
+        <button type="button" class="domain-pill active" data-lab-cat="all" onclick="filterLab3DModels('all')">All 10 Models</button>
+        <button type="button" class="domain-pill" data-lab-cat="agri" onclick="filterLab3DModels('agri')">Agri &amp; Water</button>
+        <button type="button" class="domain-pill" data-lab-cat="energy" onclick="filterLab3DModels('energy')">Energy &amp; Disaster</button>
+        <button type="button" class="domain-pill" data-lab-cat="mobility" onclick="filterLab3DModels('mobility')">Mobility &amp; Rail</button>
+        <button type="button" class="domain-pill" data-lab-cat="health" onclick="filterLab3DModels('health')">Health &amp; Bio</button>
+        <button type="button" class="domain-pill" data-lab-cat="tech" onclick="filterLab3DModels('tech')">Space &amp; STEM</button>
+      </div>
+
+      <div class="lab3d-workbench" data-mp-in-view>
+        <!-- Left Main Stage: Interactive Three.js Viewport + Live Problem Specification -->
+        <div class="lab3d-stage-col">
+          <div class="lab3d-viewport-card mp-has-border-trail" id="spatialCubeCard">
+            <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+            <div class="spatial-cube-header">
+              <div>
+                <span class="principle-tag" id="cubeTrackBadge">01/10 • SIH1601 • Smart Agriculture</span>
+                <h3 id="cubeTrackTitle" style="font-size:1.18rem; margin-top:0.35rem;">Autonomous Crop-Pest Multispectral Drone</h3>
+              </div>
+              <span class="spatial-drag-hint">Drag 360° • Scroll to Zoom</span>
+            </div>
+
+            <div class="lab3d-canvas-stage" id="interactiveCubeStage">
+              <canvas id="interactiveCubeCanvas" class="interactive-cube-canvas" aria-label="Interactive Three.js 3D problem prototype viewport"></canvas>
+
+              <div class="lab3d-controls-bar" role="toolbar" aria-label="3D viewport controls">
+                <button type="button" class="lab3d-ctrl-btn active" id="lab3dAutoRotateBtn" onclick="toggleLab3DAutoRotate()" aria-pressed="true"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg><span>Auto-Rotate</span></button>
+                <button type="button" class="lab3d-ctrl-btn" id="lab3dWireframeBtn" onclick="toggleLab3DWireframe()" aria-pressed="false"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 3v18M4 7.5l16 9M20 7.5l-16 9"/></svg><span>Wireframe</span></button>
+                <button type="button" class="lab3d-ctrl-btn" onclick="zoomLab3DCamera(-0.8)" aria-label="Zoom in"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg><span>Zoom +</span></button>
+                <button type="button" class="lab3d-ctrl-btn" onclick="zoomLab3DCamera(0.8)" aria-label="Zoom out"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/></svg><span>Zoom −</span></button>
+                <button type="button" class="lab3d-ctrl-btn" onclick="resetLab3DCamera()"><svg class="ui-icon ui-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset</span></button>
+              </div>
+            </div>
+
+            <div class="lab3d-spec-panel">
+              <p id="cubeTrackDesc" class="spatial-track-desc" style="margin:0;">
+                Quadcopter edge-vision drone scanning smallholder plots with downward optical telemetry and offline pest detection.
+              </p>
+
+              <div class="lab3d-subsystems-row" id="lab3dSubsystems"></div>
+
+              <div class="lab3d-problem-bridge" id="lab3dProblemBridge">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--text-subtle); text-transform:uppercase; font-weight:700;">Linked Catalog Problem Statement</div>
+                  <div id="lab3dLinkedProblemTitle" style="font-size:0.92rem; font-weight:700; color:var(--text-main); margin-top:0.15rem;">Loading linked challenge...</div>
+                </div>
+                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="lab3dSaveStackBtn" onclick="saveActive3DModelToStack()">+ Save to Stack</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="cubeOpenProblemBtn" onclick="openActive3DModelProblem()">Open Problem Brief →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Catalog Column: All 10 Problem-Statement 3D Models -->
+        <aside class="lab3d-catalog-col" aria-label="10 interactive 3D models catalog">
+          <div class="lab3d-catalog-header">
+            <strong>3D Model Library</strong>
+            <span class="principle-tag" id="lab3dModelCountBadge">10 Models</span>
+          </div>
+          <div class="lab3d-model-list" id="lab3dModelList"></div>
+        </aside>
+      </div>
+
+      <!-- 3D Lab Disclosure: Controls & Pitch Tips -->
+      <div class="mp-disclosure-wrap" style="margin-top:1.15rem;" data-mp-in-view>
+        <div class="mp-disclosure-grid">
+          <div class="mp-disclosure-item">
+            <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+              <span>Viewport Controls &amp; Wireframe Inspection Tips</span>
+              <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="mp-disclosure-content">
+              <div class="mp-disclosure-inner">
+                <p>Drag anywhere on the 3D stage to orbit 360°, scroll inside the viewport (or tap Zoom + / −) to inspect sensors closely, and toggle Wireframe to reveal internal CAD geometry during technical reviews.</p>
+              </div>
+            </div>
+          </div>
+          <div class="mp-disclosure-item">
+            <button type="button" class="mp-disclosure-trigger" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+              <span>Using 3D Lab Models in Your Hackathon Jury Pitch</span>
+              <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="mp-disclosure-content">
+              <div class="mp-disclosure-inner">
+                <p>Click "Open Problem Brief →" to review exact hardware/software constraints and export a 6-slide SIH Pitch Outline paired with each model's subsystem breakdown.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. DISCOVERY & LIBRARY VIEW (F-Pattern Layout) -->
+    <section id="discoveryView" class="view-section" aria-label="Challenge library">
+      <div class="clean-hero-bar" data-mp-in-view>
+        <div class="hero-text-col">
+          <h2 data-mp-text-fade>Challenge Library</h2>
+          <p>
+            Curated problem statements attributed to <strong>Smart India Hackathon</strong>, central ministries, and collegiate tracks. Each record separates official source references, curated feasibility notes, and historical prototype context.
+          </p>
+          <div class="hero-principles-strip">
+            <span><strong>✓</strong> Source &amp; check date tracked</span>
+            <span>•</span>
+            <span><strong>✓</strong> Explainable skill match</span>
+            <span>•</span>
+            <span><strong>✓</strong> Scope &amp; constraints listed</span>
+          </div>
+        </div>
+        <div class="hero-cta-group">
+          <button type="button" class="btn btn-primary" onclick="switchView('matchmaker')">Skill Matchmaker</button>
+          <a href="/submit" class="btn btn-soft" id="addProblemsBtn">+ Submit a Problem</a>
+          <button type="button" class="btn btn-outline" onclick="openFetchModal()" title="Sync curated problem catalog or load a custom JSON feed">Sync Catalog</button>
+        </div>
+      </div>
+
+      <!-- Infinite Slider: Quick Clickable Search Topics -->
+      <div class="mp-infinite-slider" style="margin-bottom:0.95rem;" aria-label="Quick topic tags">
+        <div class="mp-slider-track">
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('SIH')"><span class="mp-slider-dot"></span>Smart India Hackathon</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('ISRO')"><span class="mp-slider-dot"></span>ISRO Remote Sensing</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('ESP32')"><span class="mp-slider-dot"></span>ESP32 / Edge IoT</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('Solar')"><span class="mp-slider-dot"></span>Solar Microgrids</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('EEG')"><span class="mp-slider-dot"></span>EEG &amp; Biomedical</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('Flood')"><span class="mp-slider-dot"></span>Flood &amp; Disaster AI</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('LiDAR')"><span class="mp-slider-dot"></span>LiDAR SLAM Rovers</button>
+          <button type="button" class="mp-slider-chip" onclick="quickDiscoveryKeyword('Water')"><span class="mp-slider-dot"></span>Clean Water Grids</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('SIH')"><span class="mp-slider-dot"></span>Smart India Hackathon</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('ISRO')"><span class="mp-slider-dot"></span>ISRO Remote Sensing</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('ESP32')"><span class="mp-slider-dot"></span>ESP32 / Edge IoT</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('Solar')"><span class="mp-slider-dot"></span>Solar Microgrids</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('EEG')"><span class="mp-slider-dot"></span>EEG &amp; Biomedical</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('Flood')"><span class="mp-slider-dot"></span>Flood &amp; Disaster AI</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('LiDAR')"><span class="mp-slider-dot"></span>LiDAR SLAM Rovers</button>
+          <button type="button" class="mp-slider-chip" aria-hidden="true" tabindex="-1" onclick="quickDiscoveryKeyword('Water')"><span class="mp-slider-dot"></span>Clean Water Grids</button>
+        </div>
+      </div>
+
+      <!-- Search & Filters (with BorderTrail & AnimatedBackground domain pills) -->
+      <div class="discovery-control-strip mp-has-border-trail" data-mp-in-view>
+        <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+        <div class="search-row" style="display:flex; align-items:center; gap:0.65rem;">
+          <div class="search-input-wrapper">
+            <span class="search-icon" aria-hidden="true">
+              <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+            </span>
+            <input type="text" id="problemSearchInput" class="search-input" placeholder="Search by title, code, ministry, skill, or affected group (Press '/' to focus)..." oninput="debounceFilterProblems()" aria-label="Filter challenges by keyword">
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetFilters()">Reset</button>
+        </div>
+
+        <div class="domain-pills-row" id="domainPillsContainer" data-mp-animated-bg="pill" role="group" aria-label="Domain filter">
+          <button type="button" class="domain-pill active" data-domain="" onclick="selectDomainPill('')">All Challenges</button>
+          <button type="button" class="domain-pill" data-domain="Smart Agriculture" onclick="selectDomainPill('Smart Agriculture')">Agriculture</button>
+          <button type="button" class="domain-pill" data-domain="Smart Mobility & Transport" onclick="selectDomainPill('Smart Mobility & Transport')">Mobility &amp; Transport</button>
+          <button type="button" class="domain-pill" data-domain="Healthcare & Biomedical" onclick="selectDomainPill('Healthcare & Biomedical')">Healthcare</button>
+          <button type="button" class="domain-pill" data-domain="Renewable Energy" onclick="selectDomainPill('Renewable Energy')">Renewable Energy</button>
+          <button type="button" class="domain-pill" data-domain="Clean Water & Sanitation" onclick="selectDomainPill('Clean Water & Sanitation')">Clean Water &amp; Grids</button>
+          <button type="button" class="domain-pill" data-domain="Smart Education" onclick="selectDomainPill('Smart Education')">Education</button>
+          <button type="button" class="domain-pill" data-domain="Cyber Security & Defence" onclick="selectDomainPill('Cyber Security & Defence')">Cyber Security</button>
+          <button type="button" class="domain-pill" data-domain="Disaster Management" onclick="selectDomainPill('Disaster Management')">Disaster Relief</button>
+        </div>
+
+        <div class="secondary-filters-row">
+          <div class="filters-sub-group">
+            <select id="categoryFilter" class="filter-select" onchange="applyFilters()" aria-label="Filter by category">
+              <option value="">Software &amp; Hardware</option>
+              <option value="Software">Software Only</option>
+              <option value="Hardware">Hardware / Embedded</option>
+              <option value="Both">Both (Software + IoT)</option>
+            </select>
+
+            <select id="difficultyFilter" class="filter-select" onchange="applyFilters()" aria-label="Filter by difficulty">
+              <option value="">All Difficulty Levels</option>
+              <option value="Beginner">Beginner (1st/2nd Yr)</option>
+              <option value="Intermediate">Intermediate (3rd/4th Yr)</option>
+              <option value="Advanced">Advanced (Deep Tech)</option>
+            </select>
+
+            <select id="evidenceFilter" class="filter-select" onchange="applyFilters()" aria-label="Filter by evidence strength">
+              <option value="">All Evidence Levels</option>
+              <option value="High">High Evidence</option>
+              <option value="Medium">Medium Evidence</option>
+            </select>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+            <span id="resultsCount" style="font-size:0.78rem; color:var(--text-subtle);">Loading challenges...</span>
+
+            <div class="view-layout-toggle" data-mp-animated-bg="tab" role="group" aria-label="Layout mode">
+              <button type="button" id="streamLayoutBtn" class="layout-btn active" onclick="setLayoutMode('stream')" title="Stream layout">Stream</button>
+              <button type="button" id="gridLayoutBtn" class="layout-btn" onclick="setLayoutMode('grid')" title="Grid layout">Grid</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="problemsStream" class="problems-stream"></div>
+    </section>
+
+    <!-- 2. EXPLAINABLE SKILL MATCHMAKER VIEW -->
+    <section id="matchmakerView" class="view-section" aria-label="Skill matchmaker">
+      <div class="matchmaker-container">
+        <div class="profile-wizard-card mp-has-border-trail" data-mp-in-view>
+          <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+          <div class="wizard-top-header">
+            <div>
+              <p class="mp-text-loop-line" style="margin-bottom:0.25rem; font-size:0.72rem;">
+                <span>Weighted fit by</span>
+                <span class="mp-text-loop" data-mp-text-loop>
+                  <span class="mp-text-loop-item is-active">Core Skill Overlap</span>
+                  <span class="mp-text-loop-item">Domain Affinity</span>
+                  <span class="mp-text-loop-item">Difficulty Tier</span>
+                  <span class="mp-text-loop-item">Hub Proximity</span>
+                </span>
+              </p>
+              <h2 class="wizard-title" data-mp-text-fade>Skill Matchmaker</h2>
+              <p class="wizard-sub">Score challenges using your capability level, skills, stack, and hub proximity.</p>
+            </div>
+          </div>
+
+          <div id="matchProfileSyncBanner" class="match-profile-sync-banner">
+            <span>Sign in to save your builder profile &amp; stack automatically across sessions.</span>
+            <a href="/login" class="inline-auth-link">Sign in →</a>
+          </div>
+
+          <button type="button" class="btn btn-primary match-top-cta" id="matchRunBtnTop" onclick="runPersonalizationMatching()">
+            <span>Calculate Skill Fit</span>
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <form id="profileForm" onsubmit="event.preventDefault(); runPersonalizationMatching();">
+            <div class="wizard-group">
+              <label>Your Capability Level</label>
+              <div class="level-toggle-group" data-mp-animated-bg="tab">
+                <button type="button" class="level-btn" data-level="Beginner" onclick="selectStudentLevel('Beginner')">Beginner<br><small style="font-size:0.65rem;">1st/2nd Yr</small></button>
+                <button type="button" class="level-btn active" data-level="Intermediate" onclick="selectStudentLevel('Intermediate')">Intermediate<br><small style="font-size:0.65rem;">3rd/4th Yr</small></button>
+                <button type="button" class="level-btn" data-level="Advanced" onclick="selectStudentLevel('Advanced')">Advanced<br><small style="font-size:0.65rem;">Deep Tech</small></button>
+              </div>
+            </div>
+
+            <div class="wizard-group">
+              <label>Your Core Skills &amp; Knowledge</label>
+              <p style="font-size:0.75rem; color:var(--text-subtle); margin-bottom:0.35rem;">Select skills your team already has:</p>
+              <div class="skills-pill-picker" id="skillsPicker"></div>
+            </div>
+
+            <div class="wizard-group">
+              <label>Target Domains</label>
+              <div style="display:flex; flex-direction:column; gap:0.35rem; font-size:0.8rem;" id="domainCheckboxGroup">
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Smart Agriculture" checked> Smart Agriculture
+                </label>
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Smart Mobility & Transport" checked> Smart Mobility &amp; Transport
+                </label>
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Healthcare & Biomedical" checked> Healthcare &amp; Biomedical
+                </label>
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Renewable Energy"> Renewable Energy &amp; Clean Tech
+                </label>
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Smart Education"> Smart Education &amp; Civic Inclusion
+                </label>
+                <label style="font-weight:normal; display:flex; align-items:center; gap:0.4rem;">
+                  <input type="checkbox" name="domain" value="Cyber Security & Defence"> Cyber Security &amp; Forensics
+                </label>
+              </div>
+            </div>
+
+            <div class="wizard-group">
+              <label for="teamSizeSelect">Current Team Size</label>
+              <select id="teamSizeSelect" class="filter-select" style="width:100%;">
+                <option value="1">Solo builder (looking for teammates)</option>
+                <option value="2">Team of 2 members</option>
+                <option value="4" selected>Team of 4 members</option>
+                <option value="6">Team of 6 (SIH Squad)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;" id="matchRunBtn">
+              <span>Calculate Skill Fit</span>
+            </button>
+          </form>
+
+          <div class="mp-disclosure-item" style="margin-top:0.85rem;">
+            <button type="button" class="mp-disclosure-trigger" style="padding:0.72rem 0.85rem; font-size:0.82rem;" aria-expanded="false" onclick="toggleDisclosureItem(this)">
+              <span>How is the Fit Index calculated?</span>
+              <svg class="ui-icon mp-disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="mp-disclosure-content">
+              <div class="mp-disclosure-inner">
+                <p style="padding:0 0.85rem 0.8rem 0.85rem; font-size:0.77rem;">Deterministic weighted heuristic combining exact &amp; adjacent skill matches, domain preference, difficulty readiness, team size feasibility, and regional hub relevance.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-results-panel" data-mp-in-view>
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <h2 style="font-size:1.3rem; font-weight:700;">Explainable Match Results</h2>
+              <p style="font-size:0.85rem; color:var(--text-subtle);">Clean ranked overview by Fit Index. Click Preview Details on any challenge to inspect score breakdown, affected group, and constraints.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+              <span class="principle-tag" id="matchAlgoTag">Profile Scoring v2.2</span>
+              <button type="button" class="btn btn-primary btn-sm" id="matchRunBtnResultsTop" onclick="runPersonalizationMatching()">
+                <span>Recalculate Fit</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="rankedProblemsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MY PROBLEM STACK VIEW (KANBAN) -->
+    <section id="stackView" class="view-section" aria-label="My problem stack">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.75rem;" data-mp-in-view>
+        <div>
+          <h2 style="font-size:1.4rem; font-weight:700;" data-mp-text-fade>My Problem Stack</h2>
+          <p style="font-size:0.88rem; color:var(--text-subtle);">
+            Track shortlisted challenges from exploration and assumption validation to an exported team brief. Drag and drop cards between columns to change and save their stack.
+          </p>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="switchView('discovery')">+ Browse Challenges</button>
+          <button type="button" class="btn btn-primary btn-sm" id="stackHeaderExportBtn" onclick="exportStackRoadmapMarkdown()">Export Stack Roadmap (.md)</button>
+        </div>
+      </div>
+
+      <div id="stackSprintProgressCard" class="bf-stack-progress-card" data-mp-in-view aria-live="polite"></div>
+
+      <div class="stack-stage-filter-bar" id="stackStageFilterBar" data-mp-animated-bg="pill" role="group" aria-label="Filter stack stages">
+        <button type="button" class="domain-pill active" data-stack-filter="all" onclick="setStackStageFilter('all')">All Stages</button>
+        <button type="button" class="domain-pill" data-stack-filter="exploring" onclick="setStackStageFilter('exploring')">1. Exploring (<span id="pillCountExploring">0</span>)</button>
+        <button type="button" class="domain-pill" data-stack-filter="validating" onclick="setStackStageFilter('validating')">2. Validating (<span id="pillCountValidating">0</span>)</button>
+        <button type="button" class="domain-pill" data-stack-filter="building" onclick="setStackStageFilter('building')">3. Building (<span id="pillCountBuilding">0</span>)</button>
+        <button type="button" class="domain-pill" data-stack-filter="accomplished" onclick="setStackStageFilter('accomplished')">4. Accomplished (<span id="pillCountAccomplished">0</span>)</button>
+      </div>
+
+      <div class="stack-kanban-board" id="stackKanbanBoard" data-mp-animated-group>
+        <div class="kanban-col" id="colExploring" data-stage="exploring">
+          <div class="kanban-col-header exploring">
+            <span class="col-title">1. Exploring</span>
+            <span class="col-count" id="countExploring">0</span>
+          </div>
+          <div class="kanban-col-body" id="cardsExploring" data-lenis-prevent></div>
+        </div>
+
+        <div class="kanban-col" id="colValidating" data-stage="validating">
+          <div class="kanban-col-header validating">
+            <span class="col-title">2. Validating</span>
+            <span class="col-count" id="countValidating">0</span>
+          </div>
+          <div class="kanban-col-body" id="cardsValidating" data-lenis-prevent></div>
+        </div>
+
+        <div class="kanban-col" id="colBuilding" data-stage="building">
+          <div class="kanban-col-header building">
+            <span class="col-title">3. Building</span>
+            <span class="col-count" id="countBuilding">0</span>
+          </div>
+          <div class="kanban-col-body" id="cardsBuilding" data-lenis-prevent></div>
+        </div>
+
+        <div class="kanban-col" id="colAccomplished" data-stage="accomplished">
+          <div class="kanban-col-header accomplished">
+            <span class="col-title">4. Accomplished</span>
+            <span class="col-count" id="countAccomplished">0</span>
+          </div>
+          <div class="kanban-col-body" id="cardsAccomplished" data-lenis-prevent></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HACKATHONS RADAR VIEW -->
+    <section id="hackathonsView" class="view-section" aria-label="Hackathons radar">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.15rem; flex-wrap:wrap; gap:1rem;" data-mp-in-view>
+        <div>
+          <h2 style="font-size:1.4rem; font-weight:700;" data-mp-text-fade>Hackathons &amp; Events Radar</h2>
+          <p style="font-size:0.88rem; color:var(--text-subtle);">
+            Collegiate and national events prioritized near <span id="currentHubDisplay" style="font-weight:700; color:var(--text-main);">Coimbatore, Tamil Nadu</span>. All deadlines are checked in IST unless noted otherwise.
+          </p>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+          <select id="hackathonRegionFilter" class="filter-select" onchange="renderHackathons()" aria-label="Filter by region">
+            <option value="All">All Regions</option>
+            <option value="Tamil Nadu">Tamil Nadu Only</option>
+            <option value="South India">South India</option>
+            <option value="National">National (Pan-India)</option>
+            <option value="Global">Global / Online</option>
+          </select>
+          <select id="hackathonFormatFilter" class="filter-select" onchange="renderHackathons()" aria-label="Filter by format">
+            <option value="">All Formats</option>
+            <option value="In-person">In-person</option>
+            <option value="Online">Online</option>
+            <option value="Hybrid">Hybrid</option>
+          </select>
+          <select id="hackathonSortFilter" class="filter-select" onchange="renderHackathons()" aria-label="Sort hackathons">
+            <option value="deadline">Soonest Deadline</option>
+            <option value="local">Local Hub First</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm filter-toggle-btn"
+            id="hackathonClosedToggleBtn"
+            aria-pressed="false"
+            onclick="toggleClosedHackathonsFilter()"
+          >
+            Registration Closed Events
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openModal('addHackathonModal')">+ Suggest Hackathon</button>
+        </div>
+      </div>
+
+      <!-- Infinite Slider: Tracked Hackathon Circuits -->
+      <div class="mp-infinite-slider" style="margin-bottom:1.1rem;" aria-label="Tracked hackathon circuits">
+        <div class="mp-slider-track">
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Smart India Hackathon</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>IIT Madras Shaastra</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>ISRO Bharatiya Antariksh</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Coimbatore Collegiate Sprints</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>NIT Trichy Pragyan</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>NASA Space Apps</span>
+          <span class="mp-slider-chip"><span class="mp-slider-dot"></span>Export .ics Calendar Deadlines</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Smart India Hackathon</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>IIT Madras Shaastra</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>ISRO Bharatiya Antariksh</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Coimbatore Collegiate Sprints</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>NIT Trichy Pragyan</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>NASA Space Apps</span>
+          <span class="mp-slider-chip" aria-hidden="true"><span class="mp-slider-dot"></span>Export .ics Calendar Deadlines</span>
+        </div>
+      </div>
+
+      <div id="hackathonsGrid" class="hackathons-radar-grid" data-mp-in-view></div>
+    </section>
+
+    <!-- 5. COMMUNITY ROOMS VIEW -->
+    <section id="communityView" class="view-section" aria-label="Community rooms">
+      <div style="margin-bottom:1.25rem;" data-mp-in-view>
+        <h2 style="font-size:1.4rem; font-weight:700;" data-mp-text-fade>Problem Community Rooms</h2>
+        <p style="font-size:0.88rem; color:var(--text-subtle);">
+          Per-problem student notes, dataset leads, and architecture questions stored in the local database.
+        </p>
+      </div>
+
+      <div class="community-layout" data-mp-in-view>
+        <div class="community-sidebar">
+          <div class="community-sidebar-search">
+            <input type="text" id="communityRoomSearch" class="search-input" style="padding:0.45rem 0.7rem; font-size:0.8rem;" placeholder="Filter rooms by code or topic..." oninput="renderCommunitySidebar()" aria-label="Filter community rooms">
+          </div>
+          <div id="communityRoomsList" class="community-rooms-scroll" data-lenis-prevent></div>
+        </div>
+
+        <div class="community-chat-area mp-has-border-trail">
+          <div class="mp-border-trail" aria-hidden="true"><span class="mp-border-trail-dot"></span></div>
+          <div class="chat-header">
+            <div>
+              <h3 id="activeRoomTitle" style="font-size:1rem; font-weight:700;">Select a problem room</h3>
+              <span id="activeRoomCode" style="font-size:0.75rem; color:var(--text-subtle);">Problem Discussion Room</span>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="filterRoomMessages('verified')">Highlighted Hints</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="filterRoomMessages('all')">All Messages</button>
+            </div>
+          </div>
+
+          <div class="chat-messages-stream" id="chatMessagesStream" data-lenis-prevent></div>
+
+          <form class="chat-input-bar" onsubmit="event.preventDefault(); postCommunityMessage();">
+            <select id="newMsgType" class="filter-select" style="max-width:140px;" aria-label="Message type">
+              <option value="question">Question</option>
+              <option value="solution_hint" selected>Solution Hint</option>
+              <option value="resource">Dataset / Link</option>
+              <option value="discussion">Discussion</option>
+            </select>
+            <input type="text" id="newMsgContent" class="search-input" placeholder="Share a dataset lead, hardware note, or scope question..." style="padding-left:0.9rem;" required aria-label="New message">
+            <button type="submit" class="btn btn-primary btn-sm">Post</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TEAM COLLABORATION MATCHER & STUDENT DIRECTORY VIEW -->
+    <section id="collaborationView" class="view-section" aria-label="Team collaboration board">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.15rem; flex-wrap:wrap; gap:1rem;" data-mp-in-view>
+        <div>
+          <h2 style="font-size:1.4rem; font-weight:700;" data-mp-text-fade>Teammates &amp; Student Builders</h2>
+          <p style="font-size:0.88rem; color:var(--text-subtle);">
+            Join student squads recruiting for specific challenge codes, or browse opt-in Student Builders available in your hub.
+          </p>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <input type="text" id="collabSkillFilter" class="search-input" style="width:210px; padding:0.42rem 0.75rem; font-size:0.82rem;" placeholder="Filter skill, code, or student..." oninput="renderCollaborationView()" aria-label="Filter team openings or student builders">
+          <select id="collabStatusFilter" class="filter-select" onchange="renderCollaborationView()" aria-label="Filter team status">
+            <option value="open">Open Teams</option>
+            <option value="all">All Teams</option>
+          </select>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openCreateTeamModal()">+ Post Team Opening</button>
+        </div>
+      </div>
+
+      <div class="collab-mode-tabs" data-mp-animated-bg="pill" role="tablist" aria-label="Collaboration directory mode">
+        <button type="button" class="domain-pill active" id="collabTabTeams" role="tab" aria-selected="true" onclick="setCollabDirectoryMode('teams')">Open Team Openings</button>
+        <button type="button" class="domain-pill" id="collabTabBuilders" role="tab" aria-selected="false" onclick="setCollabDirectoryMode('builders')">Student Builders Directory (<span id="buildersDirectoryCount">0</span>)</button>
+      </div>
+
+      <div class="collab-grid" id="collabGrid" data-mp-in-view></div>
+      <div class="student-spotlight-grid" id="studentBuildersGrid" data-mp-in-view hidden></div>
+    </section>
+
+  </main>
+
+  <!-- Signature Liquid Glass Page-Ending Dock -->
+  <footer class="bf-liquid-footer-wrap" aria-label="BuildersFrame workspace footer">
+    <div class="bf-liquid-footer">
+      <div class="bf-footer-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" opacity="0.65"/>
+            <polygon points="12,6.5 17,9.4 17,14.6 12,17.5 7,14.6 7,9.4"/>
+            <path d="M12 12v5.5M12 12l5-2.6M12 12L7 9.4"/>
+          </svg>
+        </span>
+        <div class="bf-footer-meta">
+          <strong>BuildersFrame</strong>
+          <span>Real-world hackathon problem briefs, 10 interactive 3D models &amp; college sprint planning.</span>
+        </div>
+      </div>
+
+      <div class="bf-footer-links">
+        <span class="bf-footer-status" id="bfFirebaseStatusPill"><span class="bf-footer-status-dot" aria-hidden="true"></span>LOCAL WORKSPACE (FIREBASE READY)</span>
+        <button type="button" class="btn btn-soft btn-sm" onclick="switchView('lab3d')">3D Lab</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="switchView('discovery')">Challenges</button>
+        <a href="/submit" class="btn btn-outline btn-sm">Submit Problem</a>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="scrollToPageTop()">Top ↑</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SLIDE-OVER DRAWER: TEMPLATE-GUIDED RESEARCH & PLANNING ASSISTANT -->
+  <div class="drawer-overlay" id="agentDrawerOverlay" onclick="closeAgentDrawer()"></div>
+  <aside class="drawer-panel" id="agentDrawerPanel" aria-label="Guided research planner">
+    <div class="drawer-header">
+      <div>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <h3 style="font-size:1.02rem; font-weight:700;">Guided Research &amp; Build Planner</h3>
+          <span class="pill-tag-muted">Template-Guided</span>
+        </div>
+        <span style="font-size:0.75rem; color:var(--text-subtle);" id="agentDrawerProblemCode">Problem Analysis</span>
+      </div>
+      <button type="button" class="close-btn" onclick="closeAgentDrawer()" aria-label="Close research drawer">✕</button>
+    </div>
+
+    <div class="drawer-body" id="agentDrawerContent" data-lenis-prevent>
+      <div style="text-align:center; padding:3rem 1rem; color:var(--text-subtle);">
+        <p>Loading template-guided starter blueprint...</p>
+      </div>
+    </div>
+
+    <div style="padding:0.75rem 1.25rem 0 1.25rem; border-top:1px solid var(--border-subtle); background:var(--bg-surface-subtle); display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+      <span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--text-subtle);">Firebase AI Logic (Gemini):</span>
+      <button type="button" class="btn btn-soft btn-sm" id="firebaseAiBriefBtn" onclick="streamFirebaseAIBrief()">
+        Stream Live Gemini Brief →
+      </button>
+    </div>
+
+    <div style="padding:0.75rem 1.25rem 1rem 1.25rem; background:var(--bg-surface-subtle);">
+      <p style="font-size:0.75rem; color:var(--text-subtle); margin-bottom:0.4rem;">
+        Ask the template guide (supports starter SQL schemas, pitch outlines, and dataset ideas):
+      </p>
+      <form style="display:flex; gap:0.5rem;" onsubmit="event.preventDefault(); sendAgentChatMessage();">
+        <input type="text" id="agentChatInput" class="search-input" placeholder="e.g. 'Suggest a database schema' or 'Give a pitch outline'" style="padding-left:0.9rem; font-size:0.85rem;" required aria-label="Ask guided planner">
+        <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- MODAL: PROBLEM DOSSIER & PRIOR ART -->
+  <div class="modal-overlay" id="dossierModal" role="dialog" aria-modal="true" aria-labelledby="modalDossierTitle" data-lenis-prevent>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <span class="problem-code-badge" id="modalDossierCode">SIH0000</span>
+          <h3 style="font-size:1.18rem; font-weight:700; margin-top:0.35rem;" id="modalDossierTitle">Problem Title</h3>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.4rem;">
+          <button type="button" class="btn btn-outline btn-sm" id="modalShareLinkBtn" onclick="copyCurrentProblemLink()" title="Copy shareable link to this problem">Share Link</button>
+          <button type="button" class="close-btn" onclick="closeModal('dossierModal')" aria-label="Close modal">✕</button>
+        </div>
+      </div>
+      <div class="modal-body prose" id="modalDossierBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('dossierModal')">Close</button>
+        <button type="button" class="btn btn-outline" id="modalOpenCommunityBtn">Community Room</button>
+        <button type="button" class="btn btn-soft" id="modalStarterPlanBtn">Starter Plan</button>
+        <div class="modal-save-stack-group">
+          <label for="modalStackStageSelect" class="sr-only">Choose stack stage</label>
+          <select id="modalStackStageSelect" class="filter-select modal-stack-select" aria-label="Choose stack stage">
+            <option value="exploring">1. Exploring</option>
+            <option value="validating">2. Validating</option>
+            <option value="building">3. Building</option>
+            <option value="accomplished">4. Accomplished</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="modalAddToStackBtn">+ Save to Stack</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROJECT BRIEF GENERATOR & EXPORT -->
+  <div class="modal-overlay" id="briefModal" role="dialog" aria-modal="true" aria-labelledby="briefModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="briefModalTitle" style="font-size:1.18rem; font-weight:700;">Project Brief Exporter</h3>
+          <p style="font-size:0.8rem; color:var(--text-subtle);">Structured Markdown starter brief separating problem sources and draft assumptions</p>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('briefModal')" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="brief-format-bar" role="group" aria-label="Export format">
+          <button type="button" class="domain-pill active" id="briefFormatBriefBtn" onclick="switchBriefExportFormat('brief')">Project Brief (.md)</button>
+          <button type="button" class="domain-pill" id="briefFormatPitchBtn" onclick="switchBriefExportFormat('pitch_deck')">6-Slide Pitch Deck (.md)</button>
+        </div>
+        <div id="briefContentArea" class="prose"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('briefModal')">Close</button>
+        <button type="button" class="btn btn-outline" onclick="copyProjectBrief()">Copy Markdown</button>
+        <button type="button" class="btn btn-primary" id="downloadBriefBtn" onclick="downloadProjectBrief()">Download Markdown</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: POST TEAM COLLABORATION OPENING -->
+  <div class="modal-overlay" id="teamModal" role="dialog" aria-modal="true" aria-labelledby="teamModalTitle">
+    <div class="modal-sheet" style="max-width:580px;">
+      <div class="modal-header">
+        <h3 id="teamModalTitle" style="font-size:1.15rem; font-weight:700;">Post Team Collaboration Opening</h3>
+        <button type="button" class="close-btn" onclick="closeModal('teamModal')" aria-label="Close modal">✕</button>
+      </div>
+      <form id="teamPostForm" onsubmit="event.preventDefault(); submitTeamPosting();">
+        <div class="modal-body">
+          <div class="wizard-group">
+            <label for="postTeamName">Team Name</label>
+            <input type="text" id="postTeamName" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. AgriPulse Builders" required>
+          </div>
+          <div class="wizard-group">
+            <label>Team Lead Name &amp; College</label>
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem;">
+              <input type="text" id="postLeadName" class="search-input" style="padding-left:0.85rem;" placeholder="Your Name" required>
+              <input type="text" id="postLeadCollege" class="search-input" style="padding-left:0.85rem;" placeholder="College (e.g. KPRIET)" required>
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="postProblemSelect">Associated Problem Statement</label>
+            <select id="postProblemSelect" class="filter-select" style="width:100%;"></select>
+          </div>
+          <div class="wizard-group">
+            <label for="postHackathonSelect">Target Hackathon</label>
+            <select id="postHackathonSelect" class="filter-select" style="width:100%;"></select>
+          </div>
+          <div class="wizard-group">
+            <label for="postSkillsNeeded">Skills Needed (comma-separated)</label>
+            <input type="text" id="postSkillsNeeded" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. Flutter, Embedded C, UI/UX" required>
+          </div>
+          <div class="wizard-group">
+            <label>Team Size Status</label>
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem;">
+              <input type="number" id="postCurrentMembers" class="search-input" style="padding-left:0.85rem;" min="1" max="6" value="3" placeholder="Current">
+              <input type="number" id="postMaxMembers" class="search-input" style="padding-left:0.85rem;" min="2" max="6" value="6" placeholder="Target max">
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="postDescription">What has your team built so far?</label>
+            <textarea id="postDescription" class="search-input" style="padding-left:0.85rem;" rows="3" placeholder="Describe current progress and needed contributions..." required></textarea>
+          </div>
+          <div class="wizard-group">
+            <label for="postContactHandle">Contact Handle / Email</label>
+            <input type="text" id="postContactHandle" class="search-input" style="padding-left:0.85rem;" placeholder="teamlead@college.edu" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('teamModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Opening</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CATALOG SYNC & FEED IMPORTER -->
+  <div class="modal-overlay" id="fetchModal" role="dialog" aria-modal="true" aria-labelledby="fetchModalTitle">
+    <div class="modal-sheet" style="max-width:620px;">
+      <div class="modal-header">
+        <h3 id="fetchModalTitle" style="font-size:1.15rem; font-weight:700;">Catalog Sync &amp; Feed Importer</h3>
+        <button type="button" class="close-btn" onclick="closeModal('fetchModal')" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
+          Import additional challenges from a custom JSON feed URL, or load the bundled curated sample catalog with duplicate checking. No external portal is scraped without an explicit JSON endpoint.
+        </p>
+
+        <div class="wizard-group">
+          <label for="fetchSourceSelect">Source Label</label>
+          <select id="fetchSourceSelect" class="filter-select" style="width:100%;">
+            <option value="Curated Sample Catalog">Bundled Curated Sample Catalog (Offline)</option>
+            <option value="Custom JSON Feed">Custom JSON Challenge Feed</option>
+          </select>
+        </div>
+
+        <div class="wizard-group">
+          <label for="customFetchUrl">Optional: Custom JSON Feed URL</label>
+          <input type="url" id="customFetchUrl" class="search-input" style="padding-left:0.85rem;" placeholder="https://example.org/challenges.json">
+        </div>
+
+        <div id="fetchStatusBox" style="margin-top:1rem; padding:0.75rem 1rem; border-radius:var(--radius-sm); font-size:0.82rem; display:none;"></div>
+
+        <div style="margin-top:1.25rem;">
+          <h4 style="font-size:0.85rem; font-weight:700; margin-bottom:0.5rem;">Recent Sync Logs</h4>
+          <div id="fetchAuditLogs" style="font-size:0.78rem; color:var(--text-subtle); max-height:150px; overflow-y:auto; border:1px solid var(--border-subtle); padding:0.5rem; border-radius:var(--radius-sm);">
+            Loading sync records...
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('fetchModal')">Close</button>
+        <button type="button" class="btn btn-primary" onclick="triggerLiveFetch()" id="triggerFetchBtn">Sync Catalog</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / SUGGEST HACKATHON -->
+  <div class="modal-overlay" id="addHackathonModal" role="dialog" aria-modal="true" aria-labelledby="addHackTitle">
+    <div class="modal-sheet" style="max-width:580px;">
+      <div class="modal-header">
+        <h3 id="addHackTitle" style="font-size:1.15rem; font-weight:700;">Suggest an Upcoming Hackathon</h3>
+        <button type="button" class="close-btn" onclick="closeModal('addHackathonModal')" aria-label="Close modal">✕</button>
+      </div>
+      <form id="addHackathonForm" onsubmit="event.preventDefault(); submitHackathonSuggestion();">
+        <div class="modal-body">
+          <div class="wizard-group">
+            <label for="newHackName">Hackathon Name</label>
+            <input type="text" id="newHackName" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. IEEE Coimbatore TechSprint 2026" required>
+          </div>
+          <div class="wizard-group">
+            <label for="newHackOrganizer">Organizer / Institution</label>
+            <input type="text" id="newHackOrganizer" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. KPRIET / Anna University" required>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem;">
+            <div class="wizard-group">
+              <label for="newHackLocation">Location / City</label>
+              <input type="text" id="newHackLocation" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. Coimbatore, Tamil Nadu" required>
+            </div>
+            <div class="wizard-group">
+              <label for="newHackRegion">Region</label>
+              <select id="newHackRegion" class="filter-select" style="width:100%;">
+                <option value="Tamil Nadu">Tamil Nadu</option>
+                <option value="South India">South India</option>
+                <option value="National">National (Pan-India)</option>
+                <option value="Global">Global / Online</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem;">
+            <div class="wizard-group">
+              <label for="newHackFormat">Format</label>
+              <select id="newHackFormat" class="filter-select" style="width:100%;">
+                <option value="In-person">In-person</option>
+                <option value="Online">Online</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </div>
+            <div class="wizard-group">
+              <label for="newHackDeadline">Registration Deadline (IST)</label>
+              <input type="datetime-local" id="newHackDeadline" class="search-input" style="padding-left:0.85rem;" required>
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="newHackOfficialUrl">Official Registration URL</label>
+            <input type="url" id="newHackOfficialUrl" class="search-input" style="padding-left:0.85rem;" placeholder="https://..." required>
+          </div>
+          <div class="wizard-group">
+            <label for="newHackFallbackUrl">Optional: Mirror URL</label>
+            <input type="url" id="newHackFallbackUrl" class="search-input" style="padding-left:0.85rem;" placeholder="https://...">
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem;">
+            <div class="wizard-group">
+              <label for="newHackPrize">Prize Pool</label>
+              <input type="text" id="newHackPrize" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. ₹1,00,000">
+            </div>
+            <div class="wizard-group">
+              <label for="newHackEligibility">Eligibility</label>
+              <input type="text" id="newHackEligibility" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. College Students">
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="newHackDesc">Description &amp; Themes</label>
+            <textarea id="newHackDesc" class="search-input" style="padding-left:0.85rem;" rows="2" placeholder="Brief summary of themes and tracks..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addHackathonModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Listing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORT HACKATHON ISSUE -->
+  <div class="modal-overlay" id="reportHackathonModal" role="dialog" aria-modal="true" aria-labelledby="reportHackTitle">
+    <div class="modal-sheet" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="reportHackTitle" style="font-size:1.15rem; font-weight:700;">Report Listing or Stale Link</h3>
+        <button type="button" class="close-btn" onclick="closeModal('reportHackathonModal')" aria-label="Close modal">✕</button>
+      </div>
+      <form id="reportHackForm" onsubmit="event.preventDefault(); submitHackathonReport();">
+        <input type="hidden" id="reportHackId">
+        <div class="modal-body">
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">
+            Flag expired registration links, closed events, or rescheduled dates so listings stay accurate.
+          </p>
+          <div class="wizard-group">
+            <label for="reportIssueType">What is the issue?</label>
+            <select id="reportIssueType" class="filter-select" style="width:100%;">
+              <option value="link_broken">Official URL is unavailable / broken</option>
+              <option value="registration_closed">Registration deadline passed / Closed</option>
+              <option value="dates_changed">Dates or venue rescheduled</option>
+              <option value="incorrect_info">Eligibility or details stated incorrectly</option>
+            </select>
+          </div>
+          <div class="wizard-group">
+            <label for="reportNotes">Notes or Corrected URL</label>
+            <textarea id="reportNotes" class="search-input" style="padding-left:0.85rem;" rows="3" placeholder="Provide working link or correction notes..."></textarea>
+          </div>
+        </div>
+          <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('reportHackathonModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / SUGGEST PROBLEM STATEMENT -->
+  <div class="modal-overlay" id="addProblemModal" role="dialog" aria-modal="true" aria-labelledby="addProblemTitle">
+    <div class="modal-sheet" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 id="addProblemTitle" style="font-size:1.15rem; font-weight:700;">Add Problem Statement to Catalog</h3>
+        <button type="button" class="close-btn" onclick="closeModal('addProblemModal')" aria-label="Close modal">✕</button>
+      </div>
+      <form id="addProblemForm" onsubmit="event.preventDefault(); submitProblemSuggestion();">
+        <div class="modal-body">
+          <p style="font-size:0.82rem; color:var(--text-muted); background:var(--bg-surface-subtle); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:0.65rem 0.85rem; margin-bottom:0.85rem;">
+            New problem statements go into the <strong>Developer Verification Queue</strong> first and are published to the live catalog once reviewed by the website developer.
+          </p>
+          <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:0.65rem;">
+            <div class="wizard-group">
+              <label for="newProbCode">Code (Optional)</label>
+              <input type="text" id="newProbCode" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. BF201">
+            </div>
+            <div class="wizard-group">
+              <label for="newProbTitle">Problem Title</label>
+              <input type="text" id="newProbTitle" class="search-input" style="padding-left:0.85rem;" placeholder="Clear, concrete challenge title..." required>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem;">
+            <div class="wizard-group">
+              <label for="newProbOrg">Organization / Track</label>
+              <input type="text" id="newProbOrg" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. KPRIET Innovation Lab">
+            </div>
+            <div class="wizard-group">
+              <label for="newProbDomain">Domain</label>
+              <select id="newProbDomain" class="filter-select" style="width:100%;">
+                <option value="Smart Agriculture">Smart Agriculture</option>
+                <option value="Smart Mobility & Transport">Smart Mobility &amp; Transport</option>
+                <option value="Healthcare & Biomedical">Healthcare &amp; Biomedical</option>
+                <option value="Renewable Energy">Renewable Energy</option>
+                <option value="Clean Water & Sanitation">Clean Water &amp; Sanitation</option>
+                <option value="Smart Education">Smart Education</option>
+                <option value="Cyber Security & Defence">Cyber Security &amp; Defence</option>
+                <option value="Disaster Management">Disaster Management</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem;">
+            <div class="wizard-group">
+              <label for="newProbCategory">Category</label>
+              <select id="newProbCategory" class="filter-select" style="width:100%;">
+                <option value="Software">Software</option>
+                <option value="Hardware">Hardware</option>
+                <option value="Both">Both (Software + IoT)</option>
+              </select>
+            </div>
+            <div class="wizard-group">
+              <label for="newProbDifficulty">Difficulty</label>
+              <select id="newProbDifficulty" class="filter-select" style="width:100%;">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate" selected>Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="newProbSummary">Problem Summary</label>
+            <textarea id="newProbSummary" class="search-input" style="padding-left:0.85rem;" rows="2" placeholder="Describe the concrete problem, constraints, and who experiences it..." required></textarea>
+          </div>
+          <div class="wizard-group">
+            <label for="newProbSkills">Required Skills (comma-separated)</label>
+            <input type="text" id="newProbSkills" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. Python, FastAPI, React, Computer Vision">
+          </div>
+          <div class="wizard-group">
+            <label for="newProbSourceUrl">Reference / Source URL (Optional)</label>
+            <input type="url" id="newProbSourceUrl" class="search-input" style="padding-left:0.85rem;" placeholder="https://...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addProblemModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitProblemBtn">Submit for Developer Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GLOBAL QUICK COMMAND PALETTE (Cmd+K / Ctrl+K) -->
+  <div class="modal-overlay" id="bfCommandPaletteModal" role="dialog" aria-modal="true" aria-labelledby="bfCmdPaletteLabel" onclick="if(event.target===this){closeCommandPalette();}" data-lenis-prevent>
+    <div class="modal-sheet bf-cmd-palette">
+      <div class="bf-cmd-header">
+        <span class="sr-only" id="bfCmdPaletteLabel">BuildersFrame Quick Command Palette</span>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input type="text" id="bfCmdInput" class="bf-cmd-input" placeholder="Jump to tab, 3D model, challenge code, or action..." autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="bfCmdList" aria-autocomplete="list" oninput="handleCommandPaletteInput(this.value)" onkeydown="handleCommandPaletteKeydown(event)">
+        <button type="button" class="bf-cmd-kbd" onclick="closeCommandPalette()" aria-label="Close command palette">ESC</button>
+      </div>
+      <div class="bf-cmd-list" id="bfCmdList" role="listbox" aria-label="Command palette results" data-lenis-prevent></div>
+      <div class="bf-cmd-footer">
+        <span><kbd class="bf-cmd-kbd">↑</kbd> <kbd class="bf-cmd-kbd">↓</kbd> Navigate</span>
+        <span><kbd class="bf-cmd-kbd">↵</kbd> Run</span>
+        <span><kbd class="bf-cmd-kbd">ESC</kbd> Close</span>
+        <span id="bfCmdResultCount" style="margin-left:auto;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+
+  <!-- Optional Milestone Confetti Canvas (reduced-motion aware) -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- FLOATING COMPARE CHALLENGES DOCK -->
+  <div id="compareDock" class="compare-dock" role="region" aria-label="Selected challenges for comparison" hidden>
+    <div class="compare-dock-info">
+      <strong id="compareDockCount">0/3 selected</strong>
+      <div id="compareDockChips" class="compare-dock-chips"></div>
+    </div>
+    <div class="compare-dock-actions">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="clearCompareSelection()">Clear</button>
+      <button type="button" class="btn btn-primary btn-sm" id="openCompareModalBtn" onclick="openCompareModal()">Compare Side-by-Side →</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SIDE-BY-SIDE CHALLENGE COMPARISON -->
+  <div class="modal-overlay" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="modal-sheet compare-modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="compareModalTitle" style="font-size:1.18rem; font-weight:700;">Compare Challenges Side-by-Side</h3>
+          <p style="font-size:0.8rem; color:var(--text-subtle);">Evaluate difficulty, required skills, constraints, and feasibility before committing your team</p>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('compareModal')" aria-label="Close comparison modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="compareGridBody" class="compare-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="clearCompareSelection(); closeModal('compareModal');">Clear Selection</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('compareModal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: STUDENT PROFILE SETTINGS -->
+  <div class="modal-overlay" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="profileModalTitle" style="font-size:1.18rem; font-weight:700;">Student Profile &amp; Skills</h3>
+          <p style="font-size:0.8rem; color:var(--text-subtle);">Saved to your account to personalize match scores, hub events, and team postings</p>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('profileModal')" aria-label="Close profile modal">✕</button>
+      </div>
+      <form onsubmit="event.preventDefault(); saveProfileModal();">
+        <div class="modal-body">
+          <div class="wizard-group" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem;">
+            <div>
+              <label for="profFullName">Full Name</label>
+              <input type="text" id="profFullName" class="search-input" style="padding-left:0.85rem;" required>
+            </div>
+            <div>
+              <label for="profCollege">College / Institution</label>
+              <input type="text" id="profCollege" class="search-input" style="padding-left:0.85rem;" placeholder="e.g. KPRIET, Coimbatore">
+            </div>
+          </div>
+          <div class="wizard-group" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:0.75rem;">
+            <div>
+              <label for="profLevel">Capability Level</label>
+              <select id="profLevel" class="filter-select" style="width:100%;">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+            <div>
+              <label for="profLocation">Location Hub</label>
+              <select id="profLocation" class="filter-select" style="width:100%;">
+                <option value="Coimbatore, Tamil Nadu">Coimbatore, TN</option>
+                <option value="Chennai, Tamil Nadu">Chennai, TN</option>
+                <option value="Bengaluru, Karnataka">Bengaluru, KA</option>
+                <option value="Pan-India">Pan-India</option>
+                <option value="Global / Online">Global / Online</option>
+              </select>
+            </div>
+            <div>
+              <label for="profTeamSize">Team Size</label>
+              <input type="number" id="profTeamSize" class="search-input" style="padding-left:0.85rem;" min="1" max="6" value="4">
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label>Core Skills</label>
+            <div class="skills-pill-picker" id="profileSkillsPicker"></div>
+          </div>
+          <div class="wizard-group" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem;">
+            <div>
+              <label for="profAvailability">Team Availability Status</label>
+              <select id="profAvailability" class="filter-select" style="width:100%;">
+                <option value="Looking for Team">Looking for Team</option>
+                <option value="Leading a Team">Leading a Team</option>
+                <option value="Open to Mentoring">Open to Mentoring</option>
+                <option value="Building Solo">Building Solo</option>
+              </select>
+            </div>
+            <div>
+              <label for="profGithubUrl">GitHub / Portfolio URL (Optional)</label>
+              <input type="url" id="profGithubUrl" class="search-input" style="padding-left:0.85rem;" placeholder="https://github.com/yourhandle">
+            </div>
+          </div>
+          <div class="wizard-group">
+            <label for="profBio">Public Builder Bio (Shown in Student Spotlight)</label>
+            <textarea id="profBio" class="search-input" style="padding-left:0.85rem;" rows="2" maxlength="240" placeholder="e.g. 3rd yr ECE building ESP32 + TensorFlow Lite prototypes for Smart Agriculture..."></textarea>
+          </div>
+          <div class="wizard-group">
+            <label for="profAvatarFile">Builder Avatar Upload (Firebase Cloud Storage • PNG/JPEG/WebP &le; 5 MB)</label>
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+              <input type="file" id="profAvatarFile" accept="image/png,image/jpeg,image/webp,image/gif" onchange="uploadProfileAvatarToFirebase(this)" style="font-size:0.8rem; color:var(--text-muted); max-width:100%;">
+              <span id="profAvatarStatus" style="font-size:0.74rem; color:var(--text-subtle);">Optional — stored in Firebase Storage</span>
+            </div>
+            <input type="hidden" id="profPhotoUrl" value="">
+          </div>
+          <div class="wizard-group">
+            <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="profShowDirectory" checked>
+              <span>Show my public builder card in the Student Spotlight &amp; Directory (email stays private)</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('profileModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Landing Page Interactive Flashlight Mode Overlay & Optical HUD -->
+  <div id="bfFlashlightOverlay" class="bf-flashlight-overlay" aria-hidden="true"></div>
+  <div id="bfFlashlightHud" class="bf-flashlight-hud" role="region" aria-label="Flashlight mode controls" hidden>
+    <span class="flashlight-hud-dot" aria-hidden="true"></span>
+    <span class="flashlight-hud-coords" id="bfFlashlightCoords">X: 0640 • Y: 0320</span>
+    <div class="flashlight-beam-sizes" role="group" aria-label="Flashlight beam focus">
+      <button type="button" class="flashlight-size-btn" data-beam-size="210" onclick="setFlashlightBeamSize(210)">Narrow</button>
+      <button type="button" class="flashlight-size-btn active" data-beam-size="300" onclick="setFlashlightBeamSize(300)">Studio</button>
+      <button type="button" class="flashlight-size-btn" data-beam-size="420" onclick="setFlashlightBeamSize(420)">Wide</button>
+    </div>
+    <button type="button" class="flashlight-exit-btn" onclick="toggleFlashlightMode(false)">Exit (Esc)</button>
+  </div>
+
+  <!-- MORPHING DIALOG (FLIP Spring Picture + Text Expansion) -->
+  <div id="bfMorphDialogBackdrop" class="mp-morph-backdrop" role="dialog" aria-modal="true" aria-labelledby="bfMorphTitle" aria-hidden="true">
+    <div id="bfMorphDialogContent" class="mp-morph-dialog-content">
+      <div class="mp-morph-media">
+        <img id="bfMorphImg" src="/images/domain-agri-energy.svg?v=20261210a" alt="Blueprint visual preview" decoding="async">
+        <button type="button" class="mp-morph-close-btn" id="bfMorphCloseBtn" onclick="closeMorphingDialog()" aria-label="Close expanded blueprint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="mp-morph-body">
+        <span class="mp-morph-subtitle" id="bfMorphSubtitle">BLUEPRINT TRACK</span>
+        <h3 class="mp-morph-title" id="bfMorphTitle">Domain Blueprint</h3>
+        <div class="mp-morph-description" id="bfMorphDescWrap">
+          <p id="bfMorphDesc"></p>
+          <p id="bfMorphDescSecondary"></p>
+          <div class="mp-morph-tags" id="bfMorphTags"></div>
+          <div class="mp-morph-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="bfMorphPrimaryBtn">Explore Track →</button>
+            <button type="button" class="btn btn-outline btn-sm" id="bfMorphSecondaryBtn">Inspect 3D Model</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING LIQUID GLASS APPLE-STYLE DOCK + DYNAMIC EXPANDABLE TOOLBAR -->
+  <div id="bfFloatingDockShell" class="bf-floating-dock-shell" role="navigation" aria-label="Quick workspace dock and search toolbar">
+    <div class="bf-apple-dock" id="bfAppleDock">
+      <button type="button" class="bf-dock-item active" data-dock-view="home" onclick="switchView('home')" aria-label="Home">
+        <span class="bf-dock-label">Home</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-view="discovery" onclick="switchView('discovery')" aria-label="Challenges">
+        <span class="bf-dock-label">Challenges</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-view="lab3d" onclick="switchView('lab3d')" aria-label="3D Prototype Lab">
+        <span class="bf-dock-label">3D Lab</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><path d="M12 12v9M12 12l8-4.5M12 12L4 7.5"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-view="matchmaker" data-dock-hide-mobile="1" onclick="switchView('matchmaker')" aria-label="Skill Matchmaker">
+        <span class="bf-dock-label">Matchmaker</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-view="stack" onclick="switchView('stack')" aria-label="My Problem Stack">
+        <span class="bf-dock-label">My Stack</span>
+        <span class="bf-dock-count" id="dockStackCount">0</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="11" rx="1"/><rect x="16" y="4" width="5" height="14" rx="1"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-action="flashlight" data-dock-hide-mobile="1" onclick="toggleFlashlightMode()" aria-label="Flashlight Mode">
+        <span class="bf-dock-label">Flashlight</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
+      </button>
+      <button type="button" class="bf-dock-item" data-dock-action="theme" onclick="toggleTheme()" aria-label="Toggle Color Theme">
+        <span class="bf-dock-label">Theme</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+
+    <span class="bf-dock-divider" aria-hidden="true"></span>
+
+    <div class="bf-toolbar-expander" id="bfDynamicToolbar">
+      <div class="bf-toolbar-collapsed">
+        <button type="button" class="bf-tb-icon-btn" onclick="openProfileModalOrLogin()" aria-label="Builder profile" title="Builder Profile">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </button>
+        <button type="button" class="bf-tb-icon-btn" onclick="openDynamicToolbar()" aria-label="Search challenges" title="Quick Search Challenges">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        </button>
+        <button type="button" class="bf-cmd-trigger-btn" id="bfDockCmdBtn" onclick="openCommandPalette()" aria-label="Open command palette" title="Quick Command Palette (⌘K / Ctrl+K)">
+          <kbd class="bf-cmd-kbd">⌘K</kbd>
+        </button>
+      </div>
+      <form class="bf-toolbar-expanded" onsubmit="handleDynamicToolbarSearch(event)">
+        <button type="button" class="bf-tb-icon-btn" onclick="closeDynamicToolbar()" aria-label="Collapse search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <input type="search" id="bfDynamicToolbarInput" class="bf-tb-search-input" placeholder="Search SIH, AI, 3D..." aria-label="Search challenges from dynamic toolbar" autocomplete="off">
+      </form>
+    </div>
+
+    <button type="button" class="bf-tb-icon-btn" onclick="toggleFloatingDockCollapsed(true)" aria-label="Hide floating dock" title="Hide dock">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <button type="button" id="bfDockRestoreBtn" class="bf-dock-restore-pill" onclick="toggleFloatingDockCollapsed(false)" aria-label="Show floating quick dock">
+    <span>Dock</span>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+  </button>
+
+  <!-- Animation & 3D Libraries (Three.js + GSAP ScrollTrigger — native compositor scrolling for 120fps) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <!-- Firebase Modular Web SDK Client + Motion Primitives Runtime + Application Logic -->
+  <script src="/firebase-client.js?v=20261210a" defer></script>
+  <script src="/motion-primitives.js?v=20261210a" defer></script>
+  <script src="/app.js?v=20261210a" defer></script>
+</body>
+</html>

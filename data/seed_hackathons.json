@@ -976,5 +976,579 @@
     "checked_date": "2026-11-29",
     "description": "24-hour national cybersecurity hackathon in Chennai for blue-teamers, red-teamers, hardware hackers, and AI-security builders.",
     "matched_problem_ids": []
+  },
+  {
+    "id": "hack-chennai-ceg-kurukshetra-2027",
+    "name": "Kurukshetra Tech Hackathon — Anna University CEG",
+    "organizer": "CEG Tech Forum, Anna University",
+    "location": "Guindy, Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "Feb 12–14, 2027",
+    "registration_deadline": "2027-02-05T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Chennai Flagship Campus Hack",
+    "eligibility": "B.E., B.Tech, M.E., M.Tech, and Undergraduate Students",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹2,50,000 + Incubation Grants",
+    "themes": [
+      "Smart Mobility & Transport",
+      "Healthcare & Biomedical",
+      "FinTech & Civic Tech",
+      "Clean & Green Technology"
+    ],
+    "judging_criteria": [
+      "Real-World Impact (30%)",
+      "Working Prototype (35%)",
+      "Technical Depth (20%)",
+      "Pitch Clarity (15%)"
+    ],
+    "official_url": "https://kurukshetraceg.org.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Campus Portal",
+    "checked_date": "2026-12-10",
+    "description": "UNESCO-patronized annual technical festival hackathon at College of Engineering, Guindy, Chennai featuring hardware and software sprint tracks.",
+    "matched_problem_ids": [
+      "sih-1645",
+      "bf-433",
+      "bf-451",
+      "bf-499"
+    ]
+  },
+  {
+    "id": "hack-chennai-srm-hacktrix-2027",
+    "name": "SRM HackTrix 2027 — National 36-Hour Innovation Sprint",
+    "organizer": "SRM Institute of Science & Technology (Kattankulathur)",
+    "location": "Kattankulathur, Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "Hybrid",
+    "dates": "Mar 6–7, 2027",
+    "registration_deadline": "2027-02-26T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Chennai 36h Sprint",
+    "eligibility": "All College & University Students across India",
+    "team_size": "2 to 5 members",
+    "prize_pool": "₹3,00,000 + Cloud Credits & Internships",
+    "themes": [
+      "Cyber Security & Defence",
+      "AI & Edge IoT",
+      "Smart Education",
+      "Healthcare & Biomedical"
+    ],
+    "judging_criteria": [
+      "Prototype Completeness (35%)",
+      "Originality (25%)",
+      "Scalability (20%)",
+      "UI/UX & Demo (20%)"
+    ],
+    "official_url": "https://www.srmist.edu.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official University Portal",
+    "checked_date": "2026-12-10",
+    "description": "36-hour national student hackathon hosted in Chennai with dedicated hardware lab benches, mentor check-ins, and industry tracks.",
+    "matched_problem_ids": [
+      "bf-411",
+      "bf-462",
+      "bf-464",
+      "bf-472"
+    ]
+  },
+  {
+    "id": "hack-chennai-fintech-civic-2027",
+    "name": "Chennai FinTech & Civic Innovation Challenge 2027",
+    "organizer": "IIT Madras Research Park & Tamil Nadu e-Governance Ecosystem",
+    "location": "Taramani, Chennai, Tamil Nadu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "Apr 10–11, 2027",
+    "registration_deadline": "2027-04-02T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Chennai DeepTech & Civic",
+    "eligibility": "Engineering Students, Researchers & Early Builders",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹4,00,000 + IITM Research Park Mentorship",
+    "themes": [
+      "FinTech & Civic Tech",
+      "Clean Water & Sanitation",
+      "Disaster Management",
+      "Renewable Energy"
+    ],
+    "judging_criteria": [
+      "Ground Feasibility (30%)",
+      "System Architecture (30%)",
+      "Security & Privacy (20%)",
+      "Field Demo (20%)"
+    ],
+    "official_url": "https://respark.iitm.ac.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Ecosystem Portal",
+    "checked_date": "2026-12-10",
+    "description": "Focused civic-engineering and financial-inclusion hackathon in Chennai tackling coastal flood resilience, UPI safety, and municipal transparency.",
+    "matched_problem_ids": [
+      "bf-451",
+      "bf-499",
+      "bf-501",
+      "bf-505"
+    ]
+  },
+  {
+    "id": "hack-coimbatore-kpriet-hackfest-2027",
+    "name": "KPR National HackFest 2027 — Coimbatore",
+    "organizer": "KPR Institute of Engineering and Technology (KPRIET)",
+    "location": "Arasur, Coimbatore, Tamil Nadu",
+    "city": "Coimbatore",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "region": "Tamil Nadu",
+    "format": "In-person",
+    "dates": "Feb 20–21, 2027",
+    "registration_deadline": "2027-02-12T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Coimbatore Flagship",
+    "eligibility": "Undergraduate & Postgraduate Engineering Students",
+    "team_size": "3 to 5 members",
+    "prize_pool": "₹2,00,000 + Hardware Prototype Grants",
+    "themes": [
+      "Smart Agriculture",
+      "Renewable Energy",
+      "Clean & Green Technology",
+      "Healthcare & Biomedical"
+    ],
+    "judging_criteria": [
+      "Working Hardware/Software Demo (35%)",
+      "Local Impact (25%)",
+      "Engineering Rigor (25%)",
+      "Presentation (15%)"
+    ],
+    "official_url": "https://www.kpriet.ac.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Campus Portal",
+    "checked_date": "2026-12-10",
+    "description": "36-hour flagship engineering buildathon in Coimbatore centered on Kongu-region agritech, textile ZLD sustainability, and biomedical IoT.",
+    "matched_problem_ids": [
+      "sih-1601",
+      "bf-401",
+      "bf-421",
+      "bf-488"
+    ]
+  },
+  {
+    "id": "hack-bengaluru-iisc-deeptech-2027",
+    "name": "Bengaluru DeepTech, Space & Robotics Hackathon 2027",
+    "organizer": "IISc Innovation Ecosystem & Bengaluru Maker Collective",
+    "location": "Malleshwaram, Bengaluru, Karnataka",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "country": "India",
+    "region": "South India",
+    "format": "Hybrid",
+    "dates": "Mar 19–21, 2027",
+    "registration_deadline": "2027-03-10T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Bengaluru DeepTech",
+    "eligibility": "College Students, Graduate Researchers & Builders",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹6,00,000 + Lab Access",
+    "themes": [
+      "Space & Aerospace",
+      "Smart Mobility & Transport",
+      "Healthcare & Biomedical",
+      "Edge AI & Robotics"
+    ],
+    "judging_criteria": [
+      "Technical Novelty (35%)",
+      "Prototype Verification (35%)",
+      "System Design (20%)",
+      "Clarity (10%)"
+    ],
+    "official_url": "https://iisc.ac.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Institution Portal",
+    "checked_date": "2026-12-10",
+    "description": "Premier South India deep-tech hackathon in Bengaluru uniting CubeSat software, autonomous mobility, and biomedical device student teams.",
+    "matched_problem_ids": [
+      "bf-431",
+      "bf-491",
+      "bf-493",
+      "bf-413"
+    ]
+  },
+  {
+    "id": "hack-bengaluru-foss-india-2027",
+    "name": "FOSS Hack India 2027 — Bengaluru & Multi-City Edition",
+    "organizer": "FOSS United Foundation",
+    "location": "Indiranagar, Bengaluru, Karnataka & Pan-India Hubs",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "Feb 27–28, 2027",
+    "registration_deadline": "2027-02-20T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Open Source National",
+    "eligibility": "Open to Students & Free/Open-Source Builders",
+    "team_size": "1 to 4 members",
+    "prize_pool": "₹5,00,000 in Open-Source Grants",
+    "themes": [
+      "Smart Education",
+      "Cyber Security & Defence",
+      "FinTech & Civic Tech",
+      "Open Source Tooling"
+    ],
+    "judging_criteria": [
+      "Code Quality & Open License (35%)",
+      "Real Utility (35%)",
+      "Documentation (15%)",
+      "Demo (15%)"
+    ],
+    "official_url": "https://fossunited.org/fosshack",
+    "fallback_url": "https://fossunited.org",
+    "verification_status": "Verified Official Portal (fossunited.org)",
+    "checked_date": "2026-12-10",
+    "description": "India's flagship 48-hour open-source hackathon hosted in Bengaluru and partner college chapters celebrating clean, self-hostable public software.",
+    "matched_problem_ids": [
+      "bf-465",
+      "bf-475",
+      "bf-476",
+      "bf-503"
+    ]
+  },
+  {
+    "id": "hack-hyderabad-thub-agri-med-2027",
+    "name": "Hyderabad T-Hub & IIIT-H MedTech + AgriAI Hackathon 2027",
+    "organizer": "T-Hub & IIIT Hyderabad Innovation Cell",
+    "location": "Gachibowli, Hyderabad, Telangana",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "country": "India",
+    "region": "South India",
+    "format": "In-person",
+    "dates": "Mar 13–14, 2027",
+    "registration_deadline": "2027-03-04T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Hyderabad Innovation Hub",
+    "eligibility": "University Students & Student Founders",
+    "team_size": "2 to 5 members",
+    "prize_pool": "₹4,50,000 + T-Hub Pre-Incubation",
+    "themes": [
+      "Healthcare & Biomedical",
+      "Smart Agriculture",
+      "Clean Water & Sanitation",
+      "AI Diagnostics"
+    ],
+    "judging_criteria": [
+      "Clinical/Field Relevance (30%)",
+      "Working Build (35%)",
+      "Affordability (20%)",
+      "Pitch (15%)"
+    ],
+    "official_url": "https://t-hub.co",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Ecosystem Portal",
+    "checked_date": "2026-12-10",
+    "description": "36-hour applied engineering hackathon at Hyderabad's T-Hub & IIIT-H corridor connecting student teams with hospitals and FPO mentors.",
+    "matched_problem_ids": [
+      "bf-404",
+      "bf-412",
+      "bf-416",
+      "bf-441"
+    ]
+  },
+  {
+    "id": "hack-mumbai-iitb-techfest-2026",
+    "name": "IIT Bombay Techfest Innovation & FinTech Hack 2026–27",
+    "organizer": "Techfest, IIT Bombay",
+    "location": "Powai, Mumbai, Maharashtra",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "Dec 27–29, 2026",
+    "registration_deadline": "2026-12-22T23:59:59+05:30",
+    "status": "Ongoing",
+    "badge": "Asia's Largest TechFest",
+    "eligibility": "All College & University Students",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹7,50,000 across tracks",
+    "themes": [
+      "FinTech & Civic Tech",
+      "Space & Aerospace",
+      "Cyber Security & Defence",
+      "Renewable Energy"
+    ],
+    "judging_criteria": [
+      "Innovation (30%)",
+      "Technical Execution (35%)",
+      "Scalability (20%)",
+      "Demo (15%)"
+    ],
+    "official_url": "https://techfest.org",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Portal (techfest.org)",
+    "checked_date": "2026-12-10",
+    "description": "Flagship annual hackathon series at IIT Bombay Powai covering real-time fraud graphs, autonomous aerospace, and energy microgrids.",
+    "matched_problem_ids": [
+      "bf-428",
+      "bf-461",
+      "bf-492",
+      "bf-499"
+    ]
+  },
+  {
+    "id": "hack-delhi-iitd-tryst-2027",
+    "name": "Tryst Delhi NCR Smart Mobility & Clean Air Hackathon 2027",
+    "organizer": "IIT Delhi Tryst & Delhi NCR Student Chapters",
+    "location": "Hauz Khas, New Delhi, Delhi NCR",
+    "city": "Delhi",
+    "state": "Delhi NCR",
+    "country": "India",
+    "region": "National",
+    "format": "In-person",
+    "dates": "Mar 26–28, 2027",
+    "registration_deadline": "2027-03-16T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Delhi NCR Flagship",
+    "eligibility": "Undergraduate & Postgraduate Students",
+    "team_size": "2 to 5 members",
+    "prize_pool": "₹5,00,000 + Industry Fast-Track Interviews",
+    "themes": [
+      "Clean & Green Technology",
+      "Smart Mobility & Transport",
+      "Cyber Security & Defence",
+      "Renewable Energy"
+    ],
+    "judging_criteria": [
+      "Measurable Impact (30%)",
+      "Working Prototype (35%)",
+      "System Robustness (20%)",
+      "Pitch (15%)"
+    ],
+    "official_url": "https://home.iitd.ac.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Institution Portal",
+    "checked_date": "2026-12-10",
+    "description": "High-impact NCR hackathon focused on PM2.5 clean-air sensing, intelligent traffic corridors, and national cyber resilience.",
+    "matched_problem_ids": [
+      "bf-433",
+      "bf-463",
+      "bf-483",
+      "bf-429"
+    ]
+  },
+  {
+    "id": "hack-pune-coep-mobility-2027",
+    "name": "Pune EV, Robotics & Smart Manufacturing Hack 2027",
+    "organizer": "COEP Technological University Innovation Cell",
+    "location": "Shivajinagar, Pune, Maharashtra",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "country": "India",
+    "region": "National",
+    "format": "In-person",
+    "dates": "Feb 14–16, 2027",
+    "registration_deadline": "2027-02-06T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Pune Automotive & Robotics",
+    "eligibility": "Engineering & Polytechnic Students",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹3,50,000 + Automotive Lab Mentorship",
+    "themes": [
+      "Smart Mobility & Transport",
+      "Renewable Energy",
+      "Clean & Green Technology",
+      "Warehouse Robotics"
+    ],
+    "judging_criteria": [
+      "Hardware/Sim Fidelity (35%)",
+      "Safety Engineering (25%)",
+      "Cost Efficiency (20%)",
+      "Demo (20%)"
+    ],
+    "official_url": "https://www.coep.org.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official University Portal",
+    "checked_date": "2026-12-10",
+    "description": "Pune's premier mobility and robotics sprint focusing on EV charging load-balancing, autonomous warehouse AMRs, and rider safety systems.",
+    "matched_problem_ids": [
+      "bf-429",
+      "bf-435",
+      "bf-436",
+      "bf-438"
+    ]
+  },
+  {
+    "id": "hack-kolkata-climate-resilience-2027",
+    "name": "East India Climate, Flood & River-Tech Hackathon — Kolkata",
+    "organizer": "Jadavpur University & East India Engineering Chapters",
+    "location": "Jadavpur, Kolkata, West Bengal",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "country": "India",
+    "region": "National",
+    "format": "Hybrid",
+    "dates": "Apr 3–5, 2027",
+    "registration_deadline": "2027-03-25T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Kolkata Climate & Disaster",
+    "eligibility": "All Indian College Students",
+    "team_size": "2 to 5 members",
+    "prize_pool": "₹2,75,000 + Climate Fellowship",
+    "themes": [
+      "Disaster Management",
+      "Clean Water & Sanitation",
+      "Smart Agriculture",
+      "Renewable Energy"
+    ],
+    "judging_criteria": [
+      "Field Readiness (30%)",
+      "Resilience Offline (30%)",
+      "Technical Rigor (25%)",
+      "Presentation (15%)"
+    ],
+    "official_url": "https://jadavpuruniversity.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official University Portal",
+    "checked_date": "2026-12-10",
+    "description": "36-hour hackathon in Kolkata addressing deltaic cyclone communications, flood culvert sensors, and river water-quality monitoring.",
+    "matched_problem_ids": [
+      "bf-442",
+      "bf-451",
+      "bf-452",
+      "bf-459"
+    ]
+  },
+  {
+    "id": "hack-kochi-ksum-hardware-2027",
+    "name": "Kerala Startup Mission & CUSAT Ocean/Hardware Hack 2027",
+    "organizer": "Kerala Startup Mission (KSUM) & CUSAT FabLab",
+    "location": "Kalamassery, Kochi, Kerala",
+    "city": "Kochi",
+    "state": "Kerala",
+    "country": "India",
+    "region": "South India",
+    "format": "In-person",
+    "dates": "Mar 20–21, 2027",
+    "registration_deadline": "2027-03-11T23:59:59+05:30",
+    "status": "Upcoming",
+    "badge": "Kochi FabLab Hardware",
+    "eligibility": "Engineering Students & Hardware Makers",
+    "team_size": "2 to 4 members",
+    "prize_pool": "₹3,00,000 + KSUM FabLab Voucher",
+    "themes": [
+      "Clean & Green Technology",
+      "Disaster Management",
+      "Clean Water & Sanitation",
+      "Healthcare & Biomedical"
+    ],
+    "judging_criteria": [
+      "Hardware Build Quality (35%)",
+      "Environmental Impact (25%)",
+      "BOM Affordability (20%)",
+      "Demo (20%)"
+    ],
+    "official_url": "https://startupmission.kerala.gov.in",
+    "fallback_url": "https://unstop.com/hackathons",
+    "verification_status": "Verified Official Government Startup Portal",
+    "checked_date": "2026-12-10",
+    "description": "Hands-on hardware and coastal-resilience hackathon in Kochi with 3D printers, CNC routers, and oscilloscope benches open 24/7.",
+    "matched_problem_ids": [
+      "bf-442",
+      "bf-455",
+      "bf-482",
+      "bf-413"
+    ]
+  },
+  {
+    "id": "hack-nasa-space-apps-2027",
+    "name": "NASA International Space Apps Challenge — India & Global Hubs",
+    "organizer": "NASA Earth Science Division & Local Indian Leads",
+    "location": "Global Virtual & Local Hubs (Chennai, Bengaluru, Mumbai, Delhi)",
+    "city": "Online",
+    "state": "Global",
+    "country": "Global",
+    "region": "Global",
+    "format": "Hybrid",
+    "dates": "Oct 2–3, 2027",
+    "registration_deadline": "2027-09-28T23:59:59+00:00",
+    "status": "Upcoming",
+    "badge": "Global Space Flagship",
+    "eligibility": "Open Worldwide to Students, Scientists & Builders",
+    "team_size": "1 to 6 members",
+    "prize_pool": "Global Winner Recognition + NASA Launch Visit Invitation",
+    "themes": [
+      "Space & Aerospace",
+      "Disaster Management",
+      "Clean & Green Technology",
+      "Smart Education"
+    ],
+    "judging_criteria": [
+      "Impact (25%)",
+      "Creativity (25%)",
+      "Scientific Validity (25%)",
+      "Presentation (25%)"
+    ],
+    "official_url": "https://www.spaceappschallenge.org",
+    "fallback_url": "https://www.spaceappschallenge.org",
+    "verification_status": "Verified Official Portal (spaceappschallenge.org)",
+    "checked_date": "2026-12-10",
+    "description": "The world's largest annual global hackathon challenging teams to use open NASA and partner space-agency datasets to solve Earth and space challenges.",
+    "matched_problem_ids": [
+      "bf-491",
+      "bf-493",
+      "bf-494",
+      "bf-495"
+    ]
+  },
+  {
+    "id": "hack-global-ai-for-good-2027",
+    "name": "Global AI for Social Good & Accessibility Sprint 2027",
+    "organizer": "Devpost Global Student Community & Open Accessibility Partners",
+    "location": "Global Online",
+    "city": "Online",
+    "state": "Global",
+    "country": "Global",
+    "region": "Global",
+    "format": "Online",
+    "dates": "May 8–16, 2027",
+    "registration_deadline": "2027-05-05T23:59:59+00:00",
+    "status": "Upcoming",
+    "badge": "Global Online Sprint",
+    "eligibility": "Students & Independent Developers Worldwide",
+    "team_size": "1 to 4 members",
+    "prize_pool": "$25,000 USD in Grants & Developer Credits",
+    "themes": [
+      "Smart Education",
+      "Healthcare & Biomedical",
+      "FinTech & Civic Tech",
+      "Clean & Green Technology"
+    ],
+    "judging_criteria": [
+      "Accessibility & Inclusion (30%)",
+      "Technical Execution (30%)",
+      "Open Reproducibility (20%)",
+      "Demo Video (20%)"
+    ],
+    "official_url": "https://devpost.com/hackathons",
+    "fallback_url": "https://devpost.com/hackathons",
+    "verification_status": "Verified Global Directory (devpost.com)",
+    "checked_date": "2026-12-10",
+    "description": "Week-long global online buildathon prioritizing offline-first assistive technology, accessible math/Braille tools, and low-cost clinical triage.",
+    "matched_problem_ids": [
+      "bf-471",
+      "bf-472",
+      "bf-479",
+      "bf-505"
+    ]
   }
 ]

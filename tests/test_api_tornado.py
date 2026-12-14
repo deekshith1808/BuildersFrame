@@ -138,7 +138,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         self._tmpdir.cleanup()
 
     def test_pages_and_catalog_endpoints(self):
-        code, hdrs, body = dispatch_tornado(self.app, '/')
+        code, hdrs, body = dispatch_tornado(self.app, '/legacy-index.html')
         assert code == 200
         assert b'BuildersFrame' in body
         assert b'hackathonClosedToggleBtn' in body
@@ -153,7 +153,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert b'bfIntroSkipBtn' in body
         assert 'no-store' in hdrs.get('Cache-Control', '')
 
-        code, _, body = dispatch_tornado(self.app, '/login')
+        code, _, body = dispatch_tornado(self.app, '/legacy-login.html')
         assert code == 200
         assert b'Sign In' in body
         assert b'loginLoadingOverlay' in body
@@ -164,12 +164,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert hdrs.get('X-Frame-Options') == 'SAMEORIGIN'
         probs_data = json.loads(body)
         assert probs_data['status'] == 'success'
-        assert probs_data['count'] == 75
+        assert probs_data['count'] >= 180
 
         code, _, body = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200
         hacks_data = json.loads(body)
-        assert hacks_data['count'] == 26
+        assert hacks_data['count'] >= 35
 
     def test_stack_brief_and_community_endpoints(self):
         # Reject invalid stage cleanly
@@ -319,7 +319,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
             # Public catalog and detail endpoint must NOT expose pending submission
             _, _, list_body = dispatch_tornado(self.app, '/api/problems')
-            assert json.loads(list_body)['count'] == 75
+            assert json.loads(list_body)['count'] == 180
             pub_detail_code, _, _ = dispatch_tornado(self.app, f'/api/problems/{created_id}')
             assert pub_detail_code == 404
 
@@ -383,10 +383,10 @@ class TestBuildersFrameAPI(unittest.TestCase):
             assert review_data['moderation_status'] == 'approved'
             assert review_data['pending_count'] == 0
 
-        # Public catalog now includes BF901 (76 problems) without leaking submitter_email
+        # Public catalog now includes BF901 (181 problems) without leaking submitter_email
         _, _, published_list_body = dispatch_tornado(self.app, '/api/problems')
         pub_list = json.loads(published_list_body)
-        assert pub_list['count'] == 76
+        assert pub_list['count'] == 181
         bf901_pub = next(p for p in pub_list['problems'] if p['code'] == 'BF901')
         assert 'submitter_email' not in bf901_pub
 
@@ -401,7 +401,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         rec_data = json.loads(body)
         assert rec_data['authenticated'] is True
-        assert len(rec_data['ranked_problems']) == 76
+        assert len(rec_data['ranked_problems']) == 181
         assert 'score_breakdown' in rec_data['ranked_problems'][0]['personalization']
 
         code, _, body = dispatch_tornado(
@@ -604,7 +604,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
             assert code == 200
             assert json.loads(edit_body)['problem']['moderation_status'] == 'needs_changes'
             _, _, pub_after_edit = dispatch_tornado(self.app, '/api/problems')
-            assert json.loads(pub_after_edit)['count'] == 75
+            assert json.loads(pub_after_edit)['count'] == 180
 
             # Reviewer approves submission -> appears on public site
             code, _, app_body = dispatch_tornado(
@@ -619,7 +619,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
             _, _, pub_after_approve = dispatch_tornado(self.app, '/api/problems')
             pub_probs = json.loads(pub_after_approve)['problems']
-            assert len(pub_probs) == 76
+            assert len(pub_probs) == 181
             assert any(p['title'] == 'Cold-Chain Produce Spoilage Early Alert' for p in pub_probs)
 
             # 5. Rate limiter blocks > 5 rapid submissions from same IP
@@ -726,7 +726,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert mailer.is_smtp_ready({'host': 'smtp.gmail.com', 'user': 'u@gmail.com', 'password': 'app'}) is True
 
     def test_login_page_hides_smtp_and_supports_demo_student(self):
-        code, _, html_bytes = dispatch_tornado(self.app, '/login')
+        code, _, html_bytes = dispatch_tornado(self.app, '/legacy-login.html')
         assert code == 200
         html = html_bytes.decode('utf-8')
         assert 'smtpSetupCard' not in html
@@ -774,7 +774,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
     def test_student_polish_features_contracts(self):
         # 1. Verify new UI controls exist on landing page
-        code, _, html_bytes = dispatch_tornado(self.app, '/')
+        code, _, html_bytes = dispatch_tornado(self.app, '/legacy-index.html')
         assert code == 200
         html = html_bytes.decode('utf-8')
         for elem_id in (
@@ -930,7 +930,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
     def test_spatial_landing_and_student_visibility_directory(self):
         # 1. Verify Three.js, GSAP, Lenis, custom images, flowing menu, magnet lines & spotlight markup on /
-        code, _, html_bytes = dispatch_tornado(self.app, '/')
+        code, _, html_bytes = dispatch_tornado(self.app, '/legacy-index.html')
         assert code == 200
         html = html_bytes.decode('utf-8')
         for marker in (
@@ -1026,7 +1026,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         css_src = css_bytes.decode('utf-8')
         for marker in ('#FFEBAF', '#4C9DB0', '.mp-morph-dialog-content', '.bf-floating-dock-shell', '.bf-toolbar-expander'):
             assert marker in css_src, f'Missing {marker} in /style.css'
-        for page_path in ('/login', '/submit'):
+        for page_path in ('/legacy-login.html', '/submit'):
             p_code, _, p_bytes = dispatch_tornado(self.app, page_path)
             assert p_code == 200
             p_html = p_bytes.decode('utf-8')
@@ -1245,12 +1245,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         for marker in ('BuildersFirebase', 'signInWithGoogle', 'streamLiveGeminiBrief', 'uploadAvatarFile', 'subscribeStackRealtime'):
             assert marker in fb_src, f'Missing {marker} in /firebase-client.js'
 
-        _, _, idx_html = dispatch_tornado(self.app, '/')
+        _, _, idx_html = dispatch_tornado(self.app, '/legacy-index.html')
         assert b'/firebase-client.js' in idx_html
         assert b'streamFirebaseAIBrief' in idx_html
         assert b'bfFirebaseStatusPill' in idx_html
 
-        _, _, login_html = dispatch_tornado(self.app, '/login')
+        _, _, login_html = dispatch_tornado(self.app, '/legacy-login.html')
         assert b'/firebase-client.js' in login_html
         assert b'fbGoogleSignInBtn' in login_html
         assert b'fbGithubSignInBtn' in login_html
@@ -1267,12 +1267,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert health['status'] == 'ok'
         assert health['db_ok'] is True
         assert health['journal_mode'] == 'wal'
-        assert health['problems_count'] == 75
-        assert health['hackathons_count'] == 26
+        assert health['problems_count'] == 180
+        assert health['hackathons_count'] == 40
         assert health['pending_submissions_count'] == 0
         assert health['users_count'] >= 2
         assert health['active_stacks_count'] >= 0
-        assert health['ai_mode'] == 'template-guided'
+        assert health['ai_mode'] in ('local_rag_and_template', 'live_llm_and_rag')
         assert isinstance(health['cache_entries'], int)
         assert isinstance(health['uptime_seconds'], (int, float))
         assert health['timestamp_utc'].endswith('+00:00') or health['timestamp_utc'].endswith('Z')
@@ -1297,12 +1297,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         code, h1, b1 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h1.get('X-Cache') == 'MISS'
-        assert json.loads(b1)['count'] == 75
+        assert json.loads(b1)['count'] == 180
 
         code, h2, b2 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h2.get('X-Cache') == 'HIT'
-        assert json.loads(b2)['count'] == 75
+        assert json.loads(b2)['count'] == 180
 
         with mock_smtp_delivery() as sent_messages:
             # Submit a new challenge and approve as developer -> must invalidate problems cache
@@ -1349,12 +1349,12 @@ class TestBuildersFrameAPI(unittest.TestCase):
         code, h3, b3 = dispatch_tornado(self.app, '/api/problems')
         assert code == 200
         assert h3.get('X-Cache') == 'MISS'
-        assert json.loads(b3)['count'] == 76
+        assert json.loads(b3)['count'] == 181
 
         # 2. /api/hackathons caches (MISS -> HIT), then invalidates on POST /api/hackathons
         code, hh1, hb1 = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh1.get('X-Cache') == 'MISS'
-        assert json.loads(hb1)['count'] == 26
+        assert json.loads(hb1)['count'] == 40
         code, hh2, _ = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh2.get('X-Cache') == 'HIT'
 
@@ -1372,7 +1372,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert code == 200
         code, hh3, hb3 = dispatch_tornado(self.app, '/api/hackathons')
         assert code == 200 and hh3.get('X-Cache') == 'MISS'
-        assert json.loads(hb3)['count'] == 27
+        assert json.loads(hb3)['count'] == 41
 
         # 3. /api/builders/spotlight caches (MISS -> HIT), then invalidates on profile update & stack write
         code, bh1, _ = dispatch_tornado(self.app, '/api/builders/spotlight')
@@ -1428,7 +1428,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
     def test_command_palette_stack_roadmap_and_motion_upgrade_markers(self):
         # 1. New frontend HTML markers & ?v=20261210a cache-busters on /
-        code, _, html_bytes = dispatch_tornado(self.app, '/')
+        code, _, html_bytes = dispatch_tornado(self.app, '/legacy-index.html')
         assert code == 200
         html = html_bytes.decode('utf-8')
         for marker in (
@@ -1485,3 +1485,62 @@ class TestBuildersFrameAPI(unittest.TestCase):
 
 
 
+
+
+class TestCosmosFrontend(TestBuildersFrameAPI):
+    """New space-themed frontend: served at / with the vendored Three.js and no CDN script dependency."""
+
+    def test_cosmos_index_and_assets(self):
+        code, _, html = dispatch_tornado(self.app, '/')
+        assert code == 200
+        text = html.decode('utf-8')
+        for marker in ('id="space"', 'id="menu"', 'id="dock"', '/cosmos.js', '/cosmos.css', '/vendor/three.min.js', 'id="palette"'):
+            assert marker in text, f'Missing marker on /: {marker}'
+        assert 'cdn.jsdelivr.net' not in text, 'Three.js must be vendored, not loaded from a CDN'
+        for path in ('/cosmos.js', '/cosmos.css', '/vendor/three.min.js', '/legacy-index.html'):
+            assert dispatch_tornado(self.app, path)[0] == 200, path
+
+
+class TestCosmosAuthAndOtp(TestBuildersFrameAPI):
+    """New themed login page, public auth config, and the opt-in dev-console OTP fallback."""
+
+    def _post(self, path, payload):
+        code, _, body = dispatch_tornado(self.app, path, method='POST', body=json.dumps(payload), headers={'Content-Type': 'application/json'})
+        return code, json.loads(body.decode('utf-8'))
+
+    def test_new_login_page_markup_and_no_secret_leak(self):
+        code, _, html = dispatch_tornado(self.app, '/login')
+        assert code == 200
+        text = html.decode('utf-8')
+        for marker in ('id="demoBtn"', 'id="otpForm"', 'data-oauth="google"', 'id="regForm"', '/api/auth/send-otp', '/api/auth/verify-otp', '/api/auth/config', 'stars2d.js'):
+            assert marker in text, f'Missing {marker} on new login page'
+        for leak in ('smtp.gmail', 'SMTP_PASS', 'SMTP_USER', 'app password'):
+            assert leak.lower() not in text.lower(), f'Login page must not expose {leak}'
+
+    def test_auth_config_is_public_and_boolean_only(self):
+        code, _, body = dispatch_tornado(self.app, '/api/auth/config')
+        assert code == 200
+        data = json.loads(body.decode('utf-8'))
+        assert data['status'] == 'success'
+        assert set(data) == {'status', 'smtp_ready', 'dev_otp_console', 'otp_available'}
+        assert all(isinstance(data[k], bool) for k in data if k != 'status')
+
+    def test_otp_dev_console_fallback_is_opt_in(self):
+        import os
+        email = 'cosmos-otp@college.edu'
+        payload = {'full_name': 'Cosmos Tester', 'email': email, 'password': 'secret12', 'college': 'KPRIET'}
+        saved = {k: os.environ.pop(k, None) for k in ('BF_DEV_OTP_CONSOLE', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PASSWORD')}
+        try:
+            code, data = self._post('/api/auth/register', payload)
+            assert code == 502 and data['status'] == 'error', 'Without SMTP and without the dev flag, OTP must fail closed'
+            os.environ['BF_DEV_OTP_CONSOLE'] = 'true'
+            code, data = self._post('/api/auth/register', payload)
+            assert code == 200 and data['status'] == 'otp_required' and data['delivery_mode'] == 'dev_console'
+            assert 'code' not in data and 'otp' not in {k.lower() for k in data}, 'The OTP must never be returned to the browser'
+            code, data = self._post('/api/auth/verify-otp', {'email': email, 'purpose': 'register', 'code': '000000'})
+            assert code in (400, 401) and data['status'] == 'error'
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None)
+                if v is not None:
+                    os.environ[k] = v

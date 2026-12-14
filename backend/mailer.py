@@ -192,6 +192,11 @@ def send_otp_email(to_email, code, expires_minutes=10):
     if res['sent']:
         return {'delivery_mode': 'smtp', 'expires_in_minutes': expires_minutes}
 
+    # Opt-in local development fallback: print the code in the SERVER console only (never sent to the browser).
+    if not is_smtp_ready(cfg) and _parse_bool(os.environ.get('BF_DEV_OTP_CONSOLE'), False):
+        print(f"\n[DEV OTP] SMTP not configured -> code for {to_email}: {code} (valid {expires_minutes} min)\n", flush=True)
+        return {'delivery_mode': 'dev_console', 'expires_in_minutes': expires_minutes}
+
     # Real-time SMTP only: never expose OTP codes or internal .env details to the browser
     error_msg = (
         res['message']
@@ -427,3 +432,7 @@ def test_smtp_login(cfg=None):
             'ok': False,
             'message': f"Saved to .env, but SMTP verification failed: {type(exc).__name__} ({exc}).",
         }
+
+
+def dev_otp_enabled():
+    return _parse_bool(os.environ.get('BF_DEV_OTP_CONSOLE'), False)
