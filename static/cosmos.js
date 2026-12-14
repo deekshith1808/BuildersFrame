@@ -121,7 +121,7 @@ function setGargantuaQuality(tier) {
 
 function initScene() {
   const cv = $('#space');
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false });
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', alpha: false });
   renderer.setClearColor(S.theme === 'light' ? 0x05060f : 0x02030a);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
@@ -134,7 +134,7 @@ function initScene() {
   if (window.Gargantua && typeof window.Gargantua.createPost === 'function') {
     try {
       const coarse = RM || matchMedia('(pointer: coarse)').matches || innerWidth < 820 || document.body.classList.contains('calm');
-      const q = coarse ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid';
+      const q = coarse ? 'low' : 'high';
       post = window.Gargantua.createPost(renderer, q);
       qualityTier = q;
     } catch (err) {
@@ -167,7 +167,7 @@ function initScene() {
     fragmentShader: `uniform float uTime;varying vec3 vD;${noise3}
     void main(){vec3 d=normalize(vD);vec3 q=d*2.2+vec3(0.,uTime*.004,0.);float c=fbm3(q),c2=fbm3(q*1.7+3.);float m=smoothstep(.42,.82,c);
     vec3 col=mix(vec3(.05,.03,.12),vec3(.5,.13,.4),m)*m*1.1;col+=vec3(.04,.24,.46)*smoothstep(.45,.85,c2)*.85;col+=vec3(.75,.36,.1)*pow(smoothstep(.55,.9,c*c2*1.6),2.)*.55;
-    float dust=fbm3(q*3.5+9.);col*=1.-smoothstep(.5,.75,dust)*.65;float band=exp(-pow(d.y*3.2+.15*sin(d.x*3.),2.))*.14;col+=vec3(.55,.6,.85)*band*(.4+fbm3(q*6.));gl_FragColor=vec4(col*.6,1.);}`
+    float dust=fbm3(q*3.5+9.);col*=1.-smoothstep(.5,.75,dust)*.65;float band=exp(-pow(d.y*3.2+.15*sin(d.x*3.),2.))*.14;col+=vec3(.55,.6,.85)*band*(.4+fbm3(q*6.));gl_FragColor=vec4(col*.48,1.);}`
   }));
   nebula.renderOrder = -10; nebula.visible = !gargPass; scene.add(nebula);
 
@@ -401,7 +401,7 @@ function revealUI() {
 function navPose(o) {
   const home = route === 'home', sc = scrollP * 12;
   o.pos.set(V.cam.x + smx * 1.4, V.cam.y - smy * .9 + (home ? scrollP * 2.2 : 0), V.cam.z - (home ? sc : 0));
-  o.look.copy(V.look); o.fov = 55; o.roll = 0; o.exp = document.body.classList.contains('calm') ? .92 : 1; o.bloom = .5;
+  o.look.copy(V.look); o.fov = 55; o.roll = 0; o.exp = document.body.classList.contains('calm') ? .96 : 1.06; o.bloom = .34;
   return o;
 }
 
@@ -513,20 +513,19 @@ function tick(now) {
   const sp = RM ? .15 : calm ? .35 : 1;
 
   ema += (dt - ema) * .08;
-  if (++frames % 30 === 0) {
-    if (ema > 1 / 54) {
+  if (++frames > 120 && frames % 45 === 0) {
+    if (ema > 1 / 38) {
       if (post) {
-        if (pr > .5) {
-          pr = Math.max(.5, pr - .15); lastDrop = now; resize();
-          if (pr <= .65 && post.degrade(pr, innerWidth, innerHeight)) {
-            maxPr = Math.min(maxPr, post.preset.maxPr); pr = Math.min(pr + .3, maxPr); resize();
-          }
+        if (pr > 1.0) {
+          pr = Math.max(1.0, pr - .15); lastDrop = now; resize();
+        } else if (ema > 1 / 30 && pr <= 1.05 && post.degrade(pr, innerWidth, innerHeight)) {
+          maxPr = Math.min(maxPr, post.preset.maxPr); pr = Math.min(pr + .2, maxPr); resize();
         }
       } else if (gargPass && qualityTier === 'high') { setGargantuaQuality('medium'); lastDrop = now; }
-      else if (gargPass && qualityTier === 'medium' && ema > 1 / 46) { setGargantuaQuality('low'); lastDrop = now; }
-      else if (pr > .55) { pr = Math.max(.55, pr - .15); lastDrop = now; resize(); }
-    } else if (ema < 1 / 62 && now - lastDrop > 4500 && !calm && !RM) {
-      if (pr < maxPr) { pr = Math.min(maxPr, pr + .1); resize(); }
+      else if (gargPass && qualityTier === 'medium' && ema > 1 / 32) { setGargantuaQuality('low'); lastDrop = now; }
+      else if (pr > 1.0) { pr = Math.max(1.0, pr - .15); lastDrop = now; resize(); }
+    } else if (ema < 1 / 52 && now - lastDrop > 3500 && !calm && !RM) {
+      if (pr < maxPr) { pr = Math.min(maxPr, pr + .15); resize(); }
       else if (gargPass && qualityTier === 'low' && innerWidth >= 760) setGargantuaQuality('medium');
       else if (gargPass && qualityTier === 'medium' && innerWidth >= 1080) setGargantuaQuality('high');
     }

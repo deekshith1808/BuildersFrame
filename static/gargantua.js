@@ -48,9 +48,9 @@ const RS_K = 0.615;          // world units of Schwarzschild radius per unit of 
 const RMIN = 9.0;            // camera never closer than this (rs): shadow ≈ 2.6 rs, ISCO 3 rs, disk rim 8.6 rs
 const DISK = { rin: 3.0, rout: 8.6 };
 const PRESETS = {
-  high: { steps: 88, lens: 1.00, bloom: true,  levels: 5, ca: 0.0016, maxPr: 1.75 },
-  mid:  { steps: 64, lens: 0.80, bloom: true,  levels: 5, ca: 0.0012, maxPr: 1.5  },
-  low:  { steps: 44, lens: 0.60, bloom: true,  levels: 4, ca: 0.0,    maxPr: 1.25 }
+  high: { steps: 104, lens: 1.00, bloom: true,  levels: 5, ca: 0.00035, maxPr: 2.0  },
+  mid:  { steps: 84,  lens: 1.00, bloom: true,  levels: 5, ca: 0.00025, maxPr: 1.75 },
+  low:  { steps: 60,  lens: 0.90, bloom: true,  levels: 4, ca: 0.0,     maxPr: 1.5  }
 };
 const ORDER = ['high', 'mid', 'low'];
 
@@ -84,12 +84,12 @@ vec4 diskEmit(vec3 pc,vec3 dirp){
  float rr=length(pc);
  float ang=atan(dot(pc,uDiskY),dot(pc,uDiskX));
  float a=ang-uSpeed*.55/pow(rr,1.5)*uTime;                 // differential (Keplerian-like) rotation
- vec3 q1=vec3(cos(a)*2.4,sin(a)*2.4,rr*.95);
- float a2=a+2.1*log(rr);                                    // log shear → spiral filaments
- vec3 q2=vec3(cos(a2)*6.,sin(a2)*6.,rr*2.9);
- vec3 q3=vec3(cos(a)*1.3,sin(a)*1.3,rr*9.);
- float dens=.10+1.6*pow(fbm3(q1),1.5)*(.35+1.1*fbm3b(q2))+.16*(n3(q3)-.5);
- dens=clamp(dens,.05,1.8);
+ vec3 q1=vec3(cos(a)*2.6,sin(a)*2.6,rr*1.05);
+ float a2=a+2.35*log(rr);                                   // crisp log shear → spiral filaments
+ vec3 q2=vec3(cos(a2)*7.5,sin(a2)*7.5,rr*3.8);
+ vec3 q3=vec3(cos(a*2.)*2.2,sin(a*2.)*2.2,rr*13.5);
+ float dens=.08+1.7*pow(fbm3(q1),1.65)*(.32+1.18*fbm3b(q2))+.22*(n3(q3)-.5);
+ dens=clamp(dens,.04,1.9);
  float x=sqrt(uRin/rr);
  float Tn=pow(uRin/rr,.75)*pow(max(1.-x,0.),.25)/.486;      // thin-disk temperature, ISCO inner edge
  float beta=sqrt(.5/max(rr-1.,1e-3));
@@ -98,9 +98,9 @@ vec4 diskEmit(vec3 pc,vec3 dirp){
  float dopp=sqrt(1.-beta*beta)/(1.-beta*cth);
  float g=pow(dopp*sqrt(1.-1./rr),uDoppler);                 // Doppler · gravitational redshift (artistic exponent)
  float Tobs=Tn*g;
- float L=dens*pow(max(Tobs,0.),3.4)*1.55*uGain;
- float edge=smoothstep(uRin,uRin+.25,rr)*(1.-smoothstep(uRout-2.4,uRout,rr));
- return vec4(bb(Tobs*1.28)*(L*edge),clamp(.5+.38*dens,0.,.97)*edge);
+ float L=dens*pow(max(Tobs,0.),3.45)*1.62*uGain;
+ float edge=smoothstep(uRin,uRin+.16,rr)*(1.-smoothstep(uRout-2.2,uRout,rr));
+ return vec4(bb(Tobs*1.32)*(L*edge),clamp(.54+.38*dens,0.,.98)*edge);
 }
 void main(){
  vec4 sc=texture2D(tScene,vUv);
@@ -135,9 +135,9 @@ void main(){
     if(rr>uRin&&rr<uRout){vec4 em=diskEmit(pc,normalize(p-pPrev));ccol+=cT*em.rgb*em.a;cT*=1.-em.a*.92;}
    }
    float rr2=length(p);
-   if(rr2>uRin&&rr2<uRout+1.){                                // puffy glow around the (thin) disk plane
-    float Hh=.10+.045*rr2;float hh=h/Hh;
-    ccol+=cT*.075*pow(uRin/rr2,1.7)*exp(-hh*hh)*length(p-pPrev)*bb(.55*pow(uRin/rr2,.75));
+   if(rr2>uRin&&rr2<uRout+1.){                                // tight subtle halo around the disk plane
+    float Hh=.085+.038*rr2;float hh=h/Hh;
+    ccol+=cT*.048*pow(uRin/rr2,1.7)*exp(-hh*hh)*length(p-pPrev)*bb(.55*pow(uRin/rr2,.75));
    }
    pPrev=p;hPrev=h;
    if(up<0.&&u<.02){dfin=normalize((-sph*e1+cph*e2)*u-(cph*e1+sph*e2)*up);done=true;break;}
@@ -146,8 +146,8 @@ void main(){
   float bw=smoothstep(BIN,BMAX,b);float wgt=1.-bw;
   dout=normalize(mix(dfin,dWeak,bw));
   col=ccol*wgt;Tr=1.-(1.-cT)*wgt;
-  float bc=2.598076;float t1=(b-bc)/.05;float t2=(b-bc-.12)/.16;
-  float ring=(exp(-t1*t1)+.22*exp(-t2*t2))*uRing;           // photon-ring glow (approximation)
+  float bc=2.598076;float t1=(b-bc)/.028;float t2=(b-bc-.09)/.11;
+  float ring=(exp(-t1*t1)+.22*exp(-t2*t2))*uRing;           // crisp knife-edge photon ring
   vec3 tv=normalize(cross(uDiskN,w/max(length(w),1e-5)));
   float asym=.72+.28*clamp(dot(tv,-d),-1.,1.);
   col+=cT*cT*ring*asym*wgt*vec3(1.,.86,.68);
@@ -168,15 +168,19 @@ const FS_UP = `precision highp float;uniform sampler2D tLow,tHigh;uniform vec2 u
 void main(){vec3 s=texture2D(tLow,vUv+uTexel*vec2(-1,0)).rgb+texture2D(tLow,vUv+uTexel*vec2(1,0)).rgb+texture2D(tLow,vUv+uTexel*vec2(0,-1)).rgb+texture2D(tLow,vUv+uTexel*vec2(0,1)).rgb;
  s+=2.*(texture2D(tLow,vUv+uTexel*vec2(-.5,-.5)).rgb+texture2D(tLow,vUv+uTexel*vec2(.5,-.5)).rgb+texture2D(tLow,vUv+uTexel*vec2(-.5,.5)).rgb+texture2D(tLow,vUv+uTexel*vec2(.5,.5)).rgb);
  gl_FragColor=vec4(texture2D(tHigh,vUv).rgb+s/12.,1.);}`;
-const FS_COMP = `precision highp float;uniform sampler2D tLens,tBloom;uniform float uExposure,uBloom,uGrain,uCA,uTime;uniform vec2 uRes;varying vec2 vUv;
+const FS_COMP = `precision highp float;uniform sampler2D tLens,tBloom;uniform float uExposure,uBloom,uGrain,uCA,uSharp,uTime;uniform vec2 uRes;varying vec2 vUv;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 cc=vUv-.5;vec2 off=cc*uCA*(.4+dot(cc,cc)*4.);
  vec3 c=vec3(texture2D(tLens,vUv+off).r,texture2D(tLens,vUv).g,texture2D(tLens,vUv-off).b);
+ vec2 px=1./max(uRes,vec2(1.));
+ vec3 blur=.25*(texture2D(tLens,vUv+vec2(px.x,0.)).rgb+texture2D(tLens,vUv-vec2(px.x,0.)).rgb+texture2D(tLens,vUv+vec2(0.,px.y)).rgb+texture2D(tLens,vUv-vec2(0.,px.y)).rgb);
+ c=max(vec3(0.),c+clamp(c-blur,vec3(-.18),vec3(.18))*uSharp);
  c=(c+texture2D(tBloom,vUv).rgb*uBloom)*uExposure;
- float l=dot(c,vec3(.2126,.7152,.0722));float tt=.6;                       // filmic shoulder on luminance (toe untouched)
- float l2=l<tt?l:tt+(1.-tt)*(1.-exp(-(l-tt)/(1.-tt)));
- c*=l2/max(l,1e-4);c+=(vec3(l2)-c)*smoothstep(.8,4.,l)*.55;                // hot highlights desaturate toward white
- float gn=hs(vUv*uRes+fract(uTime)*91.7)-.5;c+=gn*uGrain*(1.-l2*.7);        // fine film grain, weaker in highlights
+ float l=dot(c,vec3(.2126,.7152,.0722));
+ c=aces(c);
+ c+=(vec3(dot(c,vec3(.2126,.7152,.0722)))-c)*smoothstep(1.1,4.5,l)*.42; // hot highlights stay crisp & luminous
+ float gn=hs(vUv*uRes+fract(uTime)*91.7)-.5;c+=gn*uGrain*(1.-dot(c,vec3(.2126,.7152,.0722))*.7); // ultra-fine anti-banding dither only
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 
 /* ───────────────────────── post pipeline ───────────────────────── */
@@ -198,11 +202,11 @@ function createPost(renderer, qualityName) {
     uRs: { value: 1.2 }, uTime: { value: 0 }, uNear: { value: .1 }, uFar: { value: 900 }, uRin: { value: DISK.rin }, uRout: { value: DISK.rout },
     uDoppler: { value: .62 }, uGain: { value: 1 }, uRing: { value: .2 }, uSpeed: { value: 1 }, uSteps: { value: Q.steps }, tScene: { value: null }, tDepth: { value: null }
   };
-  const mLens = mat(FS_LENS, P, { MAXS: 96 });
+  const mLens = mat(FS_LENS, P, { MAXS: 112 });
   const mEx = mat(FS_EXTRACT, { tSrc: { value: null }, uTexel: { value: new T.Vector2() }, uThr: { value: .9 } });
   const mDown = mat(FS_DOWN, { tSrc: { value: null }, uTexel: { value: new T.Vector2() } });
   const mUp = mat(FS_UP, { tLow: { value: null }, tHigh: { value: null }, uTexel: { value: new T.Vector2() } });
-  const C = { tLens: { value: null }, tBloom: { value: null }, uExposure: { value: 1 }, uBloom: { value: .5 }, uGrain: { value: .035 }, uCA: { value: Q.ca }, uTime: { value: 0 }, uRes: { value: new T.Vector2(1, 1) } };
+  const C = { tLens: { value: null }, tBloom: { value: null }, uExposure: { value: 1 }, uBloom: { value: .34 }, uGrain: { value: .0025 }, uCA: { value: Q.ca }, uSharp: { value: .28 }, uTime: { value: 0 }, uRes: { value: new T.Vector2(1, 1) } };
   const mComp = mat(FS_COMP, C);
   let W = 2, H = 2;
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
@@ -227,11 +231,11 @@ function createPost(renderer, qualityName) {
     P.tScene.value = sceneRT.texture; P.tDepth.value = sceneRT.depthTexture; pass(mLens, lensRT);
     C.tLens.value = lensRT.texture;
     if (Q.bloom && o.bloom > .001) {
-      mEx.uniforms.tSrc.value = lensRT.texture; mEx.uniforms.uTexel.value.set(1 / lensRT.width, 1 / lensRT.height); mEx.uniforms.uThr.value = .9 / Math.max(.3, o.exposure); pass(mEx, down[0]);
+      mEx.uniforms.tSrc.value = lensRT.texture; mEx.uniforms.uTexel.value.set(1 / lensRT.width, 1 / lensRT.height); mEx.uniforms.uThr.value = 1.15 / Math.max(.3, o.exposure); pass(mEx, down[0]);
       for (let i = 1; i < down.length; i++) { mDown.uniforms.tSrc.value = down[i - 1].texture; mDown.uniforms.uTexel.value.set(1 / down[i - 1].width, 1 / down[i - 1].height); pass(mDown, down[i]); }
       let low = down[down.length - 1].texture;
       for (let i = down.length - 2; i >= 0; i--) { mUp.uniforms.tLow.value = low; mUp.uniforms.tHigh.value = down[i].texture; mUp.uniforms.uTexel.value.set(1 / down[i + 1].width, 1 / down[i + 1].height); pass(mUp, up[i]); low = up[i].texture; }
-      C.tBloom.value = low; C.uBloom.value = o.bloom;
+      C.tBloom.value = low; C.uBloom.value = o.bloom * 0.62;
     } else { C.tBloom.value = lensRT.texture; C.uBloom.value = 0; }
     C.uExposure.value = o.exposure; pass(mComp, null);
   }
@@ -261,20 +265,20 @@ function hermite(keys, t) {
 /** Intro track. endP/endL = the website's own camera pose relative to the hole in rs (final key → seamless hand-off). */
 function introTrack(endP, endL, endFov) {
   const K = [
-    { t: 0.0,  p: [-58, 16, 122], l: [8, 2, -6],     fov: 64, roll: 0,    exp: .95, bloom: .55 },   // A establishing
-    { t: 3.0,  p: [-47, 13, 101], l: [5, 1, -4],     fov: 60, roll: .6,   exp: 1.0, bloom: .6 },
-    { t: 6.0,  p: [-31, 8.5, 66], l: [2, .4, -1.5],  fov: 54, roll: 1.8,  exp: 1.05, bloom: .7 },   // B forward dolly
-    { t: 8.4,  p: [-20, 5.2, 43], l: [.8, .1, 0],    fov: 50, roll: 2.6,  exp: 1.05, bloom: .7 },
-    { t: 10.4, p: [-4, 9.2, 33],  l: [0, 0, 0],      fov: 48, roll: .8,   exp: 1.0, bloom: .65 },   // C orbital sweep (rising)
-    { t: 12.8, p: [18, 8.5, 28],  l: [0, 0, 0],      fov: 47, roll: -2.4, exp: 1.0, bloom: .65 },
-    { t: 14.8, p: [27, 5.5, 14],  l: [0, 0, 0],      fov: 50, roll: -3.6, exp: .95, bloom: .6 },   // D near pass
-    { t: 17.0, p: [15, 6.0, -8],  l: [0, 0, 0],      fov: 56, roll: -4.6, exp: .9, bloom: .55 },
-    { t: 19.2, p: [3, 5.6, -11],  l: [0, 0, 0],      fov: 60, roll: -3.2, exp: .85, bloom: .5 },    // closest (≈12 rs)
-    { t: 21.2, p: [-8, 4.2, -9.5], l: [0, 0, 0],     fov: 58, roll: 1.5,  exp: .88, bloom: .5 },
-    { t: 23.0, p: [-13.5, 1.6, 2], l: [0, 0, 0],     fov: 56, roll: 7,    exp: .9, bloom: .5 },    // E disk flyby (skims the plane outside the rim)
-    { t: 25.0, p: [-12.5, -2.6, 8.5], l: [.4, 0, 0], fov: 54, roll: -3.5, exp: .95, bloom: .5 },
-    { t: 26.6, p: [endP[0] * .8 + -2, endP[1] * .5 - .4, endP[2] * .62], l: [endL[0] * .6, endL[1] * .6, endL[2] * .6], fov: 54.5, roll: -.8, exp: 1, bloom: .5 },  // F pull-back
-    { t: 28.0, p: endP, l: endL, fov: endFov || 55, roll: 0, exp: 1.0, bloom: .5 }                                                                             // hero shot = website pose
+    { t: 0.0,  p: [-58, 16, 122], l: [8, 2, -6],     fov: 64, roll: 0,    exp: 1.0,  bloom: .40 },   // A establishing
+    { t: 3.0,  p: [-47, 13, 101], l: [5, 1, -4],     fov: 60, roll: .6,   exp: 1.04, bloom: .42 },
+    { t: 6.0,  p: [-31, 8.5, 66], l: [2, .4, -1.5],  fov: 54, roll: 1.8,  exp: 1.08, bloom: .46 },   // B forward dolly
+    { t: 8.4,  p: [-20, 5.2, 43], l: [.8, .1, 0],    fov: 50, roll: 2.6,  exp: 1.08, bloom: .48 },
+    { t: 10.4, p: [-4, 9.2, 33],  l: [0, 0, 0],      fov: 48, roll: .8,   exp: 1.04, bloom: .45 },   // C orbital sweep (rising)
+    { t: 12.8, p: [18, 8.5, 28],  l: [0, 0, 0],      fov: 47, roll: -2.4, exp: 1.04, bloom: .45 },
+    { t: 14.8, p: [27, 5.5, 14],  l: [0, 0, 0],      fov: 50, roll: -3.6, exp: 1.0,  bloom: .42 },   // D near pass
+    { t: 17.0, p: [15, 6.0, -8],  l: [0, 0, 0],      fov: 56, roll: -4.6, exp: .96,  bloom: .40 },
+    { t: 19.2, p: [3, 5.6, -11],  l: [0, 0, 0],      fov: 60, roll: -3.2, exp: .92,  bloom: .38 },    // closest (≈12 rs)
+    { t: 21.2, p: [-8, 4.2, -9.5], l: [0, 0, 0],     fov: 58, roll: 1.5,  exp: .94,  bloom: .38 },
+    { t: 23.0, p: [-13.5, 1.6, 2], l: [0, 0, 0],     fov: 56, roll: 7,    exp: .96,  bloom: .38 },    // E disk flyby (skims the plane outside the rim)
+    { t: 25.0, p: [-12.5, -2.6, 8.5], l: [.4, 0, 0], fov: 54, roll: -3.5, exp: 1.0,  bloom: .38 },
+    { t: 26.6, p: [endP[0] * .8 + -2, endP[1] * .5 - .4, endP[2] * .62], l: [endL[0] * .6, endL[1] * .6, endL[2] * .6], fov: 54.5, roll: -.8, exp: 1.04, bloom: .36 },  // F pull-back
+    { t: 28.0, p: endP, l: endL, fov: endFov || 55, roll: 0, exp: 1.06, bloom: .34 }                                                                             // hero shot = website pose
   ];
   K.forEach(k => k.v = pack(k)); return K;
 }

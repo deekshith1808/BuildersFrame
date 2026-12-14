@@ -345,24 +345,24 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
                 server.ENDPOINT_RATE_LIMITER.clear()
 
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=5 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=6 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=5',
+            '/cosmos.css?v=6',
             '/vendor/three.min.js',
-            '/gargantua.js?v=5',
-            '/gargantua-shaders.js?v=5',
-            '/gargantua-camera.js?v=5',
-            '/models.js?v=5',
-            '/cosmos.js?v=5',
+            '/gargantua.js?v=6',
+            '/gargantua-shaders.js?v=6',
+            '/gargantua-camera.js?v=6',
+            '/models.js?v=6',
+            '/cosmos.js?v=6',
             'Space+Grotesk',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua.js?v=5') < html.index('/cosmos.js?v=5')
-        assert html.index('/gargantua-shaders.js?v=5') < html.index('/cosmos.js?v=5')
-        assert html.index('/gargantua-camera.js?v=5') < html.index('/cosmos.js?v=5')
-        assert html.index('/models.js?v=5') < html.index('/cosmos.js?v=5')
+        assert html.index('/gargantua.js?v=6') < html.index('/cosmos.js?v=6')
+        assert html.index('/gargantua-shaders.js?v=6') < html.index('/cosmos.js?v=6')
+        assert html.index('/gargantua-camera.js?v=6') < html.index('/cosmos.js?v=6')
+        assert html.index('/models.js?v=6') < html.index('/cosmos.js?v=6')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
@@ -391,6 +391,9 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         for path in ('/gargantua.js', '/gargantua-shaders.js', '/gargantua-camera.js', '/models.js', '/cosmos.js', '/cosmos.css'):
             c, _, body = dispatch_tornado(self.app, path)
             assert c == 200, f'Failed to serve {path}'
+
+        garg_src = (ROOT_DIR / 'static' / 'gargantua.js').read_text(encoding='utf-8')
+        assert 'aces(' in garg_src and 'uSharp' in garg_src
 
         shaders_src = (ROOT_DIR / 'static' / 'gargantua-shaders.js').read_text(encoding='utf-8')
         for u in ('uTime', 'uResolution', 'uCamPos', 'uCamRight', 'uCamUp', 'uCamFwd', 'uFovTan', 'uHolePos', 'uHoleScale', 'uDiskTilt', 'uExposure', 'uBloom', 'uGrain', 'uChroma', 'uQuality', 'uScatter'):

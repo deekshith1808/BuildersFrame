@@ -2,9 +2,9 @@
 --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--disp:"Space Grotesk",Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 [data-theme="light"]{--bg:#FFFBF0;--fg:#132C34;--mut:#2E525E;--vanilla:#FFEBAF;--amber:#266979;--moonstone:#4C9DB0;--ice:#266979;--line:rgba(19,44,52,.14);--glass:rgba(255,251,240,.90);--card-bg:rgba(255,255,255,.94)}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
-#space{position:fixed;inset:0;width:100%;height:100%;display:block}
-.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(2,3,10,.76) 100%)}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+#space{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 42%,rgba(2,3,10,.68) 100%)}
 #warp{position:fixed;inset:0;background:#000;pointer-events:none;transition:opacity 1.8s var(--ease)}
 body.ready #warp{opacity:0}
 a{color:inherit;text-decoration:none}
