@@ -1,7 +1,7 @@
-/* BuildersFrame · Cosmos v3 — vanilla JS + Three.js r160 (vendored).
-   Gargantua geodesic shader + 6-shot Interstellar camera spline, clickable constellations with Sky Mode,
-   real-time web problem & city hackathon discovery, GPS geolocation, Kanban drag-and-drop,
-   36+ per-problem 3D PBR models, and AI Mission Copilot drawer. */
+/* BuildersFrame · Cosmos v4 — vanilla JS + Three.js r160 (vendored).
+   60 FPS Gargantua analytical-disk shader + 13s lateral Interstellar camera flyby, Deep Moonstone & Vanilla Gold
+   dark/light theme, clickable constellations with Sky Mode, validated live web problem & city hackathon discovery,
+   GPS geolocation, Kanban drag-and-drop, 42+ per-problem 3D PBR models, and multi-provider AI Mission Copilot. */
 (() => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,8 +25,31 @@ const QUICK_CITIES = ['All', 'Chennai', 'Bengaluru', 'Coimbatore', 'Hyderabad', 
 const S = {
   problems: [], hacks: [], domain: 'All', fmt: 'All', city: 'All', userCoords: null,
   q: '', skills: new Set(), stack: {}, user: null, focus: null, skyMode: false,
-  activeProblemId: null, activeHackathonId: null, aiBooted: false
+  activeProblemId: null, activeHackathonId: null, aiBooted: false,
+  aiHistory: [], aiProvidersLoaded: false,
+  chLimit: 24, hkLimit: 24, theme: 'dark'
 };
+let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [];
+let gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
+function getStoredTheme() {
+  try { return localStorage.getItem('bf.theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+}
+function applyTheme(next, persist = true) {
+  const theme = next === 'light' ? 'light' : 'dark';
+  S.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  if (persist) { try { localStorage.setItem('bf.theme', theme); } catch (e) {} }
+  const metaTheme = $('#themeColorMeta');
+  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#FFFBF0' : '#061116');
+  const btn = $('#themeToggle');
+  if (btn) {
+    const isLight = theme === 'light';
+    btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+    btn.textContent = isLight ? '☾ Dark' : '☀ Light';
+    btn.title = isLight ? 'Switch to Deep Moonstone Dark theme' : 'Switch to Warm Vanilla Light theme';
+  }
+  if (renderer) renderer.setClearColor(theme === 'light' ? 0x0b1f27 : 0x061116);
+}
 try {
   const raw = JSON.parse(localStorage.getItem('bf.stack2') || localStorage.getItem('bf.stack') || '{}');
   S.stack = Array.isArray(raw) ? Object.fromEntries(raw.map(id => [id, 'exploring'])) : raw;
@@ -49,8 +72,6 @@ async function stackSet(id, stage) {
 /* ───────── scene & Gargantua integration ───────── */
 const V = { cam: null, look: null, bh: null, constelT: 0.15, constel: 0.15 };
 const U = { uTime: { value: 0 }, uPx: { value: 600 }, uScatter: { value: 0 }, uBH: { value: new THREE.Vector2(9, 9) }, uAspect: { value: 1 } };
-let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [];
-let gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
 const VIEWS = {
   home:       { p: [0, 1.5, 16],  l: [3, 0.5, -14], bh: [11.5, 1.2, -7], c: 0.8, g: [16, 5, -12, .58] },
   challenges: { p: [0, 0, 11],    l: [0, 0, -30],   bh: [28, 9, -48],   c: 1 },
@@ -101,7 +122,7 @@ function setGargantuaQuality(tier) {
 function initScene() {
   const cv = $('#space');
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false });
-  renderer.setClearColor(0x02030a);
+  renderer.setClearColor(S.theme === 'light' ? 0x0b1f27 : 0x061116);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
   V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(3, .5, -14); V.bh = new THREE.Vector3(11.5, 1.2, -7);
@@ -138,18 +159,18 @@ function initScene() {
   nebula.renderOrder = -10; nebula.visible = !gargPass; scene.add(nebula);
 
   // Foreground stars (gravitationally lensed overlay + scatterable during Skill Match)
-  const n = gargPass ? 2600 : 6000, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3), ss = new Float32Array(n), sh = new Float32Array(n);
+  const n = gargPass ? 1600 : 2800, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3), ss = new Float32Array(n), sh = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const r = 200 + Math.random() * 200, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u);
     sp.set([r * s * Math.cos(a), r * u, r * s * Math.sin(a)], i * 3);
-    const t = Math.random(); sc.set([.75 + .25 * t, .8 + .18 * t, 1 - .3 * t], i * 3);
+    const t = Math.random(); sc.set([.75 + .25 * t, .86 + .12 * t, 1 - .22 * t], i * 3);
     ss[i] = Math.pow(Math.random(), 3) * 1.9 + .5;
   }
-  stars = mkPoints(sp, sc, ss, sh, gargPass ? .6 : .95, .014, 1); stars.renderOrder = -1; scene.add(stars);
+  stars = mkPoints(sp, sc, ss, sh, gargPass ? .55 : .92, .014, 1); stars.renderOrder = -1; scene.add(stars);
 
-  // Distant spiral galaxy (kept light when Gargantua pass is active)
-  const N = gargPass ? 12000 : 46000, gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gs = new Float32Array(N), gh = new Float32Array(N), R = 40;
-  const c0 = new THREE.Color('#ffc27a'), c1 = new THREE.Color('#5d8fff'), c = new THREE.Color();
+  // Distant spiral galaxy (kept ultra-light for 60 FPS compositing)
+  const N = gargPass ? 4000 : 12000, gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gs = new Float32Array(N), gh = new Float32Array(N), R = 40;
+  const c0 = new THREE.Color('#FFEBAF'), c1 = new THREE.Color('#4C9DB0'), c = new THREE.Color();
   for (let i = 0; i < N; i++) {
     const r = Math.pow(Math.random(), 1.5) * R, arm = (i % 3) / 3 * 6.283, ang = arm + r * .32, k = .5 + r * .06;
     const rx = (Math.random() - .5) ** 3 * 14 * k / 3, rz = (Math.random() - .5) ** 3 * 14 * k / 3, ry = (Math.random() - .5) * (1.8 - r / R * 1.3);
@@ -199,9 +220,9 @@ function initScene() {
     pp.setXYZ(i, v.x * k * 1.15, v.y * k * .8, v.z * k);
   }
   rg.computeVertexNormals();
-  rocks = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x8a8480, roughness: .97, metalness: .04, flatShading: true }), 80);
+  rocks = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x8a9599, roughness: .95, metalness: .06, flatShading: true }), 36);
   rocks.frustumCulled = false;
-  rocks.userData.r = Array.from({ length: 80 }, () => ({
+  rocks.userData.r = Array.from({ length: 36 }, () => ({
     rad: 18 + Math.pow(Math.random(), .8) * 22, a: Math.random() * 6.283, sp: .035 + Math.random() * .05,
     y: (Math.random() - .5) * 2.6, s: .06 + Math.pow(Math.random(), 3.5) * .38,
     ax: new THREE.Vector3(Math.random(), Math.random(), Math.random()).normalize(), rs: .2 + Math.random() * .6
@@ -335,8 +356,8 @@ const KF = [
 function resize() {
   if (!renderer || !camera) return;
   const w = innerWidth, h = innerHeight;
-  maxPr = Math.min(devicePixelRatio || 1, 1.75);
-  if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .85);
+  maxPr = Math.min(devicePixelRatio || 1, w < 820 ? 1.0 : 1.25);
+  if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .8);
   if (!pr || pr > maxPr) pr = maxPr;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -540,13 +561,15 @@ function updatePicking() {
     if (d < bd) { bd = d; best = i; }
   }
   if (best !== hover) setHover(best);
-  const kids = L ? L.children : [];
-  for (let i = 0; i < domains.length; i++) {
-    const e = kids[i]; if (!e) continue;
-    const s = project(_w.copy(domains[i].c).applyMatrix4(constel.matrixWorld), {});
-    e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
-    e.style.opacity = s.v ? 1 : 0;
-    e.style.pointerEvents = s.v ? 'auto' : 'none';
+  if (showLabels && L) {
+    const kids = L.children;
+    for (let i = 0; i < domains.length; i++) {
+      const e = kids[i]; if (!e) continue;
+      const s = project(_w.copy(domains[i].c).applyMatrix4(constel.matrixWorld), {});
+      e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+      e.style.opacity = s.v ? 1 : 0;
+      e.style.pointerEvents = s.v ? 'auto' : 'none';
+    }
   }
   if (hover >= 0) {
     const t = $('#tip');
@@ -729,19 +752,28 @@ function pill() {
 }
 addEventListener('hashchange', go); addEventListener('resize', pill);
 function goDomain(name, pid) {
-  S.domain = name; S.q = ''; S.focus = pid || null; hover = -1; $('#tip')?.classList.remove('on');
+  S.domain = name; S.q = ''; S.chLimit = 24; S.focus = pid || null; hover = -1; $('#tip')?.classList.remove('on');
+  clearSearchWarn('#chSearchWarn');
   const chIn = $('#chSearch'); if (chIn) chIn.value = '';
   if (location.hash === '#/challenges') { setSkyMode(false); jump(); render(); } else location.hash = '#/challenges';
 }
 
 /* ───────── views ───────── */
 const chip = (label, on, attr) => `<button type="button" class="chip" ${attr} aria-pressed="${on}">${esc(label)}</button>`;
-const pCard = (p, x = {}) => `<button class="card${S.focus === p.id ? ' flash' : ''}" data-pid="${esc(p.id)}" ${x.grain ? `style="--gx:${(Math.random() - .5) * 360}px;--gy:${(Math.random() - .5) * 260}px"` : ''}>
+const pCard = (p, x = {}) => {
+  const canSave = Boolean(p.is_live_discovered && p.ephemeral && !p.saved_to_catalog);
+  const tagName = canSave ? 'article' : 'button';
+  const roleAttr = canSave ? ' role="button" tabindex="0"' : ' type="button"';
+  const saveHtml = canSave
+    ? `<button type="button" data-save-discovery="p:${esc(p.id)}">+ Save to Catalog</button>`
+    : (p.saved_to_catalog ? '<span class="hot">Saved</span>' : '');
+  return `<${tagName} class="card${S.focus === p.id ? ' flash' : ''}"${roleAttr} data-pid="${esc(p.id)}" ${x.grain ? `style="--gx:${(Math.random() - .5) * 360}px;--gy:${(Math.random() - .5) * 260}px"` : ''}>
   <span class="tag">${esc(p.domain)}${p.is_live_discovered ? ' <span class="live-badge">LIVE WEB</span>' : ''}</span>
   <h3>${esc(p.title)}</h3>
   <p>${esc(p.summary)}</p>
-  <div class="meta">${p.difficulty ? `<span>${esc(p.difficulty)}</span>` : ''}<span>${esc(p.code)}</span>${p.matchPct != null ? `<span class="hot">${p.matchPct}% match</span>` : ''}${S.stack[p.id] ? `<span class="hot">${esc(S.stack[p.id])}</span>` : ''}</div>
-</button>`;
+  <div class="meta">${p.difficulty ? `<span>${esc(p.difficulty)}</span>` : ''}<span>${esc(p.code)}</span>${p.matchPct != null ? `<span class="hot">${p.matchPct}% match</span>` : ''}${S.stack[p.id] ? `<span class="hot">${esc(S.stack[p.id])}</span>` : ''}${saveHtml}</div>
+</${tagName}>`;
+};
 
 const daysLeft = h => { const t = Date.parse(h.registration_deadline); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 864e5); };
 function cityMatchesHack(h, city) {
@@ -757,12 +789,18 @@ const hCard = h => {
   const distTag = nearMatch
     ? `<span class="dist-tag">Near ${esc(S.city)}</span>`
     : onlineMatch ? `<span class="dist-tag">Online · open from ${esc(S.city)}</span>` : '';
-  return `<button class="card" data-hid="${esc(h.id)}">
+  const canSave = Boolean(h.is_live_discovered && h.ephemeral && !h.saved_to_catalog);
+  const tagName = canSave ? 'article' : 'button';
+  const roleAttr = canSave ? ' role="button" tabindex="0"' : ' type="button"';
+  const saveHtml = canSave
+    ? `<button type="button" data-save-discovery="h:${esc(h.id)}">+ Save to Catalog</button>`
+    : (h.saved_to_catalog ? '<span class="hot">Saved</span>' : '');
+  return `<${tagName} class="card"${roleAttr} data-hid="${esc(h.id)}">
     <span class="tag">${esc(h.badge || h.format)}${h.is_live_discovered ? ' <span class="live-badge">LIVE WEB</span>' : ''}</span>
     <h3>${esc(h.name)}</h3>
     <p>${esc(h.description)}</p>
-    <div class="meta"><span>${esc(h.format)}</span><span>${esc(h.city || h.region || 'Global')}</span>${distTag}${d == null ? '' : `<span>${d < 0 ? 'closed' : d + 'd left'}</span>`}</div>
-  </button>`;
+    <div class="meta"><span>${esc(h.format)}</span><span>${esc(h.city || h.region || 'Global')}</span>${distTag}${d == null ? '' : `<span>${d < 0 ? 'closed' : d + 'd left'}</span>`}${saveHtml}</div>
+  </${tagName}>`;
 };
 
 function matchList() {
@@ -810,9 +848,25 @@ function render() {
     );
     $('#chCount').innerHTML = `${L.length} of ${S.problems.length} challenges${S.domain !== 'All' ? ` in <b>${esc(S.domain)}</b>` : ''}${S.q ? ` · “${esc(S.q)}”` : ''} ${S.q || S.domain !== 'All' ? '<button type="button" class="chip" id="clrQ">Clear</button>' : ''}`;
     updateProbLiveBar(L.length);
-    $('#chGrid').innerHTML = L.length
-      ? L.map(p => pCard(p)).join('')
+    if (S.focus) {
+      const fIdx = L.findIndex(p => p.id === S.focus);
+      if (fIdx >= S.chLimit) S.chLimit = fIdx + 1;
+    }
+    const visibleCh = L.slice(0, S.chLimit);
+    $('#chGrid').innerHTML = visibleCh.length
+      ? visibleCh.map(p => pCard(p)).join('')
       : `<p class="empty">No local challenges match${S.q ? ` “${esc(S.q)}”` : ''}. Click <b>Search real-time web</b> above to discover fresh problems live.</p>`;
+    const chMore = $('#chMore');
+    if (chMore) {
+      const rem = L.length - visibleCh.length;
+      if (rem > 0) {
+        chMore.hidden = false;
+        chMore.innerHTML = `<button type="button" class="load-more-btn" id="chLoadMore">Show more challenges (${rem} remaining)</button>`;
+      } else {
+        chMore.hidden = true;
+        chMore.innerHTML = '';
+      }
+    }
     if (V.constel && hl && S.skyMode) { const ids = new Set(L.map(p => p.id)); S.domain !== 'All' && hlIds(ids); }
     if (S.focus) setTimeout(() => { const c = $(`[data-pid="${CSS.escape(S.focus)}"]`); c && c.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); S.focus = null; }, 450);
   } else if (route === 'hackathons') {
@@ -834,9 +888,21 @@ function render() {
         }
         return key(a) - key(b);
       });
-    $('#hkGrid').innerHTML = L.length
-      ? L.map(hCard).join('')
+    const visibleHk = L.slice(0, S.hkLimit);
+    $('#hkGrid').innerHTML = visibleHk.length
+      ? visibleHk.map(hCard).join('')
       : `<p class="empty">No saved hackathons for <b>${esc(city)}</b> yet. Click <b>Search live hackathons in ${esc(city)}</b> above to pull upcoming events live.</p>`;
+    const hkMore = $('#hkMore');
+    if (hkMore) {
+      const rem = L.length - visibleHk.length;
+      if (rem > 0) {
+        hkMore.hidden = false;
+        hkMore.innerHTML = `<button type="button" class="load-more-btn" id="hkLoadMore">Show more hackathons (${rem} remaining)</button>`;
+      } else {
+        hkMore.hidden = true;
+        hkMore.innerHTML = '';
+      }
+    }
   } else if (route === 'match') {
     const cnt = new Map(); S.problems.forEach(p => skillsOf(p).forEach(s => cnt.set(s, (cnt.get(s) || 0) + 1)));
     const top = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 28).map(x => x[0]);
@@ -937,35 +1003,77 @@ if (stackBoard) {
   });
 }
 
-/* ───────── real-time discovery & GPS geolocation ───────── */
-async function discoverProblemsLive() {
+/* ───────── real-time discovery, strict validation & GPS geolocation ───────── */
+function clearSearchWarn(selector) {
+  const el = $(selector);
+  if (!el) return;
+  el.hidden = true;
+  el.innerHTML = '';
+}
+function showSearchWarn(selector, heading, message, suggestions, kind) {
+  const el = $(selector);
+  if (!el) return;
+  const list = Array.isArray(suggestions) ? suggestions.filter(Boolean).slice(0, 6) : [];
+  const chipsHtml = list.length
+    ? `<div class="suggest-chips">${list.map(s => `<button type="button" data-suggest-kind="${esc(kind)}" data-suggest-val="${esc(s)}">${esc(s)}</button>`).join('')}</div>`
+    : '';
+  el.innerHTML = `<strong>${esc(heading || 'Search guidance')}</strong><div>${esc(message || 'Try a specific real-world engineering theme or city.')}</div>${chipsHtml}`;
+  el.hidden = false;
+}
+
+async function discoverProblemsLive(opts = {}) {
   const q = S.q.trim() || $('#chSearch')?.value.trim() || '';
   if (q.length < 2) { toast('Type a theme or keyword first'); $('#chSearch')?.focus(); return; }
+  clearSearchWarn('#chSearchWarn');
+  const shouldSave = Boolean(opts.save);
   const signal = showLoader(`Discovering live “${q}” problems…`, [
-    'Querying public GitHub engineering repositories…',
-    'Scanning OpenAlex research & Wikipedia contexts…',
-    'Synthesizing structured hackathon briefs…'
+    'Validating engineering query & intent…',
+    'Querying public GitHub & OpenAlex engineering feeds…',
+    'Filtering verified, relevant hackathon briefs…'
   ]);
   try {
     const res = await fetch('/api/discover/problems', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-      body: JSON.stringify({ query: q, domain: S.domain !== 'All' ? S.domain : null, limit: 8, save: true })
+      body: JSON.stringify({ query: q, domain: S.domain !== 'All' ? S.domain : null, limit: 8, save: shouldSave })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 400 || data.status === 'invalid_query') {
+      showSearchWarn(
+        '#chSearchWarn',
+        'Invalid or off-topic query',
+        data.message || 'Please enter a valid real-world engineering or hackathon topic.',
+        data.suggestions,
+        'problem'
+      );
+      toast(data.message || 'Enter a valid engineering theme to search live web sources');
+      return;
+    }
     if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
     const found = Array.isArray(data.problems) ? data.problems : [];
+    if (!found.length) {
+      showSearchWarn(
+        '#chSearchWarn',
+        'No verified live matches found',
+        data.message || `No verified real-world engineering problems matched “${q}”. Try refining your keywords or pick a suggested theme below.`,
+        data.suggestions,
+        'problem'
+      );
+      toast(`No verified live web problems matched “${q}”.`);
+      return;
+    }
     const byId = new Map(S.problems.map(p => [p.id, p]));
     let added = 0;
     found.forEach(p => {
-      const item = { ...p, is_live_discovered: true };
-      if (!byId.has(p.id)) { S.problems.unshift(item); byId.set(p.id, item); added++; }
-      else Object.assign(byId.get(p.id), item);
+      const prev = byId.get(p.id);
+      const isSaved = Boolean(shouldSave || p.saved_to_catalog || (prev && prev.saved_to_catalog));
+      const item = { ...p, is_live_discovered: true, ephemeral: !isSaved, saved_to_catalog: isSaved };
+      if (!prev) { S.problems.unshift(item); byId.set(p.id, item); added++; }
+      else Object.assign(prev, item);
     });
+    S.chLimit = 24;
     if (renderer) buildConstellations();
     stats(); render();
-    toast(found.length
-      ? `Discovered ${found.length} live problems (${data.source_mode === 'live_web' ? 'Live Web' : 'Curated'}${added ? `, +${added} new` : ''})`
-      : 'No additional live web problems found for that term.');
+    toast(`Discovered ${found.length} live problems (${shouldSave ? 'saved to catalog' : 'ephemeral — Save to Catalog on any card'}${added ? `, +${added} new` : ''})`);
   } catch (err) {
     if (err && err.name === 'AbortError') toast('Live search cancelled');
     else toast(err?.message || 'Live discovery temporarily unavailable');
@@ -974,37 +1082,92 @@ async function discoverProblemsLive() {
   }
 }
 
-async function discoverHackathonsLive() {
+async function discoverHackathonsLive(opts = {}) {
   const city = (S.city && S.city !== 'All') ? S.city : ($('#cityInput')?.value.trim() || 'India');
+  clearSearchWarn('#hkSearchWarn');
+  const shouldSave = Boolean(opts.save);
   const signal = showLoader(`Scanning live hackathons in ${city}…`, [
+    'Validating city / hackathon search query…',
     `Querying Devpost & public hackathon feeds for ${city}…`,
-    'Filtering upcoming deadlines & formats…',
-    'Merging verified events into your radar…'
+    'Filtering verified upcoming deadlines & formats…'
   ]);
   try {
     const res = await fetch('/api/discover/hackathons', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-      body: JSON.stringify({ city, query: city, limit: 8, save: true })
+      body: JSON.stringify({ city, query: city, limit: 8, save: shouldSave })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 400 || data.status === 'invalid_query') {
+      showSearchWarn(
+        '#hkSearchWarn',
+        'Invalid city or hackathon query',
+        data.message || 'Please enter a valid city, region, or hackathon topic.',
+        data.suggestions,
+        'hackathon'
+      );
+      toast(data.message || 'Enter a valid city or topic for live hackathon search');
+      return;
+    }
     if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
     const found = Array.isArray(data.hackathons) ? data.hackathons : [];
+    if (!found.length) {
+      showSearchWarn(
+        '#hkSearchWarn',
+        'No verified live hackathons found',
+        data.message || `No verified upcoming hackathons matched “${city}”. Try a major hub or Online.`,
+        data.suggestions,
+        'hackathon'
+      );
+      toast(`No verified live hackathons found for ${city}.`);
+      return;
+    }
     const byId = new Map(S.hacks.map(h => [h.id, h]));
     let added = 0;
     found.forEach(h => {
-      const item = { ...h, is_live_discovered: h.is_live_discovered !== false };
-      if (!byId.has(h.id)) { S.hacks.unshift(item); byId.set(h.id, item); added++; }
-      else Object.assign(byId.get(h.id), item);
+      const prev = byId.get(h.id);
+      const isSaved = Boolean(shouldSave || h.saved_to_catalog || (prev && prev.saved_to_catalog));
+      const item = { ...h, is_live_discovered: h.is_live_discovered !== false, ephemeral: !isSaved, saved_to_catalog: isSaved };
+      if (!prev) { S.hacks.unshift(item); byId.set(h.id, item); added++; }
+      else Object.assign(prev, item);
     });
+    S.hkLimit = 24;
     stats(); render();
-    toast(found.length
-      ? `Found ${found.length} hackathons for ${city} (${data.source_mode === 'live_web' ? 'Live Web' : 'Curated'}${added ? `, +${added} new` : ''})`
-      : `No new live hackathons found for ${city}.`);
+    toast(`Found ${found.length} live hackathons for ${city} (${shouldSave ? 'saved to catalog' : 'ephemeral — Save to Catalog on any card'}${added ? `, +${added} new` : ''})`);
   } catch (err) {
     if (err && err.name === 'AbortError') toast('Hackathon scan cancelled');
     else toast(err?.message || 'Live hackathon search unavailable');
   } finally {
     hideLoader();
+  }
+}
+
+async function saveDiscoveryItem(token, btnEl) {
+  const [kind, ...rest] = String(token || '').split(':');
+  const id = rest.join(':');
+  if (!kind || !id) return;
+  const item = kind === 'p' ? S.problems.find(x => x.id === id) : S.hacks.find(x => x.id === id);
+  if (!item || item.saved_to_catalog) return;
+  const prevLabel = btnEl ? btnEl.textContent : '';
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Saving…'; }
+  try {
+    const endpoint = kind === 'p' ? '/api/discover/problems' : '/api/discover/hackathons';
+    const payload = kind === 'p'
+      ? { query: (item.title || S.q || item.domain || 'engineering').slice(0, 100), domain: item.domain || null, limit: 8, save: true, problem: item }
+      : { city: item.city || (S.city !== 'All' ? S.city : 'India'), query: (item.name || item.city || 'hackathon').slice(0, 80), limit: 8, save: true, hackathon: item };
+    const res = await fetch(endpoint, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+    item.saved_to_catalog = true;
+    item.ephemeral = false;
+    if (btnEl) btnEl.textContent = '✓ Saved';
+    render();
+    toast(`Saved “${(item.title || item.name || 'item').slice(0, 42)}” to catalog`);
+  } catch (err) {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = prevLabel || '+ Save to Catalog'; }
+    toast(err?.message || 'Could not save item to catalog');
   }
 }
 
@@ -1021,6 +1184,8 @@ async function detectMyLocation() {
         const data = await res.json();
         if (data && data.city) {
           S.city = data.city;
+          S.hkLimit = 24;
+          clearSearchWarn('#hkSearchWarn');
           if (btn) btn.setAttribute('aria-pressed', 'true');
           if (st) st.textContent = `Near ${data.city}${data.state ? ', ' + data.state : ''}`;
           toast(`Location locked: ${data.city}`);
@@ -1074,6 +1239,7 @@ function openDetail(kind, id) {
       <div class="chips" id="stageChips">${STAGES.map(([k, t]) => chip(t, cur === k, `data-stage="${k}" data-sid="${esc(p.id)}"`)).join('')}</div>
       <div class="actions">
         ${cur ? `<button type="button" class="chip" data-rm="${esc(p.id)}">Remove from stack</button>` : ''}
+        ${p.is_live_discovered ? `<button type="button" data-save-discovery="p:${esc(p.id)}"${p.saved_to_catalog ? ' disabled' : ''}>${p.saved_to_catalog ? '✓ Saved to Catalog' : '+ Save to Catalog'}</button>` : ''}
         <button type="button" class="live-btn" data-ai-ask="${esc(p.id)}">Ask AI Copilot</button>
         <button type="button" class="chip" data-share="${esc(p.id)}">Copy link</button>
       </div>`;
@@ -1091,6 +1257,7 @@ function openDetail(kind, id) {
       ${x.prize_pool ? `<h4>Prize pool</h4><p>${esc(x.prize_pool)}</p>` : ''}
       <div class="actions">
         ${safeUrl(x.official_url) ? `<a class="solid" href="${esc(safeUrl(x.official_url))}" target="_blank" rel="noopener noreferrer">Official site ↗</a>` : ''}
+        ${x.is_live_discovered ? `<button type="button" data-save-discovery="h:${esc(x.id)}"${x.saved_to_catalog ? ' disabled' : ''}>${x.saved_to_catalog ? '✓ Saved to Catalog' : '+ Save to Catalog'}</button>` : ''}
         <button type="button" class="live-btn" data-ai-hack="${esc(x.id)}">Ask AI Copilot</button>
       </div>`;
   }
@@ -1162,11 +1329,56 @@ function appendAiMsg(role, text, extra = {}) {
   return div;
 }
 
+async function loadAiProviders() {
+  if (S.aiProvidersLoaded) return;
+  const sel = $('#aiModelSelect'), badge = $('#aiEngineBadge'), note = $('#aiSetupNote');
+  try {
+    const res = await fetch('/api/ai-agent/providers');
+    if (!res.ok) return;
+    const data = await res.json();
+    S.aiProvidersLoaded = true;
+    const list = Array.isArray(data.providers) ? data.providers : [];
+    if (sel) {
+      const opts = ['<option value="auto">Auto (Best available)</option>'];
+      let hasLocal = false;
+      list.forEach(p => {
+        const pid = String(p.id || p.provider || '').trim();
+        if (!pid) return;
+        if (pid === 'local_rag' || pid === 'local_rag_engine') hasLocal = true;
+        const label = String(p.name || p.label || pid);
+        const avail = Boolean(p.available ?? p.configured ?? p.ready ?? p.enabled);
+        const models = Array.isArray(p.models) && p.models.length
+          ? p.models
+          : (p.default_model || p.model ? [p.default_model || p.model] : ['default']);
+        models.forEach(m => {
+          const mid = String(m || 'default');
+          const shortM = mid.split('/').pop();
+          const suffix = (pid === 'local_rag' || pid === 'local_rag_engine') ? '' : (avail ? ' ✓' : ' (key not set)');
+          opts.push(`<option value="${esc(pid)}::${esc(mid)}">${esc(label)} · ${esc(shortM)}${esc(suffix)}</option>`);
+        });
+      });
+      if (!hasLocal) opts.push('<option value="local_rag::local">Local RAG Engine</option>');
+      sel.innerHTML = opts.join('');
+    }
+    const ap = String(data.active_provider || '');
+    if (badge) {
+      badge.textContent = (ap && ap !== 'local_rag' && ap !== 'local_rag_engine')
+        ? `Live · ${ap}`.slice(0, 26)
+        : 'Local RAG Engine';
+    }
+    if (note && data.setup_hint && (!ap || ap === 'local_rag' || ap === 'local_rag_engine')) {
+      note.textContent = String(data.setup_hint);
+      note.hidden = false;
+    }
+  } catch (e) {}
+}
+
 function openAiDrawer(prefillPrompt) {
   const d = $('#aiDrawer'); if (!d) return;
   if (!$('#detail').hidden) { closeModels(); $('#detail').hidden = true; }
   lastFocus = document.activeElement;
   d.hidden = false;
+  loadAiProviders();
   if (!S.aiBooted) {
     S.aiBooted = true;
     appendAiMsg('bot', 'Welcome to AI Mission Copilot. Ask about any challenge architecture, BOM, skill-matched problems, or upcoming hackathons near your city.');
@@ -1185,30 +1397,61 @@ function closeAiDrawer(restoreFocus = true) {
 async function sendAiMessage(rawText) {
   const msg = String(rawText || '').trim();
   if (!msg) return;
-  const inp = $('#aiInput'), sendBtn = $('#aiSend');
+  const inp = $('#aiInput'), sendBtn = $('#aiSend'), sel = $('#aiModelSelect');
+  const selVal = sel ? String(sel.value || 'auto') : 'auto';
+  let provider = '', model = '';
+  if (selVal && selVal !== 'auto') {
+    const parts = selVal.split('::');
+    provider = parts[0] || '';
+    model = parts.slice(1).join('::') || '';
+  }
   if (inp) inp.value = '';
   appendAiMsg('user', msg);
   const pending = appendAiMsg('bot', 'Thinking across catalog & hackathon telemetry…');
   if (sendBtn) sendBtn.disabled = true;
   try {
+    const payload = {
+      message: msg,
+      history: S.aiHistory.slice(-6),
+      context: {
+        problem_id: S.activeProblemId || '',
+        hackathon_id: S.activeHackathonId || '',
+        city: S.city !== 'All' ? S.city : '',
+        stack_ids: Object.keys(S.stack)
+      }
+    };
+    if (provider) payload.provider = provider;
+    if (model && model !== 'default' && model !== 'local') payload.model = model;
     const res = await fetch('/api/ai-agent/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: msg,
-        context: {
-          problem_id: S.activeProblemId || '',
-          hackathon_id: S.activeHackathonId || '',
-          city: S.city !== 'All' ? S.city : '',
-          stack_ids: Object.keys(S.stack)
-        }
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
     if (pending) pending.remove();
-    const badge = $('#aiEngineBadge');
-    if (badge) badge.textContent = data.engine === 'live_llm' ? 'Live LLM' : 'Local RAG Engine';
-    appendAiMsg('bot', data.reply || 'Here is what I found in the catalog.', {
+    const replyText = data.reply || 'Here is what I found in the catalog.';
+    S.aiHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: replyText });
+    if (S.aiHistory.length > 12) S.aiHistory = S.aiHistory.slice(-12);
+    const badge = $('#aiEngineBadge'), note = $('#aiSetupNote');
+    if (badge) {
+      if (data.engine === 'live_llm') {
+        const provLabel = data.provider ? String(data.provider) : 'LLM';
+        const modShort = data.model ? ` · ${String(data.model).split('/').pop()}` : '';
+        badge.textContent = `Live ${provLabel}${modShort}`.slice(0, 28);
+      } else {
+        badge.textContent = 'Local RAG Engine';
+      }
+    }
+    if (note) {
+      if (data.engine === 'local_rag_engine' && data.setup_hint) {
+        note.textContent = String(data.setup_hint);
+        note.hidden = false;
+      } else {
+        note.hidden = true;
+        note.textContent = '';
+      }
+    }
+    appendAiMsg('bot', replyText, {
       suggested_problems: data.suggested_problems,
       suggested_hackathons: data.suggested_hackathons
     });
@@ -1264,6 +1507,30 @@ document.addEventListener('click', e => {
     else if (hover >= 0 && !INTRO.on) { const m = meta[hover]; burst(e.clientX, e.clientY, true); goDomain(m.d, m.id); }
     return;
   }
+  if (t.id === 'themeToggle') {
+    applyTheme(S.theme === 'light' ? 'dark' : 'light');
+    toast(S.theme === 'light' ? 'Warm Vanilla light theme' : 'Deep Moonstone dark theme');
+    return;
+  }
+  if (t.id === 'chLoadMore') { S.chLimit += 24; render(); return; }
+  if (t.id === 'hkLoadMore') { S.hkLimit += 24; render(); return; }
+  if (t.dataset.saveDiscovery) {
+    e.stopPropagation();
+    return saveDiscoveryItem(t.dataset.saveDiscovery, t);
+  }
+  if (t.dataset.suggestVal) {
+    const val = t.dataset.suggestVal, kind = t.dataset.suggestKind;
+    if (kind === 'hackathon') {
+      S.city = val; S.hkLimit = 24;
+      const inp = $('#cityInput'); if (inp) inp.value = val === 'All' ? '' : val;
+      clearSearchWarn('#hkSearchWarn'); render(); discoverHackathonsLive();
+    } else {
+      S.q = val; S.chLimit = 24;
+      const inp = $('#chSearch'); if (inp) inp.value = val;
+      clearSearchWarn('#chSearchWarn'); render(); discoverProblemsLive();
+    }
+    return;
+  }
   if (t.id === 'skyToggle') return setSkyMode(!S.skyMode);
   if (t.id === 'discoverProbBtn') return discoverProblemsLive();
   if (t.id === 'discoverHackBtn') return discoverHackathonsLive();
@@ -1283,12 +1550,12 @@ document.addEventListener('click', e => {
     S.activeHackathonId = t.dataset.aiHack;
     return openAiDrawer(h ? `How should our team prepare for ${h.name} (${h.format}, ${h.location}) and which catalog challenges fit best?` : 'Help me prepare for this hackathon');
   }
-  if (t.dataset.city) { S.city = t.dataset.city; render(); return; }
+  if (t.dataset.city) { S.city = t.dataset.city; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); return; }
   if (t.dataset.pid && !t.classList.contains('scard')) return openDetail('p', t.dataset.pid);
   if (t.dataset.hid) return openDetail('h', t.dataset.hid);
   if (t.dataset.dom) { burst(e.clientX, e.clientY, true); return goDomain(t.dataset.dom); }
-  if (t.dataset.d) { S.domain = t.dataset.d; hl && S.domain === 'All' && setHl(() => 0); render(); }
-  else if (t.dataset.f) { S.fmt = t.dataset.f; render(); }
+  if (t.dataset.d) { S.domain = t.dataset.d; S.chLimit = 24; clearSearchWarn('#chSearchWarn'); hl && S.domain === 'All' && setHl(() => 0); render(); }
+  else if (t.dataset.f) { S.fmt = t.dataset.f; S.hkLimit = 24; render(); }
   else if (t.dataset.s) onSkill(t);
   else if (t.dataset.sid) {
     const id = t.dataset.sid, st = t.dataset.stage;
@@ -1313,7 +1580,7 @@ document.addEventListener('click', e => {
     const u = location.origin + '/#/challenges?c=' + encodeURIComponent(t.dataset.share);
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link copied'), () => toast(u));
   }
-  else if (t.id === 'clrQ') { S.q = ''; S.domain = 'All'; const chIn = $('#chSearch'); if (chIn) chIn.value = ''; if (hl) setHl(() => 0); render(); }
+  else if (t.id === 'clrQ') { S.q = ''; S.domain = 'All'; S.chLimit = 24; clearSearchWarn('#chSearchWarn'); const chIn = $('#chSearch'); if (chIn) chIn.value = ''; if (hl) setHl(() => 0); render(); }
   else if (t.id === 'dClose' || t.id === 'hClose') closeAll();
   else if (t.dataset.act && ACTIONS[t.dataset.act]) ACTIONS[t.dataset.act]();
   else if (t.dataset.i) pick(+t.dataset.i);
@@ -1322,7 +1589,8 @@ document.addEventListener('click', e => {
 
 $('#heroSearch').addEventListener('submit', e => {
   e.preventDefault();
-  S.q = $('#heroInput').value.trim(); S.domain = 'All';
+  S.q = $('#heroInput').value.trim(); S.domain = 'All'; S.chLimit = 24;
+  clearSearchWarn('#chSearchWarn');
   if (location.hash === '#/challenges') render(); else location.hash = '#/challenges';
 });
 
@@ -1330,11 +1598,13 @@ let chSearchTimer = null;
 $('#chSearch')?.addEventListener('input', e => {
   clearTimeout(chSearchTimer);
   const val = e.target.value;
-  chSearchTimer = setTimeout(() => { S.q = val; render(); }, 140);
+  chSearchTimer = setTimeout(() => { S.q = val; S.chLimit = 24; clearSearchWarn('#chSearchWarn'); render(); }, 140);
 });
 $('#chSearchForm')?.addEventListener('submit', e => {
   e.preventDefault();
   S.q = $('#chSearch')?.value.trim() || '';
+  S.chLimit = 24;
+  clearSearchWarn('#chSearchWarn');
   render();
   const q = S.q.toLowerCase();
   const count = S.problems.filter(p => (S.domain === 'All' || p.domain === S.domain) && (!q || [p.title, p.code, p.domain, p.organization, p.summary].join(' ').toLowerCase().includes(q))).length;
@@ -1345,7 +1615,7 @@ let cityTimer = null;
 $('#cityInput')?.addEventListener('input', e => {
   clearTimeout(cityTimer);
   const val = e.target.value.trim();
-  cityTimer = setTimeout(() => { S.city = val || 'All'; render(); }, 150);
+  cityTimer = setTimeout(() => { S.city = val || 'All'; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); }, 150);
 });
 
 $('#aiForm')?.addEventListener('submit', e => {
@@ -1357,6 +1627,12 @@ $('#palInput').addEventListener('input', palList);
 
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || ''), mod = e.metaKey || e.ctrlKey || e.altKey;
+  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.matches?.('article.card[role="button"]')) {
+    e.preventDefault();
+    const el = document.activeElement;
+    if (el.dataset.pid) return openDetail('p', el.dataset.pid);
+    if (el.dataset.hid) return openDetail('h', el.dataset.hid);
+  }
   if (INTRO.on && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endIntro(); }
   if (e.key === 'Escape') {
     if (!$('#liveLoader').hidden) return cancelLoader();
@@ -1392,10 +1668,11 @@ document.addEventListener('keydown', e => {
 
 /* ───────── boot ───────── */
 async function boot() {
+  applyTheme(getStoredTheme(), false);
   saveStack(); go(); let gl = true;
   try { initScene(); go(); } catch (e) {
     gl = false; console.warn('WebGL unavailable, static backdrop', e);
-    document.body.style.background = 'radial-gradient(ellipse at 70% 30%,#2a1608,#02030a 60%)';
+    document.body.style.background = 'radial-gradient(ellipse at 70% 30%,#132C34,#061116 65%)';
     $('#space') && $('#space').remove();
   }
   const seen = (() => { try { return sessionStorage.getItem('bf.intro'); } catch (e) { return 1; } })();
@@ -1424,8 +1701,8 @@ async function boot() {
 }
 boot();
 window.__bf = {
-  S, U, startIntro, endIntro, INTRO, open: openDetail, openAiDrawer, setSkyMode,
-  discoverProblemsLive, discoverHackathonsLive, detectMyLocation,
+  S, U, startIntro, endIntro, INTRO, open: openDetail, openAiDrawer, setSkyMode, applyTheme,
+  discoverProblemsLive, discoverHackathonsLive, detectMyLocation, saveDiscoveryItem, loadAiProviders,
   get scr() { return scr; }, get meta() { return meta; }, get hover() { return hover; },
   get pr() { return pr; }, get fps() { return 1 / ema; }, get quality() { return qualityTier; }
 };

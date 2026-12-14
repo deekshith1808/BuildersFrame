@@ -8,6 +8,7 @@ import time
 import sqlite3
 import secrets
 import threading
+import concurrent.futures
 from collections import defaultdict
 import tornado.ioloop
 import tornado.web
@@ -31,9 +32,11 @@ from backend.ai_engine import (
     calculate_personalization_match,
     ProblemResearchAgent,
     BuildersFrameAssistant,
+    get_ai_providers_status,
 )
 from backend.fetcher import fetch_and_ingest_problems
 from backend.realtime_discovery import (
+    validate_discovery_query,
     discover_problems_realtime,
     discover_hackathons_realtime,
     reverse_geocode_city,
@@ -70,11 +73,12 @@ load_dotenv_if_present()
 init_sentry()
 
 STATIC_DIR = os.path.join(BASE_DIR, 'static')
-STATIC_CACHE_VERSION = '20261213g'
+STATIC_CACHE_VERSION = '20261214v4'
 SESSION_COOKIE_NAME = 'bf_session'
 DEV_VERIFICATION_KEY = os.environ.get('BUILDERSFRAME_DEV_KEY', 'BF-DEV-2026')
 PUBLIC_APPROVED_SQL = "COALESCE(moderation_status, 'published') IN ('published', 'approved')"
 SERVER_START_MONOTONIC = time.monotonic()
+IO_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=12)
 
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
@@ -158,7 +162,9 @@ class TTLCache:
                 self._store.clear()
                 return
             to_delete = [k for k in self._store if k[1].startswith(prefix)]
-            for k in to_delete:
+            if prefix in ("problems:", "hackathons:"):
+                to_delete.extend(k for k in self._store if k[1] == "catalog:deserialized")
+            for k in set(to_delete):
                 self._store.pop(k, None)
 
     def clear(self):
@@ -334,6 +340,13 @@ class BaseHandler(tornado.web.RequestHandler):
         key = (bucket, client_ip)
         now_ts = time.monotonic()
         with _RATE_LIMIT_LOCK:
+            if len(ENDPOINT_RATE_LIMITER) > 256:
+                stale_keys = [
+                    k for k, ts_list in ENDPOINT_RATE_LIMITER.items()
+                    if not ts_list or (now_ts - ts_list[-1]) >= max(window_seconds, 600)
+                ]
+                for k in stale_keys:
+                    ENDPOINT_RATE_LIMITER.pop(k, None)
             recent = [t for t in ENDPOINT_RATE_LIMITER[key] if now_ts - t < window_seconds]
             if len(recent) >= max_requests:
                 ENDPOINT_RATE_LIMITER[key] = recent
@@ -396,8 +409,11 @@ class BaseHandler(tornado.web.RequestHandler):
         return token
 
     def get_client_ip(self):
-        forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        return forwarded or getattr(self.request, "remote_ip", None) or "127.0.0.1"
+        if os.environ.get("BF_TRUST_PROXY") == "1":
+            forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            if forwarded:
+                return forwarded
+        return getattr(self.request, "remote_ip", None) or "127.0.0.1"
 
     def require_reviewer(self):
         user = self.get_current_user()
@@ -446,9 +462,14 @@ def _create_problem_submission(handler, body):
     # 3. Sliding-window per-IP rate limiting
     client_ip = handler.get_client_ip()
     now_ts = time.time()
+    if len(SUBMISSION_RATE_LIMITER) > 256:
+        stale_ips = [ip for ip, ts in SUBMISSION_RATE_LIMITER.items() if not ts or (now_ts - ts[-1]) >= RATE_LIMIT_WINDOW_SECONDS]
+        for ip in stale_ips:
+            SUBMISSION_RATE_LIMITER.pop(ip, None)
     recent = [t for t in SUBMISSION_RATE_LIMITER[client_ip] if now_ts - t < RATE_LIMIT_WINDOW_SECONDS]
     SUBMISSION_RATE_LIMITER[client_ip] = recent
     if len(recent) >= RATE_LIMIT_MAX_SUBMISSIONS:
+        handler._rate_limited = True
         oldest = recent[0] if recent else now_ts
         retry_after = max(1, int(math.ceil(RATE_LIMIT_WINDOW_SECONDS - (now_ts - oldest))))
         handler.set_header("Retry-After", str(retry_after))
@@ -1894,7 +1915,7 @@ class ReviewPageHandler(BaseHandler):
             self.write("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reviewer Access Required — BuildersFrame</title>
-<link rel="stylesheet" href="/style.css?v=20261213g"></head>
+<link rel="stylesheet" href="/style.css?v=20261214v4"></head>
 <body><main style="max-width:560px; margin:4rem auto; padding:2rem; background:#fff; border:1px solid rgba(22,36,27,0.2); border-radius:16px;">
 <p class="hero-eyebrow">Protected Admin Area</p>
 <h1 style="font-size:1.55rem; margin-bottom:0.65rem;">Authorized Reviewer Access Required</h1>
@@ -2606,10 +2627,7 @@ class HealthCheckHandler(BaseHandler):
                 except Exception:
                     pass
 
-        has_llm_key = bool(
-            (os.environ.get("GEMINI_API_KEY") or "").strip()
-            or (os.environ.get("OPENAI_API_KEY") or "").strip()
-        )
+        has_llm_key = bool(get_ai_providers_status().get("live_configured", False))
         payload = {
             "status": "ok" if db_ok else "degraded",
             "db_ok": db_ok,
@@ -2631,9 +2649,34 @@ class HealthCheckHandler(BaseHandler):
         self.write_json(payload, status=200 if db_ok else 503)
 
 
+def _get_cached_catalog_tuple():
+    """Return cached deserialized (problems, hackathons) tuple for fast AI Copilot queries."""
+    cached = RESPONSE_CACHE.get("catalog:deserialized")
+    if cached is not None:
+        return cached, True
+    conn = get_db()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL} ORDER BY builders_rating DESC")
+        problems = [_serialize_problem_row(r, include_private=False) for r in cursor.fetchall()]
+
+        cursor.execute("SELECT * FROM hackathons ORDER BY registration_deadline ASC")
+        hackathons = []
+        for r in cursor.fetchall():
+            d = dict(r)
+            d["themes"] = json.loads(d["themes"]) if d.get("themes") else []
+            d["matched_problem_ids"] = json.loads(d["matched_problem_ids"]) if d.get("matched_problem_ids") else []
+            hackathons.append(d)
+    finally:
+        conn.close()
+    pair = (problems, hackathons)
+    RESPONSE_CACHE.set("catalog:deserialized", pair, ttl=30.0)
+    return pair, False
+
+
 class DiscoverProblemsHandler(BaseHandler):
-    """Real-time web problem-theme discovery endpoint (SSRF-protected, parallel stdlib fetch)."""
-    def post(self):
+    """Async real-time web problem-theme discovery endpoint with strict query validation & 5m TTL cache."""
+    async def post(self):
         if not self.check_rate_limit(
             "discover",
             DISCOVER_RATE_LIMIT_MAX,
@@ -2642,26 +2685,52 @@ class DiscoverProblemsHandler(BaseHandler):
         ):
             return
         body = self.get_json_body()
-        query = _strip_plain_text(body.get("query") or body.get("q") or "", 120)
+        raw_query = _strip_plain_text(body.get("query") or body.get("q") or "", 120)
         domain = _strip_plain_text(body.get("domain") or "", 80) or None
         try:
             limit = max(1, min(int(body.get("limit") or 8), 16))
         except (TypeError, ValueError):
             limit = 8
-        save = bool(body.get("save", True))
-        if not query and not domain:
-            self.write_json({"status": "error", "message": "Please enter a topic or keyword to discover."}, status=400)
+        save = bool(body.get("save", False))
+
+        effective_q = raw_query or (domain if domain and domain.lower() != "all" else "")
+        validation = validate_discovery_query(effective_q, mode="problem")
+        if not validation.get("valid"):
+            self.write_json({
+                "status": "invalid_query",
+                "message": validation.get("reason") or "Please enter a valid engineering problem topic.",
+                "suggestions": validation.get("suggestions") or [],
+            }, status=400)
             return
 
-        result = discover_problems_realtime(query=query, domain=domain, limit=limit, save=save)
+        norm_query = validation.get("normalized") or effective_q
+        cache_key = f"discover:prob:{norm_query.lower()}:{(domain or 'all').lower()}:{limit}"
+        if not save:
+            self._cache_checked = True
+            cached = RESPONSE_CACHE.get(cache_key)
+            if cached is not None:
+                self._cache_hit = True
+                self.set_header("X-Cache", "HIT")
+                self.write_json(cached)
+                return
+
+        loop = tornado.ioloop.IOLoop.current()
+        result = await loop.run_in_executor(
+            IO_EXECUTOR,
+            lambda: discover_problems_realtime(query=norm_query, domain=domain, limit=limit, save=save),
+        )
         if result.get("saved_count", 0) > 0:
             RESPONSE_CACHE.invalidate("problems:")
+            RESPONSE_CACHE.invalidate("discover:prob:")
+        elif not save:
+            RESPONSE_CACHE.set(cache_key, result, ttl=300.0)
+            self.set_header("X-Cache", "MISS")
         self.write_json(result)
 
 
 class DiscoverHackathonsHandler(BaseHandler):
-    """Real-time city hackathon discovery endpoint merging live feeds with SQLite city matches."""
-    def post(self):
+    """Async real-time city hackathon discovery endpoint with strict city validation & 5m TTL cache."""
+    async def post(self):
         if not self.check_rate_limit(
             "discover",
             DISCOVER_RATE_LIMIT_MAX,
@@ -2670,23 +2739,51 @@ class DiscoverHackathonsHandler(BaseHandler):
         ):
             return
         body = self.get_json_body()
-        city = _strip_plain_text(body.get("city") or body.get("location") or "Chennai", 80) or "Chennai"
+        raw_city = _strip_plain_text(body.get("city") or body.get("location") or "", 80)
         query = _strip_plain_text(body.get("query") or body.get("q") or "", 80) or None
         try:
             limit = max(1, min(int(body.get("limit") or 8), 20))
         except (TypeError, ValueError):
             limit = 8
-        save = bool(body.get("save", True))
+        save = bool(body.get("save", False))
 
-        result = discover_hackathons_realtime(city=city, query=query, limit=limit, save=save)
+        validation = validate_discovery_query(raw_city, mode="hackathon")
+        if not validation.get("valid"):
+            self.write_json({
+                "status": "invalid_query",
+                "message": validation.get("reason") or "Please enter a valid city name (e.g. Chennai, Bengaluru, Online).",
+                "suggestions": validation.get("suggestions") or [],
+            }, status=400)
+            return
+
+        norm_city = validation.get("normalized") or raw_city
+        cache_key = f"discover:hack:{norm_city.lower()}:{(query or '').lower()}:{limit}"
+        if not save:
+            self._cache_checked = True
+            cached = RESPONSE_CACHE.get(cache_key)
+            if cached is not None:
+                self._cache_hit = True
+                self.set_header("X-Cache", "HIT")
+                self.write_json(cached)
+                return
+
+        loop = tornado.ioloop.IOLoop.current()
+        result = await loop.run_in_executor(
+            IO_EXECUTOR,
+            lambda: discover_hackathons_realtime(city=norm_city, query=query, limit=limit, save=save),
+        )
         if result.get("saved_count", 0) > 0:
             RESPONSE_CACHE.invalidate("hackathons:")
+            RESPONSE_CACHE.invalidate("discover:hack:")
+        elif not save:
+            RESPONSE_CACHE.set(cache_key, result, ttl=300.0)
+            self.set_header("X-Cache", "MISS")
         self.write_json(result)
 
 
 class LocationResolveHandler(BaseHandler):
-    """Reverse-geocode lat/lon coordinates into city/state/country safely."""
-    def get(self):
+    """Async reverse-geocoding endpoint with 1-hour rounded-grid TTL cache & rate limiting."""
+    async def get(self):
         if not self.check_rate_limit(
             "location",
             LOCATION_RATE_LIMIT_MAX,
@@ -2708,14 +2805,34 @@ class LocationResolveHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Invalid latitude or longitude values."}, status=400)
             return
 
-        result = reverse_geocode_city(lat, lon)
+        geo_key = f"geo:{round(lat, 2):.2f}:{round(lon, 2):.2f}"
+        self._cache_checked = True
+        cached = RESPONSE_CACHE.get(geo_key)
+        if cached is not None:
+            self._cache_hit = True
+            self.set_header("X-Cache", "HIT")
+            self.set_header("Cache-Control", "no-store")
+            self.write_json(cached)
+            return
+
+        loop = tornado.ioloop.IOLoop.current()
+        result = await loop.run_in_executor(IO_EXECUTOR, lambda: reverse_geocode_city(lat, lon))
+        RESPONSE_CACHE.set(geo_key, result, ttl=3600.0)
+        self.set_header("X-Cache", "MISS")
         self.set_header("Cache-Control", "no-store")
         self.write_json(result)
 
 
+class AIAgentProvidersHandler(BaseHandler):
+    """Return non-secret configuration status for all 5 live LLM providers + local RAG engine."""
+    def get(self):
+        self.set_header("Cache-Control", "no-store")
+        self.write_json(get_ai_providers_status())
+
+
 class AIAgentAskHandler(BaseHandler):
-    """AI Mission Copilot endpoint backed by live LLM (when key configured) or local RAG engine."""
-    def post(self):
+    """Async AI Mission Copilot endpoint supporting 5 live LLM providers, multi-turn history & local RAG."""
+    async def post(self):
         if not self.check_rate_limit(
             "write",
             WRITE_RATE_LIMIT_MAX,
@@ -2729,24 +2846,24 @@ class AIAgentAskHandler(BaseHandler):
             self.write_json({"status": "error", "message": "Message is required."}, status=400)
             return
         context = body.get("context") if isinstance(body.get("context"), dict) else {}
+        history = body.get("history") if isinstance(body.get("history"), list) else []
+        provider = _strip_plain_text(body.get("provider") or "auto", 32).lower() or "auto"
+        model = _strip_plain_text(body.get("model") or "", 80) or None
 
-        conn = get_db()
-        try:
-            cursor = conn.cursor()
-            cursor.execute(f"SELECT * FROM problems WHERE {PUBLIC_APPROVED_SQL} ORDER BY builders_rating DESC")
-            problems = [_serialize_problem_row(r, include_private=False) for r in cursor.fetchall()]
-
-            cursor.execute("SELECT * FROM hackathons ORDER BY registration_deadline ASC")
-            hackathons = []
-            for r in cursor.fetchall():
-                d = dict(r)
-                d["themes"] = json.loads(d["themes"]) if d.get("themes") else []
-                d["matched_problem_ids"] = json.loads(d["matched_problem_ids"]) if d.get("matched_problem_ids") else []
-                hackathons.append(d)
-        finally:
-            conn.close()
-
-        result = BuildersFrameAssistant.ask(message=message, context=context, problems=problems, hackathons=hackathons)
+        (problems, hackathons), _ = _get_cached_catalog_tuple()
+        loop = tornado.ioloop.IOLoop.current()
+        result = await loop.run_in_executor(
+            IO_EXECUTOR,
+            lambda: BuildersFrameAssistant.ask(
+                message=message,
+                context=context,
+                problems=problems,
+                hackathons=hackathons,
+                history=history,
+                provider=provider,
+                model=model,
+            ),
+        )
         self.write_json(result)
 
 
@@ -2758,9 +2875,30 @@ class TrafficMetricsHandler(BaseHandler):
 
 
 class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
+    def prepare(self):
+        self._req_start_monotonic = time.monotonic()
+
     def set_extra_headers(self, path):
         self.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         _apply_security_headers(self)
+
+    def on_finish(self):
+        start = getattr(self, "_req_start_monotonic", None)
+        dur_ms = (time.monotonic() - start) * 1000.0 if start is not None else 0.0
+        client_ip = getattr(self.request, "remote_ip", None) or "127.0.0.1"
+        if os.environ.get("BF_TRUST_PROXY") == "1":
+            forwarded = (self.request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            if forwarded:
+                client_ip = forwarded
+        TRAFFIC_MONITOR.record(
+            path=getattr(self.request, "path", "/"),
+            status=self.get_status(),
+            duration_ms=dur_ms,
+            cache_hit=False,
+            rate_limited=False,
+            client_ip=client_ip,
+            cache_checked=False,
+        )
 
 
 def make_app():
@@ -2807,6 +2945,7 @@ def make_app():
         (r"/api/ai-agent/analyze", AIAgentAnalyzeHandler),
         (r"/api/ai-agent/chat", AIAgentChatHandler),
         (r"/api/ai-agent/ask", AIAgentAskHandler),
+        (r"/api/ai-agent/providers", AIAgentProvidersHandler),
         (r"/api/stack", UserStackHandler),
         (r"/api/community/([a-zA-Z0-9_\-]+)", CommunityHandler),
         (r"/api/community-upvote", CommunityUpvoteHandler),

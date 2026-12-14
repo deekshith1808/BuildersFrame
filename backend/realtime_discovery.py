@@ -1,16 +1,22 @@
 """
-Real-Time Web Discovery & Geolocation Engine for BuildersFrame
-==============================================================
+Real-Time Web Discovery, Strict Query Validation & Geolocation Engine for BuildersFrame
+=======================================================================================
 Stdlib-only, SSRF-protected parallel discovery engine:
-  1. discover_problems_realtime(query, domain=None, limit=8, save=True)
-     Queries GitHub Repositories API, OpenAlex Academic Works API, and Wikipedia
-     Opensearch API in parallel (timeout <= 5s), synthesizes structured student
-     engineering problem cards with live reference URLs, persists new items to
-     SQLite, and gracefully falls back when offline or rate-limited.
-  2. discover_hackathons_realtime(city, query=None, limit=8, save=True)
-     Queries Devpost public JSON API and GitHub public repositories/events in
-     parallel for upcoming hackathons in `city`, merges with SQLite city matches,
-     persists newly discovered valid hackathons, and returns clean upcoming items.
+  0. validate_discovery_query(query, mode="problem"|"hackathon")
+     Rejects empty/<3 char, symbol-only, keyboard-mash/gibberish, and off-topic
+     non-engineering queries; normalizes Indian & global city aliases; returns
+     actionable suggestions on invalid input.
+  1. discover_problems_realtime(query, domain=None, limit=8, save=False)
+     Queries Tavily (if TAVILY_API_KEY), Firecrawl (if FIRECRAWL_API_KEY),
+     GitHub Repositories API, OpenAlex Academic Works API, and Wikipedia
+     Opensearch API in parallel (timeout <= 5.8s), filters out awesome-lists and
+     tutorial repos, scores post-fetch relevance (>= 0.35), and returns honest
+     empty results if 0 verified candidates survive.
+  2. discover_hackathons_realtime(city, query=None, limit=8, save=False)
+     Queries Tavily/Firecrawl (when configured), Devpost public JSON API, and
+     GitHub public events in parallel for upcoming hackathons in `city`, drops
+     expired/past events & boilerplate repos, scores relevance (>= 0.35), and
+     merges cleanly with upcoming SQLite city matches.
   3. reverse_geocode_city(lat, lon)
      Resolves coordinates via OpenStreetMap Nominatim (4s timeout, SSRF-safe)
      with an instant Haversine nearest-city fallback covering 48 Indian & global hubs.
@@ -19,6 +25,7 @@ import concurrent.futures
 import hashlib
 import json
 import math
+import os
 import re
 import time
 import urllib.error
@@ -29,21 +36,21 @@ from datetime import datetime, timedelta, timezone
 from backend.database import get_db
 from backend.fetcher import _is_safe_public_url
 
-USER_AGENT = "BuildersFrame-Discovery/2.0 (https://buildersframe.org; student-hackathon-engine)"
+USER_AGENT = "BuildersFrame-Discovery/4.0 (https://buildersframe.org; student-hackathon-engine)"
 MAX_RESPONSE_BYTES = 512 * 1024
 
 DOMAIN_KEYWORDS = {
-    "Smart Agriculture": ("agri", "crop", "farm", "soil", "irrigation", "pest", "livestock", "hydroponic", "aeroponic", "precision farming"),
-    "Healthcare & Biomedical": ("health", "med", "clinical", "ecg", "eeg", "bci", "hospital", "diagnostic", "prosthetic", "ultrasound", "vaccine", "biomed", "patient"),
-    "Renewable Energy": ("solar", "wind", "microgrid", "battery", "inverter", "mppt", "hydro", "tidal", "biogas", "energy", "grid", "photovoltaic"),
-    "Smart Mobility & Transport": ("traffic", "vehicle", "ev", "rail", "pothole", "lidar", "slam", "autonomous", "transit", "fleet", "transport", "mobility", "drone"),
-    "Clean Water & Sanitation": ("water", "desalination", "river", "sewage", "sanitation", "aquifer", "membrane", "filtration", "pipeline", "leak", "ocean", "plastic"),
-    "Disaster Management": ("flood", "earthquake", "tsunami", "wildfire", "cyclone", "disaster", "rescue", "seismic", "landslide", "sos", "emergency"),
-    "Cyber Security & Defence": ("cyber", "security", "phishing", "deepfake", "malware", "hsm", "zero-trust", "ids", "encryption", "forensic", "defence", "defense"),
-    "Smart Education": ("education", "braille", "sign language", "stem", "student", "learning", "classroom", "accessible", "accessibility", "literacy", "tutor"),
-    "Clean & Green Technology": ("carbon", "waste", "recycling", "plastic", "compost", "emission", "climate", "pollution", "air quality", "green", "circular"),
-    "Space & Aerospace": ("satellite", "cubesat", "orbit", "isro", "space", "debris", "sar", "aerospace", "uav", "rocket", "gnss", "telemetry"),
-    "FinTech & Civic Tech": ("upi", "fraud", "fintech", "civic", "municipal", "governance", "microfinance", "ledger", "invoice", "tax", "identity", "public service"),
+    "Smart Agriculture": ("agri", "crop", "farm", "soil", "irrigation", "pest", "livestock", "hydroponic", "aeroponic", "precision farming", "orchard", "grain", "dairy"),
+    "Healthcare & Biomedical": ("health", "med", "clinical", "ecg", "eeg", "bci", "hospital", "diagnostic", "prosthetic", "ultrasound", "vaccine", "biomed", "patient", "jaundice", "triage", "iv drip"),
+    "Renewable Energy": ("solar", "wind", "microgrid", "battery", "inverter", "mppt", "hydro", "tidal", "biogas", "energy", "grid", "photovoltaic", "ev charging"),
+    "Smart Mobility & Transport": ("traffic", "vehicle", "ev", "rail", "pothole", "lidar", "slam", "autonomous", "transit", "fleet", "transport", "mobility", "drone", "amr", "bus", "bicycle"),
+    "Clean Water & Sanitation": ("water", "desalination", "river", "sewage", "sanitation", "aquifer", "membrane", "filtration", "pipeline", "leak", "ocean", "plastic", "greywater", "rainwater"),
+    "Disaster Management": ("flood", "earthquake", "tsunami", "wildfire", "cyclone", "disaster", "rescue", "seismic", "landslide", "sos", "emergency", "heatwave", "lightning"),
+    "Cyber Security & Defence": ("cyber", "security", "phishing", "deepfake", "malware", "hsm", "zero-trust", "ids", "encryption", "forensic", "defence", "defense", "sbom", "wifi", "scam", "idor"),
+    "Smart Education": ("education", "braille", "sign language", "stem", "student", "learning", "classroom", "accessible", "accessibility", "literacy", "tutor", "dyslexia", "quiz"),
+    "Clean & Green Technology": ("carbon", "waste", "recycling", "plastic", "compost", "emission", "climate", "pollution", "air quality", "green", "circular", "pm2.5", "ewaste", "e-waste"),
+    "Space & Aerospace": ("satellite", "cubesat", "orbit", "isro", "space", "debris", "sar", "aerospace", "uav", "rocket", "gnss", "telemetry", "lunar", "balloon", "vtol"),
+    "FinTech & Civic Tech": ("upi", "fraud", "fintech", "civic", "municipal", "governance", "microfinance", "ledger", "invoice", "tax", "identity", "public service", "gst", "welfare", "credit"),
 }
 
 # 48 major Indian & global engineering / student hackathon hubs (lat, lon, city, state, country)
@@ -98,15 +105,210 @@ KNOWN_CITIES = [
     (25.2048, 55.2708, "Dubai", "Dubai", "United Arab Emirates"),
 ]
 
+CITY_ALIASES = {
+    "madras": "Chennai",
+    "bangalore": "Bengaluru",
+    "blr": "Bengaluru",
+    "bombay": "Mumbai",
+    "trivandrum": "Thiruvananthapuram",
+    "cochin": "Kochi",
+    "calcutta": "Kolkata",
+    "gurgaon": "Gurugram",
+    "trichy": "Tiruchirappalli",
+    "new delhi": "Delhi",
+    "delhi ncr": "Delhi",
+    "ncr": "Delhi",
+    "hyd": "Hyderabad",
+    "cbe": "Coimbatore",
+    "vizag": "Visakhapatnam",
+    "mysore": "Mysuru",
+    "mangalore": "Mangaluru",
+    "sf": "San Francisco",
+    "nyc": "New York",
+    "remote": "Online",
+    "virtual": "Online",
+    "global": "Online",
+    "worldwide": "Online",
+}
+
 CITY_COORDS_LOOKUP = {city.lower(): (lat, lon, city, state, country) for lat, lon, city, state, country in KNOWN_CITIES}
-CITY_COORDS_LOOKUP["bangalore"] = CITY_COORDS_LOOKUP["bengaluru"]
-CITY_COORDS_LOOKUP["madras"] = CITY_COORDS_LOOKUP["chennai"]
-CITY_COORDS_LOOKUP["bombay"] = CITY_COORDS_LOOKUP["mumbai"]
-CITY_COORDS_LOOKUP["calcutta"] = CITY_COORDS_LOOKUP["kolkata"]
-CITY_COORDS_LOOKUP["new delhi"] = CITY_COORDS_LOOKUP["delhi"]
-CITY_COORDS_LOOKUP["delhi ncr"] = CITY_COORDS_LOOKUP["delhi"]
-CITY_COORDS_LOOKUP["trichy"] = CITY_COORDS_LOOKUP["tiruchirappalli"]
-CITY_COORDS_LOOKUP["cochin"] = CITY_COORDS_LOOKUP["kochi"]
+for alias_k, canon in CITY_ALIASES.items():
+    if canon.lower() in CITY_COORDS_LOOKUP:
+        CITY_COORDS_LOOKUP[alias_k] = CITY_COORDS_LOOKUP[canon.lower()]
+
+KEYBOARD_MASH_SUBSTRS = (
+    "asdf", "qwert", "zxcv", "hjkl", "uiop", "fghj", "lkjh", "mnbv", "poiu",
+    "qazw", "wsxe", "edcr", "rfvt", "tgby", "yhnu", "ujmi", "sdfg", "dfgh",
+    "ghjk", "xcvb", "cvbn", "vbnm", "wert", "erty", "rtyu", "tyui", "yuio",
+)
+
+TECH_ACRONYM_WHITELIST = {
+    "mqtt", "rtsp", "grpc", "fpga", "gnss", "bldc", "scada", "nvme", "hdmi",
+    "smtp", "http", "https", "csrf", "ssrf", "ddos", "sql", "llm", "rag", "nlp",
+    "pcb", "cnc", "gps", "ble", "nfc", "rfid", "uav", "usv", "amr", "ev", "pv",
+    "mppt", "ecg", "eeg", "bci", "icmr", "isro", "ndma", "cpcb", "sih", "mlh",
+    "hsm", "ids", "sbom", "pqc", "tls", "vpn", "dns", "cdn", "api", "sdk", "cli",
+    "iot", "cv", "ar", "vr", "xr", "3d", "5g", "6g", "npk", "wbgt", "ndvi", "sar",
+    "slam", "lidar", "tdoa", "fft", "dsp", "pwm", "pid", "can", "spi", "i2c",
+    "uart", "lora", "lorawan", "stm32", "esp32", "nrf52", "vhdl", "verilog",
+    "rust", "cpp", "webgl", "glsl", "wasm", "k8s", "upi", "gst", "gstin", "kyc",
+    "aml", "shg", "fpo", "phc", "pocus", "tb", "uti", "vtol", "dgc", "dgca", "cwc",
+    "rdso", "nhai", "mnre", "niot", "incois", "ndrf", "drdo", "cert", "fintech",
+    "agritech", "medtech", "edtech", "cleantech", "deeptech", "cybersec",
+}
+
+OFFTOPIC_TERMS = (
+    "pizza", "recipe", "biryani", "burger", "pasta", "cake", "cooking", "restaurant",
+    "movies", "movie", "netflix", "bollywood", "hollywood", "anime", "kdrama",
+    "cricket score", "ipl score", "football score", "match score", "live score",
+    "taylor swift", "bts", "celebrity", "gossip", "kardashian", "song lyrics",
+    "buy shoes", "buy clothes", "sneakers", "fashion", "makeup", "haircut", "perfume",
+    "horoscope", "astrology", "zodiac", "tarot", "palmistry",
+    "memes", "jokes", "pickup line", "dating", "tinder", "lottery", "betting", "casino",
+    "wallpaper", "ringtone", "whatsapp status",
+)
+
+ENGINEERING_OVERRIDE_TERMS = (
+    "sensor", "detector", "detection", "analytics", "iot", "ai", "ml", "robotics",
+    "supply chain", "safety", "waste", "security", "system", "platform", "simulation",
+    "telemetry", "monitoring", "accessibility", "drone", "radar", "satellite", "algorithm",
+    "energy", "water", "medical", "health", "agriculture", "crop", "flood", "fraud",
+    "solar", "battery", "grid", "prototype", "hardware", "software", "embedded",
+    "vision", "climate", "traffic", "transit", "braille", "education", "civic",
+    "hackathon", "microgrid", "inverter", "ecg", "eeg", "lidar", "slam",
+)
+
+LOW_QUALITY_NOISE_PATTERNS = (
+    "awesome-", "awesome ", "curated list", "cheatsheet", "cheat-sheet",
+    "interview-questions", "interview questions", "roadmap", "dotfiles",
+    "leetcode", "course-notes", "homework", "assignment", "tutorial",
+    "boilerplate", "starter-kit", "starter kit", "template repo", "hello-world",
+)
+
+PROBLEM_SUGGESTIONS = [
+    "solar microgrid MPPT",
+    "flood culvert sensor",
+    "UPI mule fraud graph",
+    "wearable ECG triage",
+]
+
+HACKATHON_SUGGESTIONS = [
+    "Chennai",
+    "Bengaluru",
+    "Coimbatore",
+    "Hyderabad",
+    "Online",
+]
+
+
+def _looks_like_gibberish(text: str) -> bool:
+    low = text.lower().strip()
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) < 2:
+        return True
+    if re.search(r"(.)\1{3,}", low):
+        return True
+    if any(seq in compact for seq in KEYBOARD_MASH_SUBSTRS):
+        return True
+
+    words = [w for w in re.findall(r"[a-zA-Z0-9]+", low) if any(ch.isalpha() for ch in w)]
+    if not words:
+        return True
+
+    # Check if every word is an unrecognizable consonant smash or ultra-low vowel entropy
+    gibberish_words = 0
+    for w in words:
+        alpha = re.sub(r"[^a-z]", "", w)
+        if not alpha:
+            continue
+        if alpha in TECH_ACRONYM_WHITELIST or w in TECH_ACRONYM_WHITELIST or alpha in CITY_COORDS_LOOKUP:
+            continue
+        vowels = sum(1 for c in alpha if c in "aeiouy")
+        if len(alpha) >= 5 and vowels == 0:
+            gibberish_words += 1
+        elif re.search(r"[bcdfghjklmnpqrstvwxz]{5,}", alpha):
+            gibberish_words += 1
+        elif len(alpha) >= 7 and (vowels / len(alpha)) < 0.14:
+            gibberish_words += 1
+        elif len(alpha) >= 6 and len(set(alpha)) <= 2:
+            gibberish_words += 1
+    return gibberish_words > 0 and gibberish_words == len(words)
+
+
+def validate_discovery_query(query: str, mode: str = "problem") -> dict:
+    """
+    Validate & normalize a real-time discovery query for problems or hackathons.
+    Rejects empty/short, symbol-only, keyboard-mash/gibberish, and off-topic queries.
+    """
+    clean = _clean_text(query or "", 120)
+    mode_norm = (mode or "problem").strip().lower()
+
+    if mode_norm == "hackathon":
+        if not clean or len(clean) < 2:
+            return {
+                "valid": False,
+                "reason": "Enter a valid city or region name (e.g. Chennai, Bengaluru, or Online) to discover upcoming hackathons.",
+                "suggestions": HACKATHON_SUGGESTIONS,
+            }
+        if not re.search(r"[a-zA-Z]", clean):
+            return {
+                "valid": False,
+                "reason": "City name must contain alphabetic characters.",
+                "suggestions": HACKATHON_SUGGESTIONS,
+            }
+        low = clean.lower().strip()
+        if low in CITY_ALIASES:
+            canon = CITY_ALIASES[low]
+            return {"valid": True, "normalized": canon, "reason": "", "suggestions": []}
+        if low in CITY_COORDS_LOOKUP:
+            return {"valid": True, "normalized": CITY_COORDS_LOOKUP[low][2], "reason": "", "suggestions": []}
+        if low in ("online", "india", "pan-india", "tamil nadu", "karnataka", "kerala", "maharashtra", "telangana"):
+            return {"valid": True, "normalized": clean.title(), "reason": "", "suggestions": []}
+
+        if any(term in low for term in OFFTOPIC_TERMS):
+            return {
+                "valid": False,
+                "reason": f"'{clean}' does not look like a city or hackathon hub. Enter an Indian or global city name.",
+                "suggestions": HACKATHON_SUGGESTIONS,
+            }
+        if _looks_like_gibberish(clean) or len(clean) < 3:
+            return {
+                "valid": False,
+                "reason": f"'{clean}' is not recognized as a valid city name. Try a city like Chennai, Bengaluru, or Online.",
+                "suggestions": HACKATHON_SUGGESTIONS,
+            }
+        return {"valid": True, "normalized": clean.title(), "reason": "", "suggestions": []}
+
+    # Default: problem discovery validation
+    if not clean or len(clean) < 3:
+        return {
+            "valid": False,
+            "reason": "Enter at least 3 characters describing an engineering, climate, health, or civic problem theme.",
+            "suggestions": PROBLEM_SUGGESTIONS,
+        }
+    if not re.search(r"[a-zA-Z]", clean):
+        return {
+            "valid": False,
+            "reason": "Search query must include words or technical terms, not only numbers or symbols.",
+            "suggestions": PROBLEM_SUGGESTIONS,
+        }
+    low = clean.lower()
+    if _looks_like_gibberish(clean):
+        return {
+            "valid": False,
+            "reason": f"'{clean}' looks like gibberish or keyboard mash. Try a real engineering topic instead.",
+            "suggestions": PROBLEM_SUGGESTIONS,
+        }
+    has_offtopic = any(re.search(rf"\b{re.escape(term)}\b", low) for term in OFFTOPIC_TERMS)
+    has_eng_override = any(re.search(rf"\b{re.escape(term)}\b", low) for term in ENGINEERING_OVERRIDE_TERMS)
+    if has_offtopic and not has_eng_override:
+        return {
+            "valid": False,
+            "reason": f"'{clean}' is outside engineering & hackathon problem discovery. Try a technical, sustainability, health, or civic theme.",
+            "suggestions": PROBLEM_SUGGESTIONS,
+        }
+
+    return {"valid": True, "normalized": clean, "reason": "", "suggestions": []}
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -138,10 +340,43 @@ def _safe_http_get_json(url: str, timeout: float = 5.0, headers: dict = None):
         return None, f"{type(exc).__name__}: {str(exc)[:100]}"
 
 
+def _safe_http_post_json(url: str, payload: dict, timeout: float = 5.0, headers: dict = None):
+    """SSRF-validated, size-bounded JSON POST helper using Python stdlib only."""
+    ok, reason = _is_safe_public_url(url)
+    if not ok:
+        return None, reason
+    req_headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }
+    if headers:
+        req_headers.update(headers)
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers=req_headers, method="POST")
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    try:
+        with opener.open(req, timeout=min(6.0, max(1.0, float(timeout)))) as resp:
+            raw = resp.read(MAX_RESPONSE_BYTES)
+            return json.loads(raw.decode("utf-8", errors="replace")), None
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {str(exc)[:100]}"
+
+
 def _clean_text(text: str, max_len: int = 360) -> str:
     cleaned = re.sub(r"<[^>]+>", " ", str(text or ""))
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned[:max_len]
+
+
+def _query_tokens(text: str) -> set:
+    stop = {"the", "and", "for", "with", "using", "build", "make", "problem", "problems", "project", "hackathon", "hackathons", "near", "upcoming", "2026", "2027"}
+    return {t for t in re.findall(r"[a-z0-9]{3,}", (text or "").lower()) if t not in stop}
+
+
+def _is_noise_item(title: str, desc: str) -> bool:
+    blob = f"{title} {desc}".lower()
+    return any(pat in blob for pat in LOW_QUALITY_NOISE_PATTERNS)
 
 
 def _infer_domain(text: str, preferred_domain: str = None) -> str:
@@ -198,20 +433,105 @@ def _make_stable_id(prefix: str, seed_str: str) -> str:
     return f"{prefix}-{digest}"
 
 
+def _score_problem_relevance(card: dict, query: str) -> float:
+    title = (card.get("title") or "").lower()
+    summary = (card.get("summary") or "").lower()
+    domain = (card.get("domain") or "").lower()
+    skills = " ".join(str(s).lower() for s in (card.get("required_skills") or []))
+    if _is_noise_item(title, summary):
+        return 0.0
+    q_toks = _query_tokens(query)
+    if not q_toks:
+        return 0.5
+    blob = f"{title} {summary} {domain} {skills}"
+    matched = sum(1 for tok in q_toks if tok in blob)
+    title_hits = sum(1 for tok in q_toks if tok in title)
+    token_ratio = matched / max(1, len(q_toks))
+    title_bonus = min(0.25, 0.15 * title_hits)
+    eng_bonus = 0.12 if any(k in blob for k in ENGINEERING_OVERRIDE_TERMS) else 0.0
+    return round(min(1.0, token_ratio * 0.72 + title_bonus + eng_bonus), 2)
+
+
+def _fetch_tavily_problem_signals(query: str, timeout: float = 4.8) -> list:
+    api_key = (os.environ.get("TAVILY_API_KEY") or "").strip()
+    if not api_key:
+        return []
+    data, err = _safe_http_post_json(
+        "https://api.tavily.com/search",
+        {
+            "query": f"{query} real world engineering problem prototype hackathon",
+            "search_depth": "basic",
+            "max_results": 5,
+        },
+        timeout=timeout,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    if err or not isinstance(data, dict):
+        return []
+    out = []
+    for item in (data.get("results") or [])[:5]:
+        url = (item.get("url") or "").strip()
+        title = _clean_text(item.get("title") or "", 160)
+        desc = _clean_text(item.get("content") or "", 320)
+        if not title or not url.startswith(("http://", "https://")) or _is_noise_item(title, desc):
+            continue
+        out.append({
+            "source_kind": "Tavily Live Web Search",
+            "raw_title": title,
+            "desc": desc,
+            "org": urllib.parse.urlparse(url).hostname or "Live Web Source",
+            "url": url,
+            "topics": [query],
+            "stars": 0,
+        })
+    return out
+
+
+def _fetch_firecrawl_problem_signals(query: str, timeout: float = 4.8) -> list:
+    api_key = (os.environ.get("FIRECRAWL_API_KEY") or "").strip()
+    if not api_key:
+        return []
+    data, err = _safe_http_post_json(
+        "https://api.firecrawl.dev/v1/search",
+        {"query": f"{query} engineering challenge prototype", "limit": 5},
+        timeout=timeout,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    if err or not isinstance(data, dict):
+        return []
+    out = []
+    for item in (data.get("data") or [])[:5]:
+        url = (item.get("url") or "").strip()
+        title = _clean_text(item.get("title") or "", 160)
+        desc = _clean_text(item.get("description") or item.get("markdown") or "", 320)
+        if not title or not url.startswith(("http://", "https://")) or _is_noise_item(title, desc):
+            continue
+        out.append({
+            "source_kind": "Firecrawl Live Web Search",
+            "raw_title": title,
+            "desc": desc,
+            "org": urllib.parse.urlparse(url).hostname or "Live Web Source",
+            "url": url,
+            "topics": [query],
+            "stars": 0,
+        })
+    return out
+
+
 def _fetch_github_problem_signals(query: str, timeout: float = 4.5) -> list:
-    q = urllib.parse.quote_plus(f"{query} prototype OR sensor OR detection OR open-source")
-    url = f"https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page=5"
+    q = urllib.parse.quote_plus(f"{query} prototype OR sensor OR detection OR system NOT awesome")
+    url = f"https://api.github.com/search/repositories?q={q}&sort=stars&order=desc&per_page=6"
     data, err = _safe_http_get_json(url, timeout=timeout, headers={"Accept": "application/vnd.github+json"})
     if err or not isinstance(data, dict):
         return []
     out = []
-    for item in (data.get("items") or [])[:5]:
+    for item in (data.get("items") or [])[:6]:
         html_url = item.get("html_url") or ""
         if not html_url.startswith(("http://", "https://")):
             continue
         desc = _clean_text(item.get("description") or "", 300)
         name = _clean_text(item.get("name") or "", 90)
-        if not name or len(desc) < 18:
+        if not name or len(desc) < 18 or _is_noise_item(name, desc):
             continue
         topics = item.get("topics") or []
         out.append({
@@ -235,7 +555,7 @@ def _fetch_openalex_problem_signals(query: str, timeout: float = 4.5) -> list:
     out = []
     for work in (data.get("results") or [])[:5]:
         title = _clean_text(work.get("display_name") or "", 180)
-        if len(title) < 16:
+        if len(title) < 16 or _is_noise_item(title, ""):
             continue
         loc = work.get("primary_location") or {}
         src = loc.get("source") or {}
@@ -270,7 +590,7 @@ def _fetch_wikipedia_problem_signals(query: str, timeout: float = 4.0) -> list:
     for t, d, u in zip(titles, descs, urls):
         t_clean = _clean_text(t, 120)
         d_clean = _clean_text(d, 260)
-        if not t_clean or not str(u).startswith(("http://", "https://")):
+        if not t_clean or not str(u).startswith(("http://", "https://")) or _is_noise_item(t_clean, d_clean):
             continue
         out.append({
             "source_kind": "Wikipedia Technical Context",
@@ -362,21 +682,24 @@ def _persist_problems(problems: list) -> int:
     return saved
 
 
-def discover_problems_realtime(query: str, domain: str = None, limit: int = 8, save: bool = True) -> dict:
-    """Discover real-world engineering problem themes in parallel from live public APIs with curated fallback."""
+def discover_problems_realtime(query: str, domain: str = None, limit: int = 8, save: bool = False) -> dict:
+    """Discover real-world engineering problem themes in parallel with strict relevance filtering (>= 0.35)."""
     t0 = time.monotonic()
-    clean_q = _clean_text(query or "", 120)
+    clean_q = _clean_text(query or "", 120) or _clean_text(domain or "", 80)
     limit = max(1, min(int(limit or 8), 16))
-    if not clean_q:
-        clean_q = domain or "sustainable edge ai iot"
 
     signals = []
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=3)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=5)
     futs = [
         pool.submit(_fetch_github_problem_signals, clean_q, 4.5),
         pool.submit(_fetch_openalex_problem_signals, clean_q, 4.5),
         pool.submit(_fetch_wikipedia_problem_signals, clean_q, 4.0),
     ]
+    if (os.environ.get("TAVILY_API_KEY") or "").strip():
+        futs.append(pool.submit(_fetch_tavily_problem_signals, clean_q, 4.8))
+    if (os.environ.get("FIRECRAWL_API_KEY") or "").strip():
+        futs.append(pool.submit(_fetch_firecrawl_problem_signals, clean_q, 4.8))
+
     try:
         for fut in concurrent.futures.as_completed(futs, timeout=5.8):
             try:
@@ -393,29 +716,35 @@ def discover_problems_realtime(query: str, domain: str = None, limit: int = 8, s
                 fut.cancel()
         pool.shutdown(wait=False, cancel_futures=True)
 
-    problems = []
+    scored_cards = []
     seen_titles = set()
     for sig in signals:
         card = _synthesize_problem_card(sig, clean_q, preferred_domain=domain)
         tkey = card["title"].lower()
         if tkey in seen_titles:
             continue
+        rel = _score_problem_relevance(card, clean_q)
+        if rel < 0.35:
+            continue
+        card["relevance_score"] = rel
         seen_titles.add(tkey)
-        problems.append(card)
-        if len(problems) >= limit:
-            break
+        scored_cards.append(card)
+
+    scored_cards.sort(key=lambda c: c.get("relevance_score", 0.0), reverse=True)
+    problems = scored_cards[:limit]
 
     source_mode = "live_web" if problems else "curated_fallback"
     saved_count = 0
     if problems and save:
         saved_count = _persist_problems(problems)
 
-    # Graceful curated fallback if offline/rate-limited or sparse live hits
+    # Curated fallback ONLY returns genuinely relevant matches (>= 0.35) — never dumps unrelated items!
+    message = ""
     if not problems:
         conn = get_db()
         try:
             cursor = conn.cursor()
-            tokens = [tok for tok in re.split(r"[^a-zA-Z0-9]+", clean_q.lower()) if len(tok) >= 3][:4]
+            tokens = list(_query_tokens(clean_q))[:5]
             rows = []
             if tokens:
                 clauses = " OR ".join("(LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(domain) LIKE ? OR LOWER(required_skills) LIKE ?)" for _ in tokens)
@@ -423,27 +752,30 @@ def discover_problems_realtime(query: str, domain: str = None, limit: int = 8, s
                 for tok in tokens:
                     pat = f"%{tok}%"
                     params.extend([pat, pat, pat, pat])
-                params.append(limit)
+                params.append(limit * 3)
                 cursor.execute(
                     f"SELECT * FROM problems WHERE COALESCE(moderation_status, 'published') IN ('published', 'approved') AND ({clauses}) ORDER BY builders_rating DESC LIMIT ?",
                     params,
                 )
                 rows = cursor.fetchall()
-            if not rows:
-                cursor.execute(
-                    "SELECT * FROM problems WHERE COALESCE(moderation_status, 'published') IN ('published', 'approved') ORDER BY builders_rating DESC LIMIT ?",
-                    (limit,),
-                )
-                rows = cursor.fetchall()
+            fallback_scored = []
             for r in rows:
                 d = dict(r)
                 d["required_skills"] = json.loads(d["required_skills"]) if d.get("required_skills") else []
                 d["sources"] = json.loads(d["sources"]) if d.get("sources") else []
                 d["previous_prototypes"] = json.loads(d["previous_prototypes"]) if d.get("previous_prototypes") else []
                 d["is_live_discovered"] = False
-                problems.append(d)
+                rel = _score_problem_relevance(d, clean_q)
+                if rel >= 0.35:
+                    d["relevance_score"] = rel
+                    fallback_scored.append(d)
+            fallback_scored.sort(key=lambda c: (c.get("relevance_score", 0.0), float(c.get("builders_rating") or 8.0)), reverse=True)
+            problems = fallback_scored[:limit]
         finally:
             conn.close()
+
+    if not problems:
+        message = f"No verified real-world engineering challenges matched '{clean_q}' above the relevance threshold. Try a more specific engineering or domain topic."
 
     elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
     return {
@@ -453,8 +785,163 @@ def discover_problems_realtime(query: str, domain: str = None, limit: int = 8, s
         "source_mode": source_mode,
         "elapsed_ms": elapsed_ms,
         "saved_count": saved_count,
+        "message": message,
         "problems": problems,
     }
+
+
+def _is_expired_hackathon(item: dict, now_utc: datetime) -> bool:
+    if (item.get("status") or "").strip().lower() == "closed":
+        return True
+    blob = f"{item.get('name') or ''} {item.get('dates') or ''}"
+    # Reject explicitly past years (2020-2025) if 2026/2027 is not mentioned
+    if re.search(r"\b20(20|21|22|23|24|25)\b", blob) and not re.search(r"\b20(26|27|28)\b", blob):
+        return True
+    dl = (item.get("registration_deadline") or "").strip()
+    if dl:
+        try:
+            dt = datetime.fromisoformat(dl)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt < now_utc:
+                return True
+        except ValueError:
+            pass
+    return False
+
+
+def _score_hackathon_relevance(item: dict, city: str, query: str = None) -> float:
+    name = (item.get("name") or "").lower()
+    desc = (item.get("description") or "").lower()
+    if _is_noise_item(name, desc):
+        return 0.0
+    loc_blob = f"{item.get('city') or ''} {item.get('location') or ''} {item.get('state') or ''} {item.get('region') or ''}".lower()
+    city_low = (city or "").lower().strip()
+    score = 0.0
+    if city_low == "online":
+        if "online" in loc_blob or (item.get("format") or "").lower() in ("online", "hybrid"):
+            score += 0.65
+    elif city_low and city_low in loc_blob:
+        score += 0.72
+    elif (item.get("format") or "").lower() in ("online", "hybrid") or (item.get("region") or "") in ("National", "Global", "Online"):
+        score += 0.42
+    if any(k in f"{name} {desc}" for k in ("hackathon", "hack", "sprint", "challenge", "buildathon", "ideathon", "techfest", "innovation")):
+        score += 0.25
+    if query:
+        q_toks = _query_tokens(query)
+        if q_toks and any(tok in f"{name} {desc}" for tok in q_toks):
+            score += 0.15
+    return round(min(1.0, score), 2)
+
+
+def _fetch_tavily_hackathons(city: str, query: str = None, timeout: float = 4.8) -> list:
+    api_key = (os.environ.get("TAVILY_API_KEY") or "").strip()
+    if not api_key:
+        return []
+    term = f"upcoming student hackathon {city} {query or ''} 2026 2027".strip()
+    data, err = _safe_http_post_json(
+        "https://api.tavily.com/search",
+        {"query": term, "search_depth": "basic", "max_results": 5},
+        timeout=timeout,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    if err or not isinstance(data, dict):
+        return []
+    now_utc = datetime.now(timezone.utc)
+    default_deadline = (now_utc + timedelta(days=50)).strftime("%Y-%m-%dT23:59:59+05:30")
+    now_str = now_utc.strftime("%Y-%m-%d")
+    info = CITY_COORDS_LOOKUP.get(city.lower())
+    out = []
+    for item in (data.get("results") or [])[:5]:
+        url = (item.get("url") or "").strip()
+        name = _clean_text(item.get("title") or "", 150)
+        desc = _clean_text(item.get("content") or "", 260)
+        if not name or not url.startswith(("http://", "https://")) or _is_noise_item(name, desc):
+            continue
+        is_online = city.lower() == "online" or "online" in f"{name} {desc}".lower()
+        out.append({
+            "id": _make_stable_id("hack-tav", f"{name.lower()}|{url}"),
+            "name": name,
+            "organizer": urllib.parse.urlparse(url).hostname or "Live Event Portal",
+            "location": f"{city}, {info[3]}" if info else city,
+            "city": city,
+            "state": info[3] if info else "Global",
+            "country": info[4] if info else "India",
+            "region": "Online" if is_online else ("Tamil Nadu" if info and info[3] == "Tamil Nadu" else "National"),
+            "format": "Online" if is_online else "Hybrid",
+            "dates": "Upcoming 2026–2027",
+            "registration_deadline": default_deadline,
+            "status": "Upcoming",
+            "badge": "Live Web Discovered",
+            "eligibility": "Students & Developers",
+            "team_size": "2 to 4 members",
+            "prize_pool": "See Official Portal",
+            "themes": ["Open Innovation", "AI & Engineering"],
+            "judging_criteria": ["Working Prototype", "Innovation", "Impact"],
+            "official_url": url,
+            "fallback_url": url,
+            "verification_status": "Live Discovered (Tavily Search)",
+            "checked_date": now_str,
+            "description": desc,
+            "matched_problem_ids": [],
+            "is_live_discovered": True,
+        })
+    return out
+
+
+def _fetch_firecrawl_hackathons(city: str, query: str = None, timeout: float = 4.8) -> list:
+    api_key = (os.environ.get("FIRECRAWL_API_KEY") or "").strip()
+    if not api_key:
+        return []
+    term = f"upcoming hackathon {city} {query or ''} 2026 2027".strip()
+    data, err = _safe_http_post_json(
+        "https://api.firecrawl.dev/v1/search",
+        {"query": term, "limit": 5},
+        timeout=timeout,
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    if err or not isinstance(data, dict):
+        return []
+    now_utc = datetime.now(timezone.utc)
+    default_deadline = (now_utc + timedelta(days=50)).strftime("%Y-%m-%dT23:59:59+05:30")
+    now_str = now_utc.strftime("%Y-%m-%d")
+    info = CITY_COORDS_LOOKUP.get(city.lower())
+    out = []
+    for item in (data.get("data") or [])[:5]:
+        url = (item.get("url") or "").strip()
+        name = _clean_text(item.get("title") or "", 150)
+        desc = _clean_text(item.get("description") or item.get("markdown") or "", 260)
+        if not name or not url.startswith(("http://", "https://")) or _is_noise_item(name, desc):
+            continue
+        is_online = city.lower() == "online" or "online" in f"{name} {desc}".lower()
+        out.append({
+            "id": _make_stable_id("hack-fc", f"{name.lower()}|{url}"),
+            "name": name,
+            "organizer": urllib.parse.urlparse(url).hostname or "Live Event Portal",
+            "location": f"{city}, {info[3]}" if info else city,
+            "city": city,
+            "state": info[3] if info else "Global",
+            "country": info[4] if info else "India",
+            "region": "Online" if is_online else ("Tamil Nadu" if info and info[3] == "Tamil Nadu" else "National"),
+            "format": "Online" if is_online else "Hybrid",
+            "dates": "Upcoming 2026–2027",
+            "registration_deadline": default_deadline,
+            "status": "Upcoming",
+            "badge": "Live Web Discovered",
+            "eligibility": "Students & Developers",
+            "team_size": "2 to 4 members",
+            "prize_pool": "See Official Portal",
+            "themes": ["Open Innovation", "AI & Engineering"],
+            "judging_criteria": ["Working Prototype", "Innovation", "Impact"],
+            "official_url": url,
+            "fallback_url": url,
+            "verification_status": "Live Discovered (Firecrawl Search)",
+            "checked_date": now_str,
+            "description": desc,
+            "matched_problem_ids": [],
+            "is_live_discovered": True,
+        })
+    return out
 
 
 def _parse_devpost_hackathons(city: str, query: str = None, timeout: float = 5.0) -> list:
@@ -471,7 +958,7 @@ def _parse_devpost_hackathons(city: str, query: str = None, timeout: float = 5.0
     for item in (data.get("hackathons") or [])[:10]:
         name = _clean_text(item.get("title") or "", 160)
         official_url = (item.get("url") or "").strip()
-        if not name or not official_url.startswith(("http://", "https://")):
+        if not name or not official_url.startswith(("http://", "https://")) or _is_noise_item(name, ""):
             continue
         loc_info = item.get("displayed_location") or {}
         loc_label = _clean_text(loc_info.get("location") or (city or "Online"), 120)
@@ -518,7 +1005,7 @@ def _parse_devpost_hackathons(city: str, query: str = None, timeout: float = 5.0
 
 
 def _parse_github_hackathons(city: str, query: str = None, timeout: float = 4.5) -> list:
-    term = " ".join(part for part in ("hackathon", city, query, "2026 OR 2027") if part and part.lower() != "all")
+    term = " ".join(part for part in ("hackathon", city, query, "2026 OR 2027 NOT awesome NOT template") if part and part.lower() != "all")
     q = urllib.parse.quote_plus(term)
     url = f"https://api.github.com/search/repositories?q={q}&sort=updated&order=desc&per_page=4"
     data, err = _safe_http_get_json(url, timeout=timeout, headers={"Accept": "application/vnd.github+json"})
@@ -532,7 +1019,7 @@ def _parse_github_hackathons(city: str, query: str = None, timeout: float = 4.5)
         html_url = (item.get("html_url") or "").strip()
         desc = _clean_text(item.get("description") or "", 220)
         name = _clean_text(item.get("name") or "", 100).replace("-", " ").replace("_", " ").title()
-        if not name or not html_url.startswith(("http://", "https://")):
+        if not name or not html_url.startswith(("http://", "https://")) or _is_noise_item(name, desc):
             continue
         if "hackathon" not in f"{name} {desc}".lower():
             continue
@@ -610,19 +1097,26 @@ def _persist_hackathons(hackathons: list) -> int:
     return saved
 
 
-def discover_hackathons_realtime(city: str, query: str = None, limit: int = 8, save: bool = True) -> dict:
-    """Discover upcoming hackathons for a target city via live feeds merged with SQLite city matches."""
+def discover_hackathons_realtime(city: str, query: str = None, limit: int = 8, save: bool = False) -> dict:
+    """Discover upcoming hackathons for a target city via live feeds merged with upcoming SQLite matches."""
     t0 = time.monotonic()
-    clean_city = _clean_text(city or "Chennai", 80) or "Chennai"
+    raw_city = _clean_text(city or "Chennai", 80) or "Chennai"
+    clean_city = CITY_ALIASES.get(raw_city.lower(), raw_city)
     clean_q = _clean_text(query or "", 80)
     limit = max(1, min(int(limit or 8), 20))
+    now_utc = datetime.now(timezone.utc)
 
     live_items = []
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
     futs = [
         pool.submit(_parse_devpost_hackathons, clean_city, clean_q, 5.0),
         pool.submit(_parse_github_hackathons, clean_city, clean_q, 4.5),
     ]
+    if (os.environ.get("TAVILY_API_KEY") or "").strip():
+        futs.append(pool.submit(_fetch_tavily_hackathons, clean_city, clean_q, 4.8))
+    if (os.environ.get("FIRECRAWL_API_KEY") or "").strip():
+        futs.append(pool.submit(_fetch_firecrawl_hackathons, clean_city, clean_q, 4.8))
+
     try:
         for fut in concurrent.futures.as_completed(futs, timeout=5.8):
             try:
@@ -643,15 +1137,19 @@ def discover_hackathons_realtime(city: str, query: str = None, limit: int = 8, s
     seen_names = set()
     for item in live_items:
         nkey = item["name"].lower()
-        if nkey in seen_names:
+        if nkey in seen_names or _is_expired_hackathon(item, now_utc):
             continue
+        rel = _score_hackathon_relevance(item, clean_city, clean_q)
+        if rel < 0.35:
+            continue
+        item["relevance_score"] = rel
         seen_names.add(nkey)
         dedup_live.append(item)
 
+    dedup_live.sort(key=lambda x: x.get("relevance_score", 0.0), reverse=True)
     source_mode = "live_web" if dedup_live else "curated_fallback"
     saved_count = _persist_hackathons(dedup_live[:limit]) if (dedup_live and save) else 0
 
-    # Merge with upcoming/ongoing SQLite city matches
     merged = list(dedup_live[:limit])
     conn = get_db()
     try:
@@ -667,33 +1165,30 @@ def discover_hackathons_realtime(city: str, query: str = None, limit: int = 8, s
               registration_deadline ASC
             LIMIT ?
             ''',
-            (city_pat, city_pat, city_pat, city_pat, city_pat, limit * 2),
+            (city_pat, city_pat, city_pat, city_pat, city_pat, limit * 3),
         )
-        now_utc = datetime.now(timezone.utc)
         for r in cursor.fetchall():
             d = dict(r)
-            if d["name"].lower() in seen_names:
+            if d["name"].lower() in seen_names or _is_expired_hackathon(d, now_utc):
                 continue
-            dl = (d.get("registration_deadline") or "").strip()
-            if dl:
-                try:
-                    dt = datetime.fromisoformat(dl)
-                    if dt.tzinfo is None:
-                        dt = dt.replace(tzinfo=timezone.utc)
-                    if dt < now_utc:
-                        continue
-                except ValueError:
-                    pass
             d["themes"] = json.loads(d["themes"]) if d.get("themes") else []
             d["judging_criteria"] = json.loads(d["judging_criteria"]) if d.get("judging_criteria") else []
             d["matched_problem_ids"] = json.loads(d["matched_problem_ids"]) if d.get("matched_problem_ids") else []
             d["is_live_discovered"] = False
+            rel = _score_hackathon_relevance(d, clean_city, clean_q)
+            if rel < 0.35:
+                continue
+            d["relevance_score"] = rel
             seen_names.add(d["name"].lower())
             merged.append(d)
             if len(merged) >= limit:
                 break
     finally:
         conn.close()
+
+    message = ""
+    if not merged:
+        message = f"No verified upcoming hackathons matched '{clean_city}'. Try a major hub like Chennai, Bengaluru, or Online."
 
     elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
     return {
@@ -702,6 +1197,7 @@ def discover_hackathons_realtime(city: str, query: str = None, limit: int = 8, s
         "source_mode": source_mode,
         "elapsed_ms": elapsed_ms,
         "saved_count": saved_count,
+        "message": message,
         "hackathons": merged[:limit],
     }
 
@@ -753,9 +1249,10 @@ def reverse_geocode_city(lat: float, lon: float) -> dict:
         state = (addr.get("state") or "").strip()
         country = (addr.get("country") or "India").strip()
         if city:
+            canon = CITY_ALIASES.get(city.lower(), city)
             return {
                 "status": "success",
-                "city": city,
+                "city": canon,
                 "state": state,
                 "country": country,
                 "source": "nominatim",

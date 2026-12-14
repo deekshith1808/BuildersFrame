@@ -597,93 +597,284 @@ class BuildersFrameAssistant:
             score += 2.0
         return score
 
-    @staticmethod
-    def _call_live_llm(message: str, system_prompt: str):
-        gemini_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
-        openai_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    PROVIDERS = [
+        {
+            "id": "gemini",
+            "label": "Google Gemini",
+            "env_var": "GEMINI_API_KEY",
+            "model_env": "GEMINI_MODEL",
+            "default_model": "gemini-2.5-flash",
+            "models": ["gemini-2.5-flash", "gemini-2.0-flash"],
+        },
+        {
+            "id": "groq",
+            "label": "Groq (Llama 3.3)",
+            "env_var": "GROQ_API_KEY",
+            "model_env": "GROQ_MODEL",
+            "default_model": "llama-3.3-70b-versatile",
+            "models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+        },
+        {
+            "id": "openai",
+            "label": "OpenAI",
+            "env_var": "OPENAI_API_KEY",
+            "model_env": "OPENAI_MODEL",
+            "default_model": "gpt-4o-mini",
+            "models": ["gpt-4o-mini", "gpt-4.1-mini"],
+        },
+        {
+            "id": "openrouter",
+            "label": "OpenRouter",
+            "env_var": "OPENROUTER_API_KEY",
+            "model_env": "OPENROUTER_MODEL",
+            "default_model": "google/gemini-2.0-flash-001",
+            "models": ["google/gemini-2.0-flash-001", "anthropic/claude-3.5-haiku"],
+        },
+        {
+            "id": "anthropic",
+            "label": "Anthropic Claude",
+            "env_var": "ANTHROPIC_API_KEY",
+            "model_env": "ANTHROPIC_MODEL",
+            "default_model": "claude-3-5-haiku-latest",
+            "models": ["claude-3-5-haiku-latest", "claude-3-5-sonnet-latest"],
+        },
+    ]
 
-        if gemini_key:
-            model = (os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+    SETUP_HINT = (
+        "Add GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, "
+        "or ANTHROPIC_API_KEY to .env to activate live cloud LLM responses."
+    )
+
+    @classmethod
+    def get_providers_status(cls) -> dict:
+        providers = []
+        active_provider = "local_rag_engine"
+        active_model = "buildersframe-rag-v4"
+        live_configured = False
+
+        for spec in cls.PROVIDERS:
+            key = (os.environ.get(spec["env_var"]) or "").strip()
+            configured = bool(key)
+            env_model = (os.environ.get(spec["model_env"]) or "").strip()
+            default_model = env_model or spec["default_model"]
+            models = list(spec["models"])
+            if env_model and env_model not in models:
+                models.insert(0, env_model)
+            providers.append({
+                "id": spec["id"],
+                "label": spec["label"],
+                "env_var": spec["env_var"],
+                "configured": configured,
+                "default_model": default_model,
+                "models": models,
+            })
+            if configured and not live_configured:
+                live_configured = True
+                active_provider = spec["id"]
+                active_model = default_model
+
+        return {
+            "status": "success",
+            "active_provider": active_provider,
+            "active_model": active_model,
+            "live_configured": live_configured,
+            "setup_hint": "" if live_configured else cls.SETUP_HINT,
+            "providers": providers,
+        }
+
+    @staticmethod
+    def _clean_history(history) -> list:
+        if not isinstance(history, list):
+            return []
+        cleaned = []
+        for item in history[-6:]:
+            if not isinstance(item, dict):
+                continue
+            role = str(item.get("role") or "").strip().lower()
+            if role not in ("user", "assistant"):
+                continue
+            content = str(item.get("content") or "").strip()[:900]
+            if content:
+                cleaned.append({"role": role, "content": content})
+        return cleaned
+
+    @staticmethod
+    def _safe_model_name(model_name: str, fallback: str) -> str:
+        cand = (model_name or "").strip()
+        if cand and re.match(r"^[a-zA-Z0-9._:/-]{2,80}$", cand):
+            return cand
+        return fallback
+
+    @classmethod
+    def _call_provider(cls, provider_id: str, model_name: str, message: str, system_prompt: str, history: list):
+        spec = next((p for p in cls.PROVIDERS if p["id"] == provider_id), None)
+        if not spec:
+            return None
+        api_key = (os.environ.get(spec["env_var"]) or "").strip()
+        if not api_key:
+            return None
+
+        default_model = (os.environ.get(spec["model_env"]) or "").strip() or spec["default_model"]
+        model = cls._safe_model_name(model_name, default_model)
+
+        if provider_id == "gemini":
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            contents = []
+            for turn in history:
+                g_role = "model" if turn["role"] == "assistant" else "user"
+                contents.append({"role": g_role, "parts": [{"text": turn["content"]}]})
+            contents.append({"role": "user", "parts": [{"text": message}]})
             payload = json.dumps({
-                "contents": [
-                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nStudent Question: {message}"}]}
-                ],
-                "generationConfig": {"temperature": 0.35, "maxOutputTokens": 650},
+                "systemInstruction": {"parts": [{"text": system_prompt}]},
+                "contents": contents,
+                "generationConfig": {"temperature": 0.35, "maxOutputTokens": 750},
             }).encode("utf-8")
             req = urllib.request.Request(
                 url,
                 data=payload,
-                headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key},
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=8) as resp:
+                with urllib.request.urlopen(req, timeout=10) as resp:
                     data = json.loads(resp.read(256 * 1024).decode("utf-8"))
                 cands = data.get("candidates") or []
                 parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
                 text = "".join(p.get("text", "") for p in parts).strip()
-                if text:
-                    return text
+                return (text, provider_id, model) if text else None
             except Exception:
-                pass
+                return None
 
-        if openai_key:
-            model = (os.environ.get("OPENAI_MODEL") or "gpt-4o-mini").strip()
-            url = "https://api.openai.com/v1/chat/completions"
+        if provider_id == "anthropic":
+            url = "https://api.anthropic.com/v1/messages"
+            msgs = [{"role": t["role"], "content": t["content"]} for t in history]
+            msgs.append({"role": "user", "content": message})
             payload = json.dumps({
                 "model": model,
+                "max_tokens": 750,
                 "temperature": 0.35,
-                "max_tokens": 650,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": message},
-                ],
+                "system": system_prompt,
+                "messages": msgs,
             }).encode("utf-8")
             req = urllib.request.Request(
                 url,
                 data=payload,
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"},
+                headers={
+                    "Content-Type": "application/json",
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                },
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=8) as resp:
+                with urllib.request.urlopen(req, timeout=10) as resp:
                     data = json.loads(resp.read(256 * 1024).decode("utf-8"))
-                choices = data.get("choices") or []
-                text = ((choices[0].get("message") or {}).get("content") or "").strip() if choices else ""
-                if text:
-                    return text
+                blocks = data.get("content") or []
+                text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text").strip()
+                return (text, provider_id, model) if text else None
             except Exception:
-                pass
+                return None
 
+        # OpenAI-compatible chat completions: openai, groq, openrouter
+        endpoint_map = {
+            "openai": "https://api.openai.com/v1/chat/completions",
+            "groq": "https://api.groq.com/openai/v1/chat/completions",
+            "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+        }
+        url = endpoint_map[provider_id]
+        msgs = [{"role": "system", "content": system_prompt}]
+        for turn in history:
+            msgs.append({"role": turn["role"], "content": turn["content"]})
+        msgs.append({"role": "user", "content": message})
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        }
+        if provider_id == "openrouter":
+            headers["HTTP-Referer"] = "https://buildersframe.org"
+            headers["X-Title"] = "BuildersFrame Mission Copilot"
+
+        payload = json.dumps({
+            "model": model,
+            "temperature": 0.35,
+            "max_tokens": 750,
+            "messages": msgs,
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read(256 * 1024).decode("utf-8"))
+            choices = data.get("choices") or []
+            text = ((choices[0].get("message") or {}).get("content") or "").strip() if choices else ""
+            return (text, provider_id, model) if text else None
+        except Exception:
+            return None
+
+    @classmethod
+    def _call_live_llm(cls, message: str, system_prompt: str, history: list = None, provider: str = "auto", model: str = None):
+        clean_hist = cls._clean_history(history)
+        req_prov = (provider or "auto").strip().lower()
+        if req_prov in ("local", "local_rag_engine", "offline"):
+            return None
+
+        if req_prov != "auto":
+            return cls._call_provider(req_prov, model, message, system_prompt, clean_hist)
+
+        for spec in cls.PROVIDERS:
+            if (os.environ.get(spec["env_var"]) or "").strip():
+                res = cls._call_provider(spec["id"], model, message, system_prompt, clean_hist)
+                if res:
+                    return res
         return None
 
     @classmethod
-    def ask(cls, message: str, context: dict = None, problems: list = None, hackathons: list = None) -> dict:
+    def ask(
+        cls,
+        message: str,
+        context: dict = None,
+        problems: list = None,
+        hackathons: list = None,
+        history: list = None,
+        provider: str = "auto",
+        model: str = None,
+    ) -> dict:
         clean_msg = (message or "").strip()[:1200]
         ctx = context if isinstance(context, dict) else {}
         probs = problems or []
         hacks = hackathons or []
+        clean_hist = cls._clean_history(history)
 
+        # Combine current turn with previous user turn for follow-up retrieval awareness
+        prev_user = " ".join(t["content"] for t in clean_hist[-2:] if t["role"] == "user")
+        retrieval_text = f"{clean_msg} {prev_user}".strip() if len(clean_msg.split()) <= 5 else clean_msg
         query_low = clean_msg.lower()
-        q_tokens = cls._tokenize(clean_msg)
+        q_tokens = cls._tokenize(retrieval_text)
+
         city_hint = (ctx.get("city") or "").strip()
         if not city_hint:
-            for c in ("chennai", "coimbatore", "bengaluru", "bangalore", "hyderabad", "mumbai", "delhi", "pune", "kolkata", "kochi", "online"):
-                if c in query_low:
-                    city_hint = "Bengaluru" if c == "bangalore" else c.title()
+            city_aliases = {
+                "chennai": "Chennai", "madras": "Chennai", "coimbatore": "Coimbatore",
+                "bengaluru": "Bengaluru", "bangalore": "Bengaluru", "hyderabad": "Hyderabad",
+                "mumbai": "Mumbai", "bombay": "Mumbai", "delhi": "Delhi", "pune": "Pune",
+                "kolkata": "Kolkata", "calcutta": "Kolkata", "kochi": "Kochi", "cochin": "Kochi",
+                "online": "Online",
+            }
+            for alias, canon in city_aliases.items():
+                if alias in query_low:
+                    city_hint = canon
                     break
 
         ranked_probs = sorted(
             probs,
-            key=lambda p: cls._score_problem(p, query_low, q_tokens, ctx),
+            key=lambda p: cls._score_problem(p, retrieval_text.lower(), q_tokens, ctx),
             reverse=True,
         )
         top_probs = ranked_probs[:4]
 
         ranked_hacks = sorted(
             hacks,
-            key=lambda h: cls._score_hackathon(h, query_low, q_tokens, city_hint),
+            key=lambda h: cls._score_hackathon(h, retrieval_text.lower(), q_tokens, city_hint),
             reverse=True,
         )
         top_hacks = [h for h in ranked_hacks if str(h.get("status") or "").lower() != "closed"][:3]
@@ -717,53 +908,89 @@ class BuildersFrameAssistant:
             pid = str(ctx["problem_id"]).lower()
             active_prob = next((p for p in probs if str(p.get("id") or "").lower() == pid or str(p.get("code") or "").lower() == pid), None)
 
-        # Try live LLM first if configured
+        stack_ids = ctx.get("stack_ids") or []
+        stack_probs = [p for p in probs if p.get("id") in stack_ids][:5]
+        stack_summary = ", ".join(f"{p.get('code')} ({p.get('domain')})" for p in stack_probs) or "Empty"
+
         prob_ctx_lines = "\n".join(
-            f"- [{p.get('code')}] {p.get('title')} ({p.get('domain')}, {p.get('difficulty')}, skills: {', '.join(_parse_json_list(p.get('required_skills'))[:4])})"
+            f"- [{p.get('code')}] {p.get('title')} ({p.get('domain')}, {p.get('difficulty')}, {p.get('category')}, "
+            f"skills: {', '.join(_parse_json_list(p.get('required_skills'))[:4])}; constraints: {str(p.get('constraints') or '')[:140]})"
             for p in top_probs
         )
         hack_ctx_lines = "\n".join(
-            f"- {h.get('name')} | {h.get('city') or h.get('location')} | {h.get('dates')} | {h.get('format')}"
+            f"- {h.get('name')} | {h.get('city') or h.get('location')} | {h.get('dates')} | {h.get('format')} | Prize: {h.get('prize_pool') or 'TBD'}"
             for h in top_hacks
         )
         system_prompt = (
-            "You are BuildersFrame Mission Copilot helping college hackathon students discover real-world problems, "
-            "scope 36-hour prototypes, pick tech stacks, and find nearby hackathons. Be concise, honest, and practical.\n"
-            f"Catalog size: {len(probs)} problems, {len(hacks)} hackathons. Active city: {city_hint or 'Any'}.\n"
-            f"Top relevant problems:\n{prob_ctx_lines}\n"
-            f"Top relevant upcoming hackathons:\n{hack_ctx_lines}"
+            "You are BuildersFrame Mission Copilot helping college hackathon students discover verified real-world "
+            "engineering problems, scope realistic 36-hour prototypes, evaluate hardware/software trade-offs, and "
+            "target upcoming hackathons. Cite specific challenge codes and constraints from the grounded context below. "
+            "Be crisp, analytical, and honest.\n"
+            f"Catalog: {len(probs)} problems, {len(hacks)} hackathons. Active city: {city_hint or 'Any'}. User Stack: {stack_summary}.\n"
+            f"Top grounded challenges:\n{prob_ctx_lines}\n"
+            f"Top grounded upcoming hackathons:\n{hack_ctx_lines}"
         )
-        live_reply = cls._call_live_llm(clean_msg, system_prompt)
-        if live_reply:
+
+        live_res = cls._call_live_llm(clean_msg, system_prompt, history=clean_hist, provider=provider, model=model)
+        if live_res:
+            live_reply, used_provider, used_model = live_res
             return {
                 "status": "success",
                 "engine": "live_llm",
+                "provider": used_provider,
+                "model": used_model,
+                "setup_hint": "",
                 "reply": live_reply,
                 "suggested_problems": suggested_problems,
                 "suggested_hackathons": suggested_hackathons,
                 "follow_ups": [
-                    "Give me a 36-hour sprint plan for the top challenge",
+                    f"Give me a 36-hour sprint & BOM plan for {top_probs[0].get('code')}" if top_probs else "Suggest beginner hardware problems",
+                    f"Compare top 2 challenges for a 4-member team",
                     f"Show upcoming hackathons near {city_hint or 'Chennai'}",
-                    "What skills should my 4-member team split?",
                 ],
             }
 
-        # Deterministic local retrieval-augmented response
+        # Analytical local retrieval-augmented engine
+        wants_compare = any(w in query_low for w in ("compare", "vs", "versus", "which one", "better between", "choose between"))
         wants_hack = any(w in query_low for w in ("hackathon", "event", "chennai", "coimbatore", "bengaluru", "bangalore", "hyderabad", "mumbai", "delhi", "pune", "kolkata", "kochi", "near", "city", "upcoming"))
-        wants_stack = any(w in query_low for w in ("stack", "kanban", "sprint", "plan", "36h", "36-hour", "roadmap", "checklist", "pitch"))
+        wants_bom_arch = any(w in query_low for w in ("architecture", "bom", "hardware", "sensor", "cost", "budget", "circuit", "schema", "database", "tech stack", "pitfall"))
+        wants_stack = any(w in query_low for w in ("stack", "kanban", "sprint", "plan", "36h", "36-hour", "roadmap", "checklist", "pitch", "role", "team split"))
         wants_site = any(w in query_low for w in ("how to use", "feature", "sky mode", "constellation", "3d", "matchmaker", "gps", "location"))
 
+        target_prob = active_prob or (top_probs[0] if top_probs else None)
         lines = []
-        if active_prob and not wants_hack:
+
+        if wants_compare and len(top_probs) >= 2:
+            p1, p2 = top_probs[0], top_probs[1]
+            s1 = ", ".join(_parse_json_list(p1.get("required_skills"))[:4])
+            s2 = ", ".join(_parse_json_list(p2.get("required_skills"))[:4])
+            lines.append(f"**Side-by-Side Comparison: `{p1.get('code')}` vs `{p2.get('code')}`**")
+            lines.append(f"• **{p1.get('code')} — {p1.get('title')}**: {p1.get('difficulty')} · {p1.get('category')} · Rating {p1.get('builders_rating')}/10 · Stack: `{s1}`.")
+            lines.append(f"• **{p2.get('code')} — {p2.get('title')}**: {p2.get('difficulty')} · {p2.get('category')} · Rating {p2.get('builders_rating')}/10 · Stack: `{s2}`.")
+            lines.append(f"\n**Verdict:** Pick `{p1.get('code')}` if your team wants `{p1.get('domain')}` impact ({p1.get('category')}), or `{p2.get('code')}` for `{p2.get('domain')}` ({p2.get('category')}). Verify the hardware/offline constraints before locking your sprint.")
+        elif wants_bom_arch and target_prob:
+            req = _parse_json_list(target_prob.get("required_skills"))
+            pitfalls = _parse_json_list(target_prob.get("previous_prototypes"))
+            lines.append(f"**Architecture & Constraints Analysis — `{target_prob.get('code')}`: {target_prob.get('title')}**")
+            lines.append(f"• **Core Stack:** {', '.join(req[:5]) or 'Python, FastAPI, Web UI'}")
+            if target_prob.get("constraints"):
+                lines.append(f"• **Hard Constraints:** {target_prob.get('constraints')}")
+            if target_prob.get("sample_solution_direction"):
+                lines.append(f"• **Recommended Build Path:** {target_prob.get('sample_solution_direction')}")
+            if pitfalls and isinstance(pitfalls[0], dict):
+                lines.append(f"• **Pitfall to Avoid:** Earlier attempts tried *{pitfalls[0].get('prototype_summary', '')}* — failed because: {pitfalls[0].get('shortcoming', '')}")
+            if target_prob.get("hints"):
+                lines.append(f"• **Judge Edge:** {target_prob.get('hints')}")
+        elif active_prob and not wants_hack:
             req = _parse_json_list(active_prob.get("required_skills"))
-            lines.append(f"**Focused Challenge — {active_prob.get('code')}: {active_prob.get('title')}**")
+            lines.append(f"**Focused Challenge — `{active_prob.get('code')}`: {active_prob.get('title')}**")
             lines.append(f"{active_prob.get('summary')}")
             if active_prob.get("constraints"):
                 lines.append(f"• **Key Constraints:** {active_prob.get('constraints')}")
             if req:
                 lines.append(f"• **Core Stack:** {', '.join(req[:5])}")
             if active_prob.get("sample_solution_direction"):
-                lines.append(f"• **Recommended Starting Architecture:** {active_prob.get('sample_solution_direction')}")
+                lines.append(f"• **Starting Architecture:** {active_prob.get('sample_solution_direction')}")
             if active_prob.get("hints"):
                 lines.append(f"• **Judge Edge:** {active_prob.get('hints')}")
         elif wants_hack:
@@ -773,15 +1000,15 @@ class BuildersFrameAssistant:
                 lines.append(f"• **{h.get('name')}** — {h.get('city') or h.get('location')} ({h.get('format')}, {h.get('dates')}). Prize: {h.get('prize_pool') or 'Awards & Mentorship'}.")
             lines.append("\nTip: Use **Use my location** or **Search live hackathons** in the Hackathons tab to pull newly listed events for your city in real time.")
         elif wants_stack:
-            stack_count = len(ctx.get("stack_ids") or [])
-            lines.append(f"**36-Hour Hackathon Sprint & Stack Playbook** (You currently have {stack_count} saved challenge(s) in My Stack):")
-            lines.append("• **Hours 0–6 (Validate):** Pick 1 challenge from your Exploring column, drag it to Validating, and verify constraints + 20 local test inputs.")
-            lines.append("• **Hours 6–20 (Core Loop):** Build one working end-to-end input→processing→output flow first before polishing dashboards.")
-            lines.append("• **Hours 20–30 (Edge Cases):** Test offline/noisy failure cases and record a 60-second fallback demo video.")
-            lines.append("• **Hours 30–36 (Pitch):** Export the 6-slide Pitch Deck & Project Brief directly from the challenge dossier.")
+            target_tag = f" · Target `{target_prob.get('code')}`" if target_prob else ""
+            lines.append(f"**36-Hour Hackathon Sprint & Team Split** ({len(stack_ids)} saved in My Stack{target_tag}):")
+            lines.append("• **Hours 0–6 (Scope & Validation):** Freeze 1 primary user loop, assemble 20+ realistic noisy test cases, and confirm BOM/offline constraints.")
+            lines.append("• **Hours 6–20 (Core Pipeline):** Assign 2 builders to Core Model/Hardware/API and 2 builders to UI + Field Validation so integration starts by Hour 16.")
+            lines.append("• **Hours 20–30 (Failure Modes):** Add offline fallback, calibration checks, and measure real latency/accuracy numbers.")
+            lines.append("• **Hours 30–36 (Demo & Pitch):** Record a 60s backup demo clip and export the 6-slide Pitch Deck & Project Brief.")
         elif wants_site:
             lines.append(f"**BuildersFrame Workspace Guide** ({len(probs)} curated problems · {len(hacks)} verified hackathons):")
-            lines.append("• **Challenges & 3D Lab:** Click any challenge card to inspect its interactive 3D hardware assembly, constraints, prior-art pitfalls, and real-time web discovery.")
+            lines.append("• **Challenges & 3D Lab:** Click any challenge card to inspect its interactive 3D engineering assembly, constraints, prior-art pitfalls, and validated live discovery.")
             lines.append("• **Matchmaker:** Select your skills to rank all challenges with transparent weighted scoring.")
             lines.append("• **Hackathons + GPS:** Use **Use my location** or pick a city chip (Chennai, Bengaluru, Coimbatore, etc.) + run live web discovery.")
             lines.append("• **My Stack:** Drag cards across Exploring → Validating → Building → Accomplished.")
@@ -789,21 +1016,29 @@ class BuildersFrameAssistant:
             lines.append(f"**Top Matched Real-World Challenges** (retrieved from {len(probs)} verified statements):")
             for p in top_probs[:3]:
                 req = ", ".join(_parse_json_list(p.get("required_skills"))[:4])
-                lines.append(f"• **{p.get('code')} — {p.get('title')}** ({p.get('domain')} · {p.get('difficulty')} · {req})")
+                lines.append(f"• **`{p.get('code')}` — {p.get('title')}** ({p.get('domain')} · {p.get('difficulty')} · `{req}`)")
             if top_hacks:
                 h0 = top_hacks[0]
                 lines.append(f"\n**Closest Active Event:** {h0.get('name')} ({h0.get('city') or h0.get('location')}, {h0.get('dates')}).")
 
         follow_ups = [
-            f"Give me a 36-hour build plan for {top_probs[0].get('code')}" if top_probs else "Suggest beginner hardware problems",
+            f"Explain architecture, constraints & pitfalls for {top_probs[0].get('code')}" if top_probs else "Suggest beginner hardware problems",
+            f"Compare {top_probs[0].get('code')} vs {top_probs[1].get('code')}" if len(top_probs) >= 2 else "Give me a 36-hour sprint plan",
             f"Find upcoming hackathons in {city_hint or 'Chennai'}",
-            "How should a 4-member team split roles for a hardware+AI track?",
         ]
         return {
             "status": "success",
             "engine": "local_rag_engine",
+            "provider": "local_rag_engine",
+            "model": "buildersframe-rag-v4",
+            "setup_hint": cls.SETUP_HINT,
             "reply": "\n".join(lines),
             "suggested_problems": suggested_problems,
             "suggested_hackathons": suggested_hackathons,
             "follow_ups": follow_ups,
         }
+
+
+def get_ai_providers_status() -> dict:
+    """Module-level convenience helper returning configured status for all 5 LLM providers + local RAG."""
+    return BuildersFrameAssistant.get_providers_status()

@@ -1,30 +1,32 @@
-/* Procedural PBR 3D Engineering Archetype Engine (Three.js r160)
+/* Procedural PBR 3D Engineering Archetype Engine (Three.js r160, V4 Hardware Craft)
  * Exports window.BFModels = { mount(hostEl, problemOrDomain), pickSpec(problem), pick(domain) }
  * - 42 distinct PBR engineering assemblies across all BuildersFrame domains
- * - Deterministic per-problem variant (chassis finish, accent emission, instrumentation, array count)
- * - Studio PMREM reflections, ACESFilmicToneMapping, drag-to-rotate, wheel zoom, reduced-motion & full GPU disposal
+ * - 5 procedural 256x256 Canvas PBR textures (brushed metal, carbon weave, solar wafer grid, PCB mask, optics coating)
+ * - Calibrated Moonstone (#4C9DB0) & Vanilla Gold (#FFEBAF) plinths + deterministic per-problem instrumentation
+ * - Binary .stl model_url loader with seamless procedural fallback, ACESFilmicToneMapping, PMREM studio reflections,
+ *   drag-to-rotate, wheel zoom, double-click reset, reduced-motion support, and complete GPU disposal.
  */
 window.BFModels = (() => {
   'use strict';
 
   const FINISHES = [
-    { key: 'anodized_slate',  label: 'Anodized Slate',  color: 0x2a3444, metalness: 0.78, roughness: 0.28, clearcoat: 0.35 },
-    { key: 'aerospace_white', label: 'Aerospace White', color: 0xe6ecf3, metalness: 0.24, roughness: 0.26, clearcoat: 0.65 },
-    { key: 'titanium_silver', label: 'Titanium Alloy',  color: 0x9aa8ba, metalness: 0.88, roughness: 0.24, clearcoat: 0.25 },
-    { key: 'cobalt_enamel',   label: 'Cobalt Enamel',   color: 0x205295, metalness: 0.64, roughness: 0.22, clearcoat: 0.85 },
-    { key: 'olive_field',     label: 'Field Olive',     color: 0x3e523f, metalness: 0.42, roughness: 0.40, clearcoat: 0.18 },
-    { key: 'carbon_graphite', label: 'Carbon Graphite', color: 0x1a1f29, metalness: 0.56, roughness: 0.34, clearcoat: 0.42 },
+    { key: 'anodized_slate',  label: 'Anodized Slate',  color: 0x263342, metalness: 0.80, roughness: 0.28, clearcoat: 0.38 },
+    { key: 'moonstone_alloy', label: 'Deep Moonstone',  color: 0x2c6473, metalness: 0.72, roughness: 0.26, clearcoat: 0.62 },
+    { key: 'aerospace_white', label: 'Aerospace White', color: 0xe6ecf3, metalness: 0.26, roughness: 0.24, clearcoat: 0.68 },
+    { key: 'titanium_silver', label: 'Titanium Alloy',  color: 0x9aa8ba, metalness: 0.88, roughness: 0.22, clearcoat: 0.28 },
+    { key: 'cobalt_enamel',   label: 'Cobalt Enamel',   color: 0x1e4d8c, metalness: 0.66, roughness: 0.22, clearcoat: 0.85 },
+    { key: 'carbon_graphite', label: 'Carbon Graphite', color: 0x1a2029, metalness: 0.54, roughness: 0.34, clearcoat: 0.44 },
   ];
 
   const ACCENTS = [
-    { key: 'emerald', hex: 0x66ffb0, name: 'Mint Laser' },
-    { key: 'cyan',    hex: 0x58c4ff, name: 'Cryo Cyan' },
-    { key: 'amber',   hex: 0xffb35c, name: 'Cosmos Amber' },
-    { key: 'crimson', hex: 0xff6b8b, name: 'IR Beacon' },
-    { key: 'violet',  hex: 0x9b8cff, name: 'UV Telemetry' },
-    { key: 'teal',    hex: 0x34d399, name: 'Bio Teal' },
-    { key: 'gold',    hex: 0xfbbf24, name: 'Solar Gold' },
-    { key: 'sky',     hex: 0x38bdf8, name: 'LiDAR Sky' },
+    { key: 'moonstone', hex: 0x7cc5d6, name: 'Moonstone Ice' },
+    { key: 'vanilla',   hex: 0xffebaf, name: 'Vanilla Gold' },
+    { key: 'emerald',   hex: 0x66ffb0, name: 'Bio Mint' },
+    { key: 'cyan',      hex: 0x4c9db0, name: 'Deep Moonstone' },
+    { key: 'crimson',   hex: 0xff6b8b, name: 'IR Beacon' },
+    { key: 'violet',    hex: 0x9b8cff, name: 'UV Telemetry' },
+    { key: 'teal',      hex: 0x34d399, name: 'Hydro Teal' },
+    { key: 'gold',      hex: 0xfbbf24, name: 'Solar Amber' },
   ];
 
   const ARCHETYPES = {
@@ -87,50 +89,50 @@ window.BFModels = (() => {
     generic:  ['ar_stem_workbench', 'cubesat_observer', 'microgrid_inverter', 'packet_ids_prism'],
   };
 
-  // Weighted keyword rules ordered with specific mechanisms prioritized cleanly
+  // Weighted keyword rules audited across all 180 seed problems
   const RULES = [
     ['quantum_cryo_core',      [/quantum/i, /qubit/i, /cryo/i]],
     ['eeg_bci_headset',        [/\beeg\b/i, /brain-computer/i, /\bbci\b/i, /motor-imagery/i, /neuro/i, /openbci/i]],
-    ['sign_flex_glove',        [/sign.?language/i, /\bisl\b/i, /flex.?glove/i, /gesture.*translat/i, /deaf/i]],
-    ['braille_ereader',        [/braille/i, /tactile.*diagram/i, /visually impaired/i, /screen.?reader/i]],
-    ['audio_spectrogram_rig',  [/deepfake.*voice/i, /audio.*spoof/i, /voice.*clone/i, /spectrogram/i, /mfcc/i, /acoustic.*forensic/i]],
-    ['pipeline_acoustic_node', [/pipeline.*leak/i, /acoustic.*leak/i, /hydrophone/i, /water.*pipe/i, /jal jeevan/i, /fhtc/i]],
-    ['pothole_dashcam_rig',    [/pothole/i, /dashcam/i, /road.*surface/i, /road.*extraction/i, /road.*hazard/i]],
+    ['sign_flex_glove',        [/sign.?language/i, /\bisl\b/i, /flex.?glove/i, /gesture.*translat/i, /\bdeaf\b/i]],
+    ['braille_ereader',        [/braille/i, /tactile.*diagram/i, /tactile.*audio/i, /visually impaired/i, /\bblind\b/i, /screen.?reader/i]],
+    ['audio_spectrogram_rig',  [/deepfake.*voice/i, /audio.*spoof/i, /voice.*clon/i, /spectrogram/i, /mfcc/i, /acoustic.*forensic/i, /cough-acoustic/i, /beehive/i]],
+    ['pipeline_acoustic_node', [/pipeline.*leak/i, /acoustic.*leak/i, /hydrophone/i, /water.*pipe/i, /pipe.*burst/i, /jal jeevan/i, /\bfhtc\b/i, /rainwater.*harvest/i]],
+    ['pothole_dashcam_rig',    [/pothole/i, /dashcam/i, /road.*surface/i, /road.*extraction/i, /road.*hazard/i, /blackspot/i, /two-wheeler.*warning/i]],
     ['rail_crawler',           [/\brail/i, /track.?flaw/i, /locomotive/i, /railway/i, /ultrasonic.*track/i]],
-    ['warehouse_amr',          [/\bagv\b/i, /\bamr\b/i, /warehouse/i, /lidar-inertial/i, /\bslam\b/i, /forklift/i]],
-    ['bionic_hand',            [/prosthetic/i, /bionic/i, /physiotherapy/i, /range-of-motion/i, /rehab/i, /exoskeleton/i]],
-    ['microfluidic_chip',      [/microfluidic/i, /lab-on-chip/i, /drug.*test/i, /breath-based/i, /adulterant/i, /hyperspectral.*microb/i, /food.*test/i]],
-    ['portable_ultrasound',    [/ultrasound/i, /antenatal/i, /maternal/i, /sonograph/i, /diagnostic.*scan/i]],
-    ['wearable_ecg_patch',     [/\becg\b/i, /\bspo2\b/i, /wearable.*health/i, /personal health/i, /stress.*monitor/i, /human activity/i, /pulse/i]],
-    ['medical_drone',          [/medical.*drone/i, /rural.*health/i, /blood.*delivery/i, /ambulance.*drone/i, /public healthcare/i]],
-    ['cold_chain_pod',         [/cold.?chain/i, /cold.?box/i, /cold.?storage/i, /vaccine/i, /milk.*cool/i, /spoilage/i, /mandi/i, /packaging/i]],
-    ['lora_soil_tower',        [/soil.*moisture/i, /salinity/i, /root-zone/i, /farm-to-fork/i, /lorawan.*farm/i, /lora.*soil/i]],
-    ['solar_drip_valve',       [/drip.*irrigat/i, /drip.*valve/i, /solar.*drip/i, /solenoid.*valve/i, /spring revival/i, /recharge/i, /fertigation/i, /borewell/i]],
+    ['warehouse_amr',          [/\bagv\b/i, /\bamr\b/i, /warehouse/i, /lidar-inertial/i, /\bslam\b/i, /forklift/i, /crater.?nav/i, /lunar\/martian/i]],
+    ['bionic_hand',            [/prosthetic/i, /bionic/i, /physiotherapy/i, /range-of-motion/i, /rehab/i, /exoskeleton/i, /parkinson/i]],
+    ['microfluidic_chip',      [/microfluidic/i, /lab-on-chip/i, /drug.*test/i, /breath-based/i, /adulterant/i, /hyperspectral.*microb/i, /food.*test/i, /anemia/i]],
+    ['portable_ultrasound',    [/ultrasound/i, /antenatal/i, /maternal/i, /sonograph/i, /diagnostic.*scan/i, /\biv\b.*drip/i]],
+    ['wearable_ecg_patch',     [/\becg\b/i, /\bspo2\b/i, /wearable.*health/i, /personal health/i, /stress.*monitor/i, /human activity/i, /arrhythmia/i, /medication adherence/i]],
+    ['medical_drone',          [/medical.*drone/i, /rural.*health/i, /blood.*delivery/i, /ambulance.*drone/i, /public healthcare/i, /jaundice/i]],
+    ['cold_chain_pod',         [/cold.?chain/i, /cold.?box/i, /cold.?storage/i, /cold.?room/i, /vaccine/i, /milk.*cool/i, /spoilage/i, /mandi/i, /packaging/i, /blood-bank/i, /grain silo/i]],
+    ['lora_soil_tower',        [/soil.*moisture/i, /soil.*npk/i, /salinity/i, /root-zone/i, /farm-to-fork/i, /lorawan.*farm/i, /lora.*soil/i, /landslide/i]],
+    ['solar_drip_valve',       [/drip.*irrigat/i, /drip.*valve/i, /solar.*drip/i, /solenoid.*valve/i, /spring revival/i, /aquifer.*recharge/i, /groundwater.*recharge/i, /fertigation/i, /borewell/i]],
     ['aeroponic_tower',        [/aeroponic/i, /hydroponic/i, /vertical.*farm/i, /greenhouse/i]],
-    ['thermal_agri_drone',     [/crop.*pest/i, /leaf.*blight/i, /crop.*type/i, /moisture stress/i, /agri.?drone/i, /multispectral.*crop/i, /thermal.*agri/i]],
-    ['biogas_digester',        [/biogas/i, /digester/i, /anaerobic/i, /food.*waste/i, /compost/i, /methane/i]],
-    ['waste_sorting_arm',      [/waste.?sort/i, /recycl/i, /robotic.*arm/i, /e-waste/i, /optical.*sort/i]],
+    ['thermal_agri_drone',     [/crop.*pest/i, /leaf.*blight/i, /crop.*type/i, /moisture stress/i, /agri.?drone/i, /multispectral.*crop/i, /thermal.*agri/i, /tree.?canopy/i, /sapling/i, /orchard/i]],
+    ['biogas_digester',        [/biogas/i, /digester/i, /anaerobic/i, /food.?waste/i, /compost/i, /methane/i]],
+    ['waste_sorting_arm',      [/waste.?sort/i, /material recovery/i, /e-waste/i, /optical.*sort/i, /circular-material/i]],
     ['ocean_skimmer',          [/ocean.*plastic/i, /marine.*debris/i, /skimmer/i, /oil.*spill/i]],
     ['usv_buoy',               [/marine.*ecosystem/i, /\busv\b/i, /river.*quality/i, /\borca\b/i, /aquaculture/i, /surface.*vessel/i]],
-    ['ro_membrane_stack',      [/reverse.?osmosis/i, /membrane/i, /desalinat/i, /filtration/i, /treatment.*plant/i]],
-    ['water_condenser',        [/atmospheric.*water/i, /condenser/i, /urban heat/i, /cooling strateg/i, /heat.*mitigat/i]],
-    ['water_quality_analyzer', [/turbidity/i, /residual chlorine/i, /\bpfas\b/i, /microplastic/i, /drinking water/i, /\btds\b/i, /water.*quality/i, /strip-based/i]],
+    ['ro_membrane_stack',      [/reverse.?osmosis/i, /membrane/i, /desalinat/i, /greywater/i, /wastewater/i, /dye-house/i, /treatment.*plant/i]],
+    ['water_condenser',        [/atmospheric.*water/i, /condenser/i, /urban heat/i, /cooling strateg/i, /passive cooling/i, /heat.*mitigat/i, /\bhvac\b/i]],
+    ['water_quality_analyzer', [/turbidity/i, /residual chlorine/i, /\bpfas\b/i, /microplastic/i, /drinking water/i, /\btds\b/i, /water.*quality/i, /strip-based/i, /coliform/i]],
     ['tsunami_buoy',           [/tsunami/i, /seismic/i, /earthquake/i, /cyclone.*beacon/i, /sos.*beacon/i, /ocean.*buoy/i]],
-    ['flood_radar_mast',       [/flash flood/i, /flood/i, /stormwater/i, /siltation/i, /river.*level/i, /waterlogging/i]],
-    ['sar_hexacopter',         [/hexacopter/i, /\bsar\b.*(?:thermal|drone|uav|rescue)/i, /search.*rescue/i, /forest fire/i, /wildfire/i, /relocation/i, /red zone/i, /single-pass drone/i, /3d flythrough/i, /height estimation/i]],
-    ['cubesat_observer',       [/satellite/i, /cubesat/i, /chandrayaan/i, /liss-iv/i, /remote sensing/i, /\bisro\b/i, /optical flow.*imag/i, /cloud removal/i, /hcho/i, /\baqi\b/i, /digital twin.*climate/i]],
-    ['hydro_turbine',          [/hydro.*turbine/i, /tidal/i, /micro-hydro/i, /river.*power/i]],
-    ['solar_tracker',          [/solar.*track/i, /heliostat/i, /photovoltaic/i, /solar.*irradiat/i]],
-    ['microgrid_inverter',     [/micro-?grid/i, /battery.*swap/i, /state-of-health/i, /lithium.*battery/i, /solar trading/i, /inverter/i, /feeder.*grid/i]],
-    ['wind_turbine',           [/wind.*turbine/i, /offshore.*wind/i, /blade.*pitch/i]],
-    ['smart_streetlamp',       [/street.?lamp/i, /street.?light/i, /smart.*pole/i, /urban.*lighting/i]],
-    ['lidar_gantry',           [/traffic.*route/i, /border.*surveillance/i, /\bcctv\b/i, /gantry/i, /anpr/i, /retail.*intelligence/i, /queue management/i, /training centres/i]],
-    ['ev_shuttle',             [/dead reckoning/i, /wheelchair.*route/i, /transit/i, /ev.*shuttle/i, /autonomous.*vehicle/i]],
+    ['flood_radar_mast',       [/flash.?flood/i, /stormwater/i, /siltation/i, /river.*level/i, /waterlogging/i, /culvert/i, /septic-tank/i, /\bflood\b(?!.*deauth)/i]],
+    ['sar_hexacopter',         [/hexacopter/i, /\bsar\b.*(?:thermal|drone|uav|rescue)/i, /search.*rescue/i, /forest fire/i, /wildfire/i, /relocation/i, /red zone/i, /single-pass drone/i, /3d flythrough/i, /height estimation/i, /vtol.*drone/i]],
+    ['cubesat_observer',       [/satellite/i, /cubesat/i, /chandrayaan/i, /liss-iv/i, /remote sensing/i, /\bisro\b/i, /satnogs/i, /orbital.*debris/i, /optical flow.*imag/i, /cloud removal/i, /hcho/i, /ionospheric/i, /digital twin.*climate/i, /ndvi/i]],
+    ['hydro_turbine',          [/hydro.*turbine/i, /tidal/i, /micro-hydro/i, /canal.*power/i]],
+    ['solar_tracker',          [/solar.*track/i, /heliostat/i, /photovoltaic/i, /rooftop.*solar/i, /solar.*hotspot/i, /string-current/i, /mppt/i]],
+    ['microgrid_inverter',     [/micro-?grid/i, /battery.*swap/i, /state-of-health/i, /lithium.*battery/i, /lifepo4/i, /solar.*trading/i, /net-metering/i, /inverter/i, /feeder.*grid/i, /ev.*charging/i]],
+    ['wind_turbine',           [/wind.*turbine/i, /savonius/i, /darrieus/i, /offshore.*wind/i, /blade.*pitch/i]],
+    ['smart_streetlamp',       [/street.?lamp/i, /street.?light/i, /smart.*pole/i, /urban.*lighting/i, /pm2\.5/i, /air.?quality.*pod/i]],
+    ['lidar_gantry',           [/traffic.*route/i, /traffic.*signal/i, /border.*surveillance/i, /\bcctv\b/i, /gantry/i, /anpr/i, /retail.*intelligence/i, /queue management/i, /training centres/i, /drowsiness/i]],
+    ['ev_shuttle',             [/dead reckoning/i, /wheelchair.*route/i, /transit/i, /ev.*shuttle/i, /public bus/i, /school bus/i, /autonomous.*vehicle/i]],
     ['smart_safety_helmet',    [/safety gear/i, /helmet/i, /conformal antenna/i, /welding/i, /skilled trades/i, /serious injury/i, /\bsif\b/i, /tactical.*comm/i]],
-    ['hsm_vault',              [/cryptographic/i, /provenance/i, /legal.*document/i, /document.*auth/i, /\bhsm\b/i, /zero-trust/i, /approval workflow/i, /compliance/i]],
-    ['packet_ids_prism',       [/fake identity/i, /document screen/i, /security assessment/i, /intrusion/i, /packet/i, /firewall/i, /phishing.*inspect/i]],
-    ['fintech_fraud_core',     [/\bupi\b/i, /fraud/i, /criminal network/i, /labour market/i, /skill demand/i, /financial.*graph/i, /phishing/i]],
-    ['ar_stem_workbench',      [/stem/i, /logic lab/i, /embedded.*lab/i, /classroom/i, /gamified/i, /tribal school/i, /simulator/i]],
+    ['hsm_vault',              [/cryptographic/i, /provenance/i, /legal.*document/i, /document.*auth/i, /\bhsm\b/i, /zero-trust/i, /zero-knowledge/i, /approval workflow/i, /compliance/i, /chain-of-custody/i, /idor/i, /land-record/i]],
+    ['packet_ids_prism',       [/fake identity/i, /document screen/i, /security assessment/i, /intrusion/i, /packet/i, /firewall/i, /\bsbom\b/i, /typosquat/i, /evil-twin/i, /deauth/i, /counter-uas/i]],
+    ['fintech_fraud_core',     [/\bupi\b/i, /fraud/i, /mule-account/i, /criminal network/i, /labour market/i, /skill demand/i, /micro-credit/i, /civic budget/i, /gst/i, /welfare scheme/i]],
+    ['ar_stem_workbench',      [/stem/i, /logic lab/i, /embedded.*lab/i, /classroom/i, /gamified/i, /tribal school/i, /debugging sandbox/i, /circuit.*optics/i, /diagram generator/i, /dyslexia/i]],
   ];
 
   function fnv1a(str) {
@@ -201,7 +203,7 @@ window.BFModels = (() => {
 
     const finish = FINISHES[hash % FINISHES.length];
     const accent = ACCENTS[(hash >>> 4) % ACCENTS.length];
-    const secAccent = ACCENTS[((hash >>> 4) + 3) % ACCENTS.length];
+    const secAccent = ACCENTS[((hash >>> 4) + 1) % ACCENTS.length];
 
     const skillText = `${skills} ${title} ${body}`.toLowerCase();
     const modules = [];
@@ -211,7 +213,7 @@ window.BFModels = (() => {
     if (/crypto|web3|blockchain|zero-trust|cipher|auth|provenance/.test(skillText)) modules.push('crypto_ring');
     if (!modules.length) modules.push((hash & 1) ? 'rf_whip' : 'optics_puck');
 
-    const arrayCount = 2 + ((hash >>> 8) % 3); // 2, 3, or 4
+    const arrayCount = 2 + ((hash >>> 8) % 3);
     const tiltBias = (((hash >>> 11) % 7) - 3) * 0.04;
     const meta = ARCHETYPES[bestKey] || ARCHETYPES.ar_stem_workbench;
 
@@ -241,22 +243,154 @@ window.BFModels = (() => {
     return pickSpec(domainOrProblem).archetype;
   }
 
-  // ── Shared PBR Material & Geometry Helpers ──────────────────────────────────────────
-  function makeMats(spec) {
+  // ── Cached Procedural 256x256 Canvas PBR Texture Library ──────────────────────────────
+  function makeCanvasTex(drawFn, repeat = 1) {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    if (!c || typeof c.getContext !== 'function') return null;
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    drawFn(ctx, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function createTextureLibrary() {
+    const list = [];
+    const track = t => { if (t) list.push(t); return t; };
+
+    // 1. Brushed Aerospace Metal (micro-streaks for bump/roughness)
+    const brushed = track(makeCanvasTex((ctx, S) => {
+      ctx.fillStyle = '#888';
+      ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 420; i++) {
+        const y = (i * 19) % S;
+        const v = 105 + ((i * 37) % 85);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect((i * 53) % S, y, 48 + (i % 90), 1);
+      }
+    }, 2));
+
+    // 2. Carbon-Fiber Weave (diagonal 2x2 twill)
+    const carbon = track(makeCanvasTex((ctx, S) => {
+      ctx.fillStyle = '#141921';
+      ctx.fillRect(0, 0, S, S);
+      const step = 16;
+      for (let y = 0; y < S; y += step) {
+        for (let x = 0; x < S; x += step) {
+          const odd = ((x / step + y / step) & 1) === 0;
+          ctx.fillStyle = odd ? '#232c38' : '#10141b';
+          ctx.fillRect(x, y, step - 1, step - 1);
+          ctx.fillStyle = odd ? '#2f3b4a' : '#18202a';
+          ctx.fillRect(x + 2, y + 2, step - 5, 4);
+        }
+      }
+    }, 3));
+    if (carbon) carbon.colorSpace = THREE.SRGBColorSpace;
+
+    // 3. Photovoltaic Solar Cell Grid (cobalt silicon wafers + silver busbars)
+    const solar = track(makeCanvasTex((ctx, S) => {
+      ctx.fillStyle = '#0c2354';
+      ctx.fillRect(0, 0, S, S);
+      const cell = 64;
+      for (let y = 0; y < S; y += cell) {
+        for (let x = 0; x < S; x += cell) {
+          const g = ctx.createLinearGradient(x, y, x + cell, y + cell);
+          g.addColorStop(0, '#123378');
+          g.addColorStop(1, '#1a4a9e');
+          ctx.fillStyle = g;
+          ctx.fillRect(x + 3, y + 3, cell - 6, cell - 6);
+          ctx.fillStyle = 'rgba(205,225,250,0.55)';
+          ctx.fillRect(x + cell * 0.3, y + 3, 2, cell - 6);
+          ctx.fillRect(x + cell * 0.7, y + 3, 2, cell - 6);
+          ctx.fillStyle = 'rgba(170,205,245,0.18)';
+          for (let f = 10; f < cell - 6; f += 8) ctx.fillRect(x + 4, y + f, cell - 8, 1);
+        }
+      }
+    }, 2));
+    if (solar) solar.colorSpace = THREE.SRGBColorSpace;
+
+    // 4. PCB Circuit Mask (Moonstone-teal solder mask + Vanilla Gold traces & QFP pads)
+    const pcb = track(makeCanvasTex((ctx, S) => {
+      ctx.fillStyle = '#0b4452';
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = '#ffebaf';
+      ctx.lineWidth = 2;
+      for (let i = 16; i < S; i += 24) {
+        ctx.beginPath();
+        ctx.moveTo(8, i);
+        ctx.lineTo(88 + (i % 64), i);
+        ctx.lineTo(112 + (i % 64), i + 12);
+        ctx.lineTo(244, i + 12);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#18242c';
+      ctx.fillRect(96, 96, 64, 64);
+      ctx.fillStyle = '#e2b857';
+      for (let k = 100; k < 158; k += 8) {
+        ctx.fillRect(k, 90, 4, 6);
+        ctx.fillRect(k, 160, 4, 6);
+      }
+    }, 1));
+    if (pcb) pcb.colorSpace = THREE.SRGBColorSpace;
+
+    // 5. Radial Coated Optics Glass (multilayer anti-reflective sheen)
+    const optics = track(makeCanvasTex((ctx, S) => {
+      const g = ctx.createRadialGradient(S * 0.45, S * 0.42, 8, S * 0.5, S * 0.5, S * 0.52);
+      g.addColorStop(0, '#7cc5d6');
+      g.addColorStop(0.35, '#254d70');
+      g.addColorStop(0.68, '#4e2d6e');
+      g.addColorStop(1, '#0b1422');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(255,235,175,0.28)';
+      ctx.lineWidth = 2;
+      [42, 74, 102].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }, 1));
+    if (optics) optics.colorSpace = THREE.SRGBColorSpace;
+
+    return {
+      brushed, carbon, solar, pcb, optics,
+      dispose() { list.forEach(t => t.dispose()); },
+    };
+  }
+
+  // ── Shared PBR Material & Precision Geometry Helpers ────────────────────────────────
+  function makeMats(spec, tex) {
     const v = spec.variant;
     const std = (c, m = 0.5, r = 0.4, o = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...o });
     const phys = (c, m = 0.5, r = 0.3, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, metalness: m, roughness: r, ...o });
-    const glow = (c, ei = 1.65) => new THREE.MeshStandardMaterial({ color: 0x0d1017, emissive: c, emissiveIntensity: ei, roughness: 0.3 });
+    const glow = (c, ei = 1.65) => new THREE.MeshStandardMaterial({ color: 0x0b1218, emissive: c, emissiveIntensity: ei, roughness: 0.28 });
+
+    const metalBump = tex && tex.brushed ? { bumpMap: tex.brushed, bumpScale: 0.012, roughnessMap: tex.brushed } : {};
+    const carbonOpt = tex && tex.carbon ? { map: tex.carbon, bumpMap: tex.carbon, bumpScale: 0.015 } : {};
+    const solarOpt  = tex && tex.solar  ? { map: tex.solar } : {};
+    const pcbOpt    = tex && tex.pcb    ? { map: tex.pcb } : {};
+    const optOpt    = tex && tex.optics ? { map: tex.optics } : {};
 
     return {
-      chassis: phys(v.chassisColor, v.metalness, v.roughness, { clearcoat: v.clearcoat, clearcoatRoughness: 0.14 }),
-      dark:    std(0x161b24, 0.48, 0.52),
-      steel:   std(0xc8d2df, 0.92, 0.22),
-      white:   phys(0xeef2f7, 0.18, 0.28, { clearcoat: 0.5 }),
-      gold:    std(0xdcb458, 0.94, 0.24),
-      copper:  std(0xc97b42, 0.90, 0.26),
-      solar:   phys(0x153170, 0.78, 0.20, { clearcoat: 0.85 }),
-      foliage: std(0x47a85c, 0.02, 0.78),
+      chassis: phys(v.chassisColor, v.metalness, v.roughness, { clearcoat: v.clearcoat, clearcoatRoughness: 0.14, ...metalBump }),
+      carbon:  phys(0x28303b, 0.42, 0.38, { clearcoat: 0.35, ...carbonOpt }),
+      dark:    std(0x141a22, 0.50, 0.50),
+      steel:   std(0xc8d4e0, 0.92, 0.24, metalBump),
+      white:   phys(0xedf2f7, 0.20, 0.26, { clearcoat: 0.55 }),
+      gold:    std(0xffe099, 0.94, 0.22, metalBump),
+      copper:  std(0xc97b42, 0.90, 0.25, metalBump),
+      moon:    phys(0x4c9db0, 0.72, 0.26, { clearcoat: 0.5 }),
+      solar:   phys(0xffffff, 0.72, 0.20, { clearcoat: 0.85, ...solarOpt }),
+      pcb:     std(0xffffff, 0.35, 0.36, pcbOpt),
+      optics:  phys(0xffffff, 0.22, 0.08, { clearcoat: 1.0, transparent: true, opacity: 0.88, ...optOpt }),
+      foliage: std(0x47a85c, 0.02, 0.74),
       soil:    std(0x523b2a, 0.0, 0.92),
       water:   phys(0x46b3ff, 0.05, 0.08, { transmission: 0.76, ior: 1.33, thickness: 0.8, transparent: true, opacity: 0.9 }),
       glass:   phys(0xa8d4ff, 0.05, 0.06, { transmission: 0.72, ior: 1.48, thickness: 0.35, transparent: true, opacity: 0.42 }),
@@ -281,13 +415,66 @@ window.BFModels = (() => {
     return add(parent, new THREE.TubeGeometry(curve, segs, radius, 10, false), mat);
   }
 
-  function lensPod(parent, matBody, matLens, matGlow, radius, depth, pos, rot) {
+  function latheCone(parent, r0, r1, h, mat, pos, rot, curvePow = 0.65) {
+    const pts = [];
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      pts.push(new THREE.Vector2(r0 + (r1 - r0) * Math.pow(t, curvePow), (t - 0.5) * h));
+    }
+    return add(parent, new THREE.LatheGeometry(pts, 28), mat, pos, rot);
+  }
+
+  function bevelBox(w, h, d, bevel = 0.04) {
+    const hw = Math.max(0.02, w / 2 - bevel), hh = Math.max(0.02, h / 2 - bevel);
+    const sh = new THREE.Shape();
+    sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.02, d - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3 });
+    g.center();
+    return g;
+  }
+
+  function iBeamGeo(len, h, w) {
+    const sh = new THREE.Shape(), tf = h * 0.16, tw = w * 0.14;
+    sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); sh.lineTo(w / 2, -h / 2 + tf);
+    sh.lineTo(tw, -h / 2 + tf); sh.lineTo(tw, h / 2 - tf); sh.lineTo(w / 2, h / 2 - tf);
+    sh.lineTo(w / 2, h / 2); sh.lineTo(-w / 2, h / 2); sh.lineTo(-w / 2, h / 2 - tf);
+    sh.lineTo(-tw, h / 2 - tf); sh.lineTo(-tw, -h / 2 + tf); sh.lineTo(-w / 2, -h / 2 + tf);
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, { depth: len, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+    g.center();
+    g.rotateY(Math.PI / 2);
+    return g;
+  }
+
+  function airfoilBladeGeo(len, chord) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(chord * 0.2, len * 0.35, chord * 0.55, len * 0.72, chord * 0.18, len);
+    sh.lineTo(-chord * 0.08, len);
+    sh.bezierCurveTo(-chord * 0.25, len * 0.65, -chord * 0.32, len * 0.25, 0, 0);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+    g.translate(0, 0, -0.012);
+    return g;
+  }
+
+  function cropRosette(parent, pos, mat, scale = 1) {
+    const g = new THREE.Group();
+    g.position.set(...pos);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2;
+      add(g, new THREE.SphereGeometry(0.085 * scale, 10, 8), mat, [Math.cos(ang) * 0.09 * scale, 0.08 * scale, Math.sin(ang) * 0.09 * scale], [Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55]).scale.set(1.3, 0.35, 0.75);
+    }
+    parent.add(g);
+    return g;
+  }
+
+  function lensPod(parent, matBody, matOptics, matGlow, radius, depth, pos, rot) {
     const g = new THREE.Group();
     if (pos) g.position.set(...pos);
     if (rot) g.rotation.set(...rot);
-    add(g, new THREE.CylinderGeometry(radius, radius * 1.06, depth, 24), matBody, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    add(g, new THREE.CylinderGeometry(radius, radius * 1.08, depth, 24), matBody, [0, 0, 0], [Math.PI / 2, 0, 0]);
     add(g, new THREE.TorusGeometry(radius * 0.88, radius * 0.08, 10, 28), matGlow, [0, 0, depth * 0.48]);
-    add(g, new THREE.SphereGeometry(radius * 0.75, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), matLens, [0, 0, depth * 0.32], [Math.PI / 2, 0, 0]);
+    add(g, new THREE.SphereGeometry(radius * 0.76, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), matOptics, [0, 0, depth * 0.30], [Math.PI / 2, 0, 0]);
     parent.add(g);
     return g;
   }
@@ -295,12 +482,12 @@ window.BFModels = (() => {
   function rotorAssembly(parent, pos, bladeSpan, mats) {
     const hub = new THREE.Group();
     hub.position.set(...pos);
-    add(hub, new THREE.CylinderGeometry(0.13, 0.15, 0.14, 18), mats.dark);
+    add(hub, new THREE.CylinderGeometry(0.13, 0.16, 0.14, 18), mats.carbon);
     add(hub, new THREE.CylinderGeometry(0.06, 0.10, 0.08, 14), mats.steel, [0, 0.10, 0]);
     const spin = new THREE.Group();
     spin.position.y = 0.11;
-    add(spin, new THREE.BoxGeometry(bladeSpan, 0.015, 0.09), mats.dark);
-    add(spin, new THREE.BoxGeometry(0.09, 0.015, bladeSpan), mats.dark);
+    add(spin, new THREE.BoxGeometry(bladeSpan, 0.015, 0.085), mats.carbon);
+    add(spin, new THREE.BoxGeometry(0.085, 0.015, bladeSpan), mats.carbon);
     add(spin, new THREE.TorusGeometry(bladeSpan * 0.52, 0.016, 8, 36), mats.accent, [0, 0, 0], [Math.PI / 2, 0, 0]);
     hub.add(spin);
     parent.add(hub);
@@ -322,28 +509,21 @@ window.BFModels = (() => {
   const BUILDERS = {
     thermal_agri_drone(spec, m) {
       const g = new THREE.Group();
-      // Central fuselage + spray tank
-      add(g, new THREE.CapsuleGeometry(0.38, 0.85, 8, 20), m.chassis, [0, 0.55, 0], [Math.PI / 2, 0, 0]);
-      add(g, new THREE.CylinderGeometry(0.28, 0.24, 0.55, 20), m.glass, [0, 0.12, -0.05]);
-      add(g, new THREE.CylinderGeometry(0.24, 0.21, 0.36, 18), m.water, [0, 0.06, -0.05]);
-      // Underslung multispectral / thermal gimbal
-      const gimbal = lensPod(g, m.dark, m.smoke, m.accent, 0.22, 0.26, [0, 0.18, 0.52], [0.35, 0, 0]);
-      // 4 canted arms + rotors
+      add(g, new THREE.CapsuleGeometry(0.36, 0.85, 8, 20), m.carbon, [0, 0.55, 0], [Math.PI / 2, 0, 0]);
+      add(g, bevelBox(0.56, 0.14, 0.72, 0.03), m.chassis, [0, 0.78, 0]);
+      add(g, new THREE.CylinderGeometry(0.28, 0.24, 0.52, 20), m.glass, [0, 0.14, -0.05]);
+      add(g, new THREE.CylinderGeometry(0.24, 0.20, 0.34, 18), m.water, [0, 0.07, -0.05]);
+      const gimbal = lensPod(g, m.dark, m.optics, m.accent, 0.22, 0.28, [0, 0.18, 0.52], [0.35, 0, 0]);
       const rotors = [];
-      const armCoords = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
-      armCoords.forEach(([sx, sz]) => {
-        tube(g, [[sx * 0.28, 0.55, sz * 0.25], [sx * 1.15, 0.72, sz * 1.05]], 0.055, m.dark, 8);
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sz]) => {
+        tube(g, [[sx * 0.28, 0.55, sz * 0.25], [sx * 1.15, 0.72, sz * 1.05]], 0.055, m.carbon, 8);
         rotors.push(rotorAssembly(g, [sx * 1.15, 0.76, sz * 1.05], 1.15, m));
-        // Spray nozzle underneath
-        add(g, new THREE.ConeGeometry(0.06, 0.14, 10), m.copper, [sx * 0.85, 0.25, sz * 0.75], [Math.PI, 0, 0]);
+        latheCone(g, 0.025, 0.065, 0.14, m.copper, [sx * 0.85, 0.25, sz * 0.75], [Math.PI, 0, 0]);
       });
-      // Crop canopy base
       const rows = spec.variant.arrayCount;
       for (let r = -1; r <= 1; r++) {
         add(g, new THREE.BoxGeometry(3.4, 0.08, 0.22), m.soil, [0, -1.05, r * 0.7]);
-        for (let k = -rows; k <= rows; k++) {
-          add(g, new THREE.ConeGeometry(0.13, 0.34, 7), m.foliage, [k * 0.42, -0.84, r * 0.7]);
-        }
+        for (let k = -rows; k <= rows; k++) cropRosette(g, [k * 0.42, -0.98, r * 0.7], m.foliage, 1.15);
       }
       g.userData.anim = t => {
         rotors.forEach((r, i) => { r.rotation.y = t * 28 * (i % 2 ? 1 : -1); });
@@ -355,25 +535,22 @@ window.BFModels = (() => {
 
     lora_soil_tower(spec, m) {
       const g = new THREE.Group();
-      // Cutaway soil core cylinder
       add(g, new THREE.CylinderGeometry(1.15, 1.18, 0.45, 32), m.soil, [0, -0.95, 0]);
       add(g, new THREE.CylinderGeometry(1.16, 1.16, 0.14, 32), m.std(0x3a2a1d, 0, 0.92), [0, -0.68, 0]);
       add(g, new THREE.CylinderGeometry(1.16, 1.16, 0.10, 32), m.foliage, [0, -0.58, 0]);
-      // Multi-depth capacitive moisture/EC probes
       const probes = spec.variant.arrayCount;
       for (let i = 0; i < probes; i++) {
         const ang = (i / probes) * Math.PI * 2 + 0.4;
         const px = Math.cos(ang) * 0.62, pz = Math.sin(ang) * 0.62;
         add(g, new THREE.CylinderGeometry(0.04, 0.03, 1.05, 12), m.steel, [px, -0.68, pz]);
         add(g, new THREE.TorusGeometry(0.07, 0.018, 8, 18), m.accent, [px, -0.45, pz], [Math.PI / 2, 0, 0]);
+        cropRosette(g, [px * 0.5, -0.52, pz * 0.5], m.foliage, 0.9);
       }
-      // Vertical telemetry mast + NEMA box
       add(g, new THREE.CylinderGeometry(0.08, 0.11, 2.3, 18), m.steel, [0, 0.55, 0]);
-      add(g, new THREE.BoxGeometry(0.56, 0.68, 0.42), m.chassis, [0, 0.65, 0.16]);
-      add(g, new THREE.BoxGeometry(0.36, 0.12, 0.04), m.accent, [0, 0.82, 0.38]);
-      // Top solar cap + LoRa antenna
+      add(g, bevelBox(0.58, 0.70, 0.42, 0.04), m.chassis, [0, 0.65, 0.16]);
+      add(g, new THREE.BoxGeometry(0.42, 0.46, 0.04), m.pcb, [0, 0.65, 0.37]);
       add(g, new THREE.BoxGeometry(0.95, 0.06, 0.72), m.solar, [0, 1.72, 0.08], [0.32, 0, 0]);
-      add(g, new THREE.CylinderGeometry(0.02, 0.03, 0.85, 10), m.dark, [0.35, 1.45, -0.1]);
+      add(g, new THREE.CylinderGeometry(0.02, 0.03, 0.85, 10), m.carbon, [0.35, 1.45, -0.1]);
       const beacon = add(g, new THREE.SphereGeometry(0.06, 12, 10), m.accent, [0.35, 1.90, -0.1]);
       const wave = add(g, new THREE.TorusGeometry(0.45, 0.018, 8, 48), m.accent2, [0.35, 1.90, -0.1], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
@@ -387,26 +564,19 @@ window.BFModels = (() => {
 
     solar_drip_valve(spec, m) {
       const g = new THREE.Group();
-      // Main flanged water manifold pipe
       add(g, new THREE.CylinderGeometry(0.24, 0.24, 2.8, 24), m.dark, [0, -0.35, 0], [0, 0, Math.PI / 2]);
-      for (const sx of [-1.25, 1.25]) {
-        add(g, new THREE.CylinderGeometry(0.38, 0.38, 0.14, 24), m.steel, [sx, -0.35, 0], [0, 0, Math.PI / 2]);
-      }
-      // Brass motorized solenoid body + actuator housing
+      for (const sx of [-1.25, 1.25]) add(g, new THREE.CylinderGeometry(0.38, 0.38, 0.14, 24), m.steel, [sx, -0.35, 0], [0, 0, Math.PI / 2]);
       add(g, new THREE.CylinderGeometry(0.38, 0.38, 0.55, 24), m.copper, [0, -0.35, 0]);
-      add(g, new THREE.BoxGeometry(0.68, 0.62, 0.62), m.chassis, [0, 0.28, 0]);
-      // Pressure gauge
+      add(g, bevelBox(0.68, 0.62, 0.62, 0.04), m.chassis, [0, 0.28, 0]);
       add(g, new THREE.CylinderGeometry(0.22, 0.22, 0.12, 24), m.steel, [-0.55, 0.05, 0.25], [Math.PI / 2, 0, 0]);
-      add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.03, 24), m.accent2, [-0.55, 0.05, 0.32], [Math.PI / 2, 0, 0]);
-      // Tilted solar trickle panel above actuator
+      add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.03, 24), m.optics, [-0.55, 0.05, 0.32], [Math.PI / 2, 0, 0]);
       add(g, new THREE.CylinderGeometry(0.06, 0.08, 0.55, 14), m.steel, [0, 0.82, 0]);
       add(g, new THREE.BoxGeometry(1.35, 0.06, 0.92), m.solar, [0, 1.15, 0], [0.42, 0, 0]);
-      // Drip emitter tubes & falling droplet rings
       const drops = [];
       for (let i = 0; i < spec.variant.arrayCount; i++) {
         const x = -0.8 + i * (1.6 / Math.max(1, spec.variant.arrayCount - 1));
-        add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.36, 12), m.copper, [x, -0.68, 0.22]);
-        drops.push(add(g, new THREE.SphereGeometry(0.065, 12, 10), m.water, [x, -0.95, 0.22]));
+        tube(g, [[x, -0.55, 0.18], [x, -0.78, 0.26]], 0.032, m.copper, 8);
+        drops.push(add(g, new THREE.SphereGeometry(0.065, 12, 10), m.water, [x, -0.95, 0.26]));
       }
       g.userData.anim = t => {
         drops.forEach((d, i) => {
@@ -420,45 +590,41 @@ window.BFModels = (() => {
 
     cold_chain_pod(spec, m) {
       const g = new THREE.Group();
-      // Insulated outer cryo chest
-      add(g, new THREE.BoxGeometry(2.1, 1.25, 1.4), m.white, [0, -0.25, 0]);
-      add(g, new THREE.BoxGeometry(2.18, 0.16, 1.48), m.chassis, [0, 0.42, 0], [-0.28, 0, 0]);
-      // Internal cooling fin stack + vaccine/dairy canisters
+      add(g, bevelBox(2.1, 1.25, 1.4, 0.06), m.white, [0, -0.25, 0]);
+      add(g, bevelBox(2.18, 0.18, 1.48, 0.04), m.chassis, [0, 0.42, 0], [-0.28, 0, 0]);
       finStack(g, 5, 0.04, 0.72, 0.95, 0.16, m.steel, [-0.55, -0.12, 0]);
       const vials = spec.variant.arrayCount + 1;
       for (let i = 0; i < vials; i++) {
         const vx = 0.15 + (i % 2) * 0.34, vz = -0.28 + Math.floor(i / 2) * 0.36;
         add(g, new THREE.CylinderGeometry(0.11, 0.11, 0.52, 16), m.glass, [vx, -0.1, vz]);
         add(g, new THREE.CylinderGeometry(0.08, 0.08, 0.32, 14), m.accent2, [vx, -0.16, vz]);
-        add(g, new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), m.copper, [vx, 0.18, vz]);
+        add(g, new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), m.gold, [vx, 0.18, vz]);
       }
-      // BLE cold-chain logger puck on front
       add(g, new THREE.CylinderGeometry(0.32, 0.32, 0.12, 24), m.chassis, [0, -0.22, 0.74], [Math.PI / 2, 0, 0]);
+      add(g, new THREE.BoxGeometry(0.45, 0.25, 0.03), m.pcb, [-0.62, -0.22, 0.72]);
       const ring = add(g, new THREE.TorusGeometry(0.24, 0.025, 10, 32), m.accent, [0, -0.22, 0.81]);
-      // Solar lid option if solar skill present
-      if (spec.variant.modules.includes('solar_wing')) {
-        add(g, new THREE.BoxGeometry(1.7, 0.04, 1.0), m.solar, [0, 0.56, -0.05], [-0.28, 0, 0]);
-      }
-      g.userData.anim = t => {
-        ring.material.emissiveIntensity = 1.1 + Math.sin(t * 3.2) * 0.7;
-      };
+      if (spec.variant.modules.includes('solar_wing')) add(g, new THREE.BoxGeometry(1.7, 0.04, 1.0), m.solar, [0, 0.56, -0.05], [-0.28, 0, 0]);
+      g.userData.anim = t => { ring.material.emissiveIntensity = 1.1 + Math.sin(t * 3.2) * 0.7; };
       return g;
     },
 
     wind_turbine(spec, m) {
       const g = new THREE.Group();
-      add(g, new THREE.CylinderGeometry(0.9, 1.05, 0.22, 32), m.dark, [0, -1.45, 0]);
-      add(g, new THREE.CylinderGeometry(0.11, 0.22, 2.75, 24), m.white, [0, 0.0, 0]);
-      add(g, new THREE.BoxGeometry(0.46, 0.38, 0.92), m.chassis, [0, 1.42, 0.08]);
+      add(g, new THREE.CylinderGeometry(0.9, 1.08, 0.24, 32), m.dark, [0, -1.45, 0]);
+      add(g, new THREE.CylinderGeometry(0.11, 0.23, 2.75, 24), m.white, [0, 0, 0]);
+      add(g, bevelBox(0.48, 0.38, 0.94, 0.06), m.chassis, [0, 1.42, 0.08]);
       add(g, new THREE.CylinderGeometry(0.025, 0.025, 0.32, 8), m.steel, [0, 1.75, -0.22]);
-      add(g, new THREE.SphereGeometry(0.19, 20, 14), m.white, [0, 1.42, 0.62]);
+      latheCone(g, 0.01, 0.20, 0.42, m.white, [0, 1.42, 0.68], [Math.PI / 2, 0, 0], 0.55);
       const rotor = new THREE.Group();
       rotor.position.set(0, 1.42, 0.70);
+      const bladeGeo = airfoilBladeGeo(1.42, 0.16);
       for (let i = 0; i < 3; i++) {
         const arm = new THREE.Group();
         arm.rotation.z = (i * Math.PI * 2) / 3;
-        add(arm, new THREE.BoxGeometry(0.14, 1.45, 0.035), m.white, [0, 0.76, 0], [0, 0.16, 0]);
-        add(arm, new THREE.BoxGeometry(0.05, 0.24, 0.04), m.accent, [0, 1.38, 0]);
+        const bl = new THREE.Mesh(bladeGeo, m.white);
+        bl.rotation.y = 0.22;
+        arm.add(bl);
+        add(arm, new THREE.BoxGeometry(0.05, 0.20, 0.04), m.accent, [0, 1.32, 0]);
         rotor.add(arm);
       }
       g.add(rotor);
@@ -471,19 +637,11 @@ window.BFModels = (() => {
       const g = new THREE.Group();
       add(g, new THREE.CylinderGeometry(0.75, 0.9, 0.22, 24), m.dark, [0, -1.15, 0]);
       add(g, new THREE.CylinderGeometry(0.16, 0.22, 1.4, 20), m.steel, [0, -0.35, 0]);
-      add(g, new THREE.CylinderGeometry(0.28, 0.28, 0.22, 20), m.copper, [0, 0.38, 0]);
-      // Dual-axis gimbal yoke + PV array
+      add(g, new THREE.CylinderGeometry(0.28, 0.28, 0.22, 20), m.gold, [0, 0.38, 0]);
       const head = new THREE.Group();
       head.position.set(0, 0.58, 0);
-      add(head, new THREE.BoxGeometry(2.6, 0.08, 1.75), m.chassis);
+      add(head, bevelBox(2.6, 0.09, 1.75, 0.02), m.chassis);
       add(head, new THREE.BoxGeometry(2.46, 0.05, 1.62), m.solar, [0, 0.04, 0]);
-      // Busbar grid lines
-      for (let x = -0.9; x <= 0.91; x += 0.6) {
-        add(head, new THREE.BoxGeometry(0.02, 0.06, 1.62), m.steel, [x, 0.05, 0]);
-      }
-      for (let z = -0.5; z <= 0.51; z += 0.5) {
-        add(head, new THREE.BoxGeometry(2.46, 0.06, 0.02), m.steel, [0, 0.05, z]);
-      }
       add(head, new THREE.BoxGeometry(0.32, 0.16, 0.26), m.dark, [0, -0.14, 0]);
       add(head, new THREE.SphereGeometry(0.06, 12, 10), m.accent, [1.15, 0.09, 0.7]);
       g.add(head);
@@ -496,22 +654,18 @@ window.BFModels = (() => {
 
     microgrid_inverter(spec, m) {
       const g = new THREE.Group();
-      // Rack frame
-      add(g, new THREE.BoxGeometry(1.75, 2.25, 1.05), m.dark, [0, 0, 0]);
-      // Stacked LFP battery modules
+      add(g, bevelBox(1.75, 2.25, 1.05, 0.05), m.dark, [0, 0, 0]);
       const packs = spec.variant.arrayCount;
       for (let i = 0; i < packs; i++) {
         const y = -0.78 + i * 0.38;
-        add(g, new THREE.BoxGeometry(1.56, 0.28, 0.96), m.chassis, [0, y, 0.07]);
+        add(g, bevelBox(1.56, 0.28, 0.96, 0.03), m.chassis, [0, y, 0.07]);
         add(g, new THREE.BoxGeometry(0.45, 0.045, 0.04), m.accent, [-0.4, y, 0.56]);
         add(g, new THREE.BoxGeometry(0.22, 0.045, 0.04), m.accent2, [0.45, y, 0.56]);
       }
-      // Top bidirectional hybrid inverter + heatsink fins
-      add(g, new THREE.BoxGeometry(1.62, 0.62, 1.02), m.white, [0, 0.76, 0.06]);
+      add(g, bevelBox(1.62, 0.62, 1.02, 0.04), m.white, [0, 0.76, 0.06]);
       finStack(g, 8, 0.035, 0.45, 0.22, 0.15, m.steel, [0, 0.76, -0.45]);
-      // HV DC busbars on side
-      add(g, new THREE.CylinderGeometry(0.05, 0.05, 1.8, 12), m.copper, [0.95, 0, 0.2]);
-      add(g, new THREE.CylinderGeometry(0.05, 0.05, 1.8, 12), m.dark, [0.95, 0, -0.15]);
+      tube(g, [[0.92, -0.8, 0.2], [1.05, 0, 0.2], [0.92, 0.8, 0.2]], 0.045, m.copper, 16);
+      tube(g, [[0.92, -0.8, -0.15], [1.05, 0, -0.15], [0.92, 0.8, -0.15]], 0.045, m.carbon, 16);
       const led = add(g, new THREE.BoxGeometry(0.65, 0.12, 0.04), m.accent, [0, 0.78, 0.58]);
       g.userData.anim = t => { led.material.emissiveIntensity = 1.2 + Math.sin(t * 2.5) * 0.5; };
       return g;
@@ -519,21 +673,20 @@ window.BFModels = (() => {
 
     hydro_turbine(spec, m) {
       const g = new THREE.Group();
-      // Seabed / riverbed mooring pylon
       add(g, new THREE.CylinderGeometry(0.18, 0.34, 1.1, 20), m.dark, [0, -1.0, 0]);
       add(g, new THREE.CylinderGeometry(0.95, 1.05, 0.18, 32), m.steel, [0, -1.5, 0]);
-      // Venturi ducted shroud
-      add(g, new THREE.CylinderGeometry(1.05, 1.22, 1.15, 36, 1, true), m.chassis, [0, 0.25, 0], [Math.PI / 2, 0, 0]);
+      latheCone(g, 1.02, 1.26, 1.15, m.chassis, [0, 0.25, 0], [Math.PI / 2, 0, 0], 0.8);
       add(g, new THREE.TorusGeometry(1.12, 0.07, 14, 42), m.steel, [0, 0.25, 0.56]);
-      add(g, new THREE.TorusGeometry(1.05, 0.07, 14, 42), m.steel, [0, 0.25, -0.56]);
-      // Generator bulb pod + 5-blade Kaplan runner
       add(g, new THREE.CapsuleGeometry(0.24, 0.85, 8, 18), m.copper, [0, 0.25, 0], [Math.PI / 2, 0, 0]);
       const runner = new THREE.Group();
       runner.position.set(0, 0.25, 0.2);
+      const bladeGeo = airfoilBladeGeo(0.76, 0.22);
       for (let i = 0; i < 5; i++) {
         const b = new THREE.Group();
         b.rotation.z = (i * Math.PI * 2) / 5;
-        add(b, new THREE.BoxGeometry(0.24, 0.72, 0.03), m.steel, [0, 0.52, 0], [0.2, 0.45, 0]);
+        const bl = new THREE.Mesh(bladeGeo, m.steel);
+        bl.rotation.set(0.2, 0.45, 0);
+        b.add(bl);
         runner.add(b);
       }
       g.add(runner);
@@ -551,19 +704,15 @@ window.BFModels = (() => {
       const g = new THREE.Group();
       add(g, new THREE.CylinderGeometry(0.42, 0.52, 0.22, 16), m.dark, [0, -1.45, 0]);
       add(g, new THREE.CylinderGeometry(0.08, 0.14, 2.75, 16), m.chassis, [-0.3, -0.05, 0]);
-      // Solar/battery wrap collar
       add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.65, 20), m.solar, [-0.3, 0.35, 0]);
-      // Edge-AI sensor / AQI pod
-      add(g, new THREE.BoxGeometry(0.32, 0.38, 0.28), m.white, [-0.08, -0.25, 0]);
-      add(g, new THREE.SphereGeometry(0.06, 12, 10), m.accent2, [0.08, -0.25, 0.12]);
-      // Cantilever arm + multi-lens LED head
+      add(g, bevelBox(0.32, 0.38, 0.28, 0.03), m.white, [-0.08, -0.25, 0]);
+      lensPod(g, m.dark, m.optics, m.accent2, 0.09, 0.12, [0.08, -0.25, 0.12]);
       tube(g, [[-0.3, 1.25, 0], [0.05, 1.52, 0], [0.78, 1.48, 0]], 0.055, m.chassis, 16);
-      add(g, new THREE.BoxGeometry(0.68, 0.12, 0.38), m.dark, [0.85, 1.46, 0]);
+      add(g, bevelBox(0.68, 0.12, 0.38, 0.03), m.dark, [0.85, 1.46, 0]);
       const ledPanel = add(g, new THREE.BoxGeometry(0.54, 0.04, 0.28), m.accent, [0.85, 1.39, 0]);
       const beam = add(g, new THREE.ConeGeometry(0.85, 1.9, 24, 1, true), m.phys(spec.variant.accentHex, 0, 0.2, { transparent: true, opacity: 0.12, side: THREE.DoubleSide }), [0.85, 0.44, 0]);
       g.userData.anim = t => {
-        const pulse = 1.2 + Math.sin(t * 2.0) * 0.35;
-        ledPanel.material.emissiveIntensity = pulse;
+        ledPanel.material.emissiveIntensity = 1.2 + Math.sin(t * 2.0) * 0.35;
         beam.material.opacity = 0.08 + Math.sin(t * 2.0) * 0.03;
       };
       return g;
@@ -571,25 +720,20 @@ window.BFModels = (() => {
 
     ev_shuttle(spec, m) {
       const g = new THREE.Group();
-      // Inductive charging road pad
       add(g, new THREE.BoxGeometry(3.6, 0.06, 1.8), m.dark, [0, -0.78, 0]);
       add(g, new THREE.RingGeometry(0.45, 0.58, 28), m.accent2, [0, -0.74, 0], [-Math.PI / 2, 0, 0]);
-      // Shuttle lower tub & panoramic glass cabin
-      add(g, new THREE.BoxGeometry(2.75, 0.52, 1.25), m.chassis, [0, -0.28, 0]);
-      add(g, new THREE.BoxGeometry(2.35, 0.68, 1.12), m.smoke, [0, 0.32, 0]);
-      add(g, new THREE.BoxGeometry(2.42, 0.08, 1.18), m.white, [0, 0.70, 0]);
-      // Head/tail lightbars
+      add(g, bevelBox(2.75, 0.52, 1.25, 0.09), m.chassis, [0, -0.28, 0]);
+      add(g, bevelBox(2.35, 0.68, 1.12, 0.08), m.smoke, [0, 0.32, 0]);
+      add(g, bevelBox(2.42, 0.08, 1.18, 0.03), m.white, [0, 0.70, 0]);
       add(g, new THREE.BoxGeometry(0.06, 0.09, 0.98), m.accent, [1.39, -0.22, 0]);
       add(g, new THREE.BoxGeometry(0.06, 0.09, 0.98), m.warn, [-1.39, -0.22, 0]);
-      // Roof LiDAR turret
-      const lidar = add(g, new THREE.CylinderGeometry(0.18, 0.20, 0.16, 20), m.dark, [0.4, 0.82, 0]);
+      const lidar = add(g, new THREE.CylinderGeometry(0.18, 0.20, 0.16, 20), m.carbon, [0.4, 0.82, 0]);
       add(lidar, new THREE.TorusGeometry(0.19, 0.02, 8, 24), m.accent, [0, 0, 0], [Math.PI / 2, 0, 0]);
-      // 4 hub-motor wheels
       const wheels = [];
       [[0.92, 0.64], [-0.92, 0.64], [0.92, -0.64], [-0.92, -0.64]].forEach(([wx, wz]) => {
         const w = new THREE.Group();
         w.position.set(wx, -0.52, wz);
-        add(w, new THREE.CylinderGeometry(0.27, 0.27, 0.18, 24), m.dark, [0, 0, 0], [Math.PI / 2, 0, 0]);
+        add(w, new THREE.CylinderGeometry(0.27, 0.27, 0.18, 24), m.carbon, [0, 0, 0], [Math.PI / 2, 0, 0]);
         add(w, new THREE.CylinderGeometry(0.15, 0.15, 0.20, 14), m.steel, [0, 0, 0], [Math.PI / 2, 0, 0]);
         g.add(w);
         wheels.push(w);
@@ -603,25 +747,17 @@ window.BFModels = (() => {
 
     rail_crawler(spec, m) {
       const g = new THREE.Group();
-      // Sleepers + twin steel rails
-      for (let x = -1.5; x <= 1.51; x += 0.6) {
-        add(g, new THREE.BoxGeometry(0.24, 0.12, 1.75), m.dark, [x, -0.82, 0]);
-      }
-      for (const rz of [-0.58, 0.58]) {
-        add(g, new THREE.BoxGeometry(3.4, 0.14, 0.12), m.steel, [0, -0.68, rz]);
-      }
-      // Flanged crawler bogie group gliding along rails
+      for (let x = -1.5; x <= 1.51; x += 0.6) add(g, new THREE.BoxGeometry(0.24, 0.12, 1.75), m.dark, [x, -0.82, 0]);
+      const railGeo = iBeamGeo(3.4, 0.18, 0.14);
+      for (const rz of [-0.58, 0.58]) add(g, railGeo, m.steel, [0, -0.68, rz]);
       const bogie = new THREE.Group();
-      add(bogie, new THREE.BoxGeometry(1.55, 0.36, 1.32), m.chassis, [0, -0.22, 0]);
-      add(bogie, new THREE.BoxGeometry(0.95, 0.28, 0.85), m.gold, [0, 0.10, 0]);
+      add(bogie, bevelBox(1.55, 0.36, 1.32, 0.05), m.chassis, [0, -0.22, 0]);
+      add(bogie, bevelBox(0.95, 0.28, 0.85, 0.04), m.gold, [0, 0.10, 0]);
       const wheels = [];
       [[0.55, 0.58], [-0.55, 0.58], [0.55, -0.58], [-0.55, -0.58]].forEach(([wx, wz]) => {
         wheels.push(add(bogie, new THREE.CylinderGeometry(0.18, 0.18, 0.10, 20), m.copper, [wx, -0.45, wz], [Math.PI / 2, 0, 0]));
       });
-      // Ultrasonic rail-probe heads & laser flaw beam
-      for (const rz of [-0.58, 0.58]) {
-        add(bogie, new THREE.CylinderGeometry(0.10, 0.10, 0.22, 16), m.accent2, [0, -0.52, rz]);
-      }
+      for (const rz of [-0.58, 0.58]) add(bogie, new THREE.CylinderGeometry(0.10, 0.10, 0.22, 16), m.accent2, [0, -0.52, rz]);
       const scanBar = add(bogie, new THREE.BoxGeometry(0.04, 0.04, 1.24), m.accent, [0, -0.59, 0]);
       add(bogie, new THREE.CylinderGeometry(0.03, 0.03, 0.5, 10), m.steel, [-0.35, 0.45, 0]);
       g.add(bogie);
@@ -636,20 +772,15 @@ window.BFModels = (() => {
 
     lidar_gantry(spec, m) {
       const g = new THREE.Group();
-      // Road slab
       add(g, new THREE.BoxGeometry(3.6, 0.12, 2.2), m.dark, [0, -1.15, 0]);
       add(g, new THREE.BoxGeometry(3.4, 0.02, 0.08), m.gold, [0, -1.08, 0]);
-      // Twin portal columns + overhead truss
-      for (const sx of [-1.45, 1.45]) {
-        add(g, new THREE.BoxGeometry(0.18, 2.2, 0.22), m.steel, [sx, -0.05, 0]);
-      }
-      add(g, new THREE.BoxGeometry(3.25, 0.24, 0.34), m.chassis, [0, 1.02, 0]);
-      // Stereo ANPR cameras + spinning 3D LiDAR scanner
+      for (const sx of [-1.45, 1.45]) add(g, new THREE.BoxGeometry(0.18, 2.2, 0.22), m.steel, [sx, -0.05, 0]);
+      add(g, bevelBox(3.25, 0.24, 0.34, 0.04), m.chassis, [0, 1.02, 0]);
       const lidars = [];
       for (let i = 0; i < spec.variant.arrayCount; i++) {
         const px = -0.85 + i * (1.7 / Math.max(1, spec.variant.arrayCount - 1));
-        lensPod(g, m.dark, m.smoke, m.accent2, 0.14, 0.22, [px, 0.85, 0.22], [0.45, 0, 0]);
-        const puck = add(g, new THREE.CylinderGeometry(0.16, 0.18, 0.16, 20), m.dark, [px, 1.22, 0]);
+        lensPod(g, m.carbon, m.optics, m.accent2, 0.14, 0.22, [px, 0.85, 0.22], [0.45, 0, 0]);
+        const puck = add(g, new THREE.CylinderGeometry(0.16, 0.18, 0.16, 20), m.carbon, [px, 1.22, 0]);
         add(puck, new THREE.TorusGeometry(0.17, 0.02, 8, 24), m.accent, [0, 0, 0], [Math.PI / 2, 0, 0]);
         lidars.push(puck);
       }
@@ -663,22 +794,16 @@ window.BFModels = (() => {
 
     medical_drone(spec, m) {
       const g = new THREE.Group();
-      // High-visibility aero fuselage + VTOL wings
       add(g, new THREE.CapsuleGeometry(0.32, 1.15, 8, 20), m.white, [0, 0.45, 0], [Math.PI / 2, 0, 0]);
-      add(g, new THREE.BoxGeometry(2.6, 0.07, 0.48), m.white, [0, 0.55, 0]);
+      add(g, bevelBox(2.6, 0.07, 0.48, 0.02), m.white, [0, 0.55, 0]);
       add(g, new THREE.BoxGeometry(0.35, 0.04, 0.12), m.warn, [0, 0.78, 0.1]);
       add(g, new THREE.BoxGeometry(0.12, 0.04, 0.35), m.warn, [0, 0.78, 0.1]);
-      // Underslung insulated bio-cooler payload pod
-      add(g, new THREE.BoxGeometry(0.64, 0.46, 0.88), m.chassis, [0, -0.05, 0]);
+      add(g, bevelBox(0.64, 0.46, 0.88, 0.04), m.chassis, [0, -0.05, 0]);
       add(g, new THREE.TorusGeometry(0.14, 0.025, 8, 24), m.accent, [0, -0.05, 0.45]);
-      // Landing skids
-      for (const sx of [-0.45, 0.45]) {
-        add(g, new THREE.CylinderGeometry(0.03, 0.03, 1.4, 10), m.dark, [sx, -0.45, 0], [Math.PI / 2, 0, 0]);
-      }
-      // 4 VTOL boom rotors
+      for (const sx of [-0.45, 0.45]) tube(g, [[sx, -0.45, -0.7], [sx, -0.45, 0.7]], 0.03, m.carbon, 10);
       const rotors = [];
       [[1.15, 0.65], [-1.15, 0.65], [1.15, -0.65], [-1.15, -0.65]].forEach(([rx, rz]) => {
-        add(g, new THREE.CylinderGeometry(0.035, 0.035, 1.35, 10), m.dark, [rx, 0.55, 0], [Math.PI / 2, 0, 0]);
+        add(g, new THREE.CylinderGeometry(0.035, 0.035, 1.35, 10), m.carbon, [rx, 0.55, 0], [Math.PI / 2, 0, 0]);
         rotors.push(rotorAssembly(g, [rx, 0.65, rz], 0.95, m));
       });
       g.userData.anim = t => {
@@ -690,17 +815,12 @@ window.BFModels = (() => {
 
     wearable_ecg_patch(spec, m) {
       const g = new THREE.Group();
-      // Subtle translucent anatomical curvature base
       add(g, new THREE.CylinderGeometry(1.45, 1.45, 1.8, 32, 1, true, -0.9, 1.8), m.glass, [0, -0.8, 0], [0, 0, Math.PI / 2]);
-      // Flexible contoured silicone bio-patch
-      add(g, new THREE.BoxGeometry(1.85, 0.14, 1.05), m.white, [0, 0.35, 0]);
-      add(g, new THREE.BoxGeometry(0.95, 0.18, 0.68), m.chassis, [0, 0.46, 0]);
-      // Gold dry ECG electrodes + optical PPG/SpO2 window
-      for (const sx of [-0.68, 0.68]) {
-        add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.08, 24), m.gold, [sx, 0.25, 0]);
-      }
+      add(g, bevelBox(1.85, 0.14, 1.05, 0.05), m.white, [0, 0.35, 0]);
+      add(g, bevelBox(0.95, 0.18, 0.68, 0.04), m.chassis, [0, 0.46, 0]);
+      add(g, new THREE.BoxGeometry(0.78, 0.04, 0.52), m.pcb, [0, 0.56, 0]);
+      for (const sx of [-0.68, 0.68]) add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.08, 24), m.gold, [sx, 0.25, 0]);
       const ppg = add(g, new THREE.CylinderGeometry(0.14, 0.14, 0.08, 20), m.accent, [0, 0.24, 0.22]);
-      // ECG waveform trace arch above patch
       const wavePts = [];
       for (let i = 0; i <= 32; i++) {
         const u = (i / 32) * 2 - 1;
@@ -717,10 +837,9 @@ window.BFModels = (() => {
 
     microfluidic_chip(spec, m) {
       const g = new THREE.Group();
-      // Cartridge carrier tray + PDMS/glass microfluidic chip
-      add(g, new THREE.BoxGeometry(2.6, 0.14, 1.65), m.chassis, [0, -0.25, 0]);
+      add(g, bevelBox(2.6, 0.14, 1.65, 0.04), m.chassis, [0, -0.25, 0]);
       add(g, new THREE.BoxGeometry(2.25, 0.16, 1.32), m.glass, [0, -0.09, 0]);
-      // Serpentine micro-channels
+      add(g, new THREE.BoxGeometry(0.8, 0.04, 0.95), m.pcb, [-0.65, -0.17, 0]);
       const chPts = [];
       for (let i = 0; i <= 24; i++) {
         const x = -0.85 + (i / 24) * 1.7;
@@ -728,30 +847,23 @@ window.BFModels = (() => {
         chPts.push([x, -0.05, z]);
       }
       tube(g, chPts, 0.028, m.accent2, 40);
-      // Reagent reservoirs
       for (let i = 0; i < spec.variant.arrayCount; i++) {
         const x = -0.7 + i * (1.4 / Math.max(1, spec.variant.arrayCount - 1));
         add(g, new THREE.CylinderGeometry(0.11, 0.11, 0.22, 18), m.copper, [x, 0.06, -0.46]);
       }
-      // Overhead optical fluorescence detector head
-      add(g, new THREE.BoxGeometry(0.32, 0.85, 0.32), m.dark, [-0.95, 0.25, 0]);
-      add(g, new THREE.BoxGeometry(1.4, 0.22, 0.56), m.chassis, [-0.25, 0.65, 0]);
+      add(g, new THREE.BoxGeometry(0.32, 0.85, 0.32), m.carbon, [-0.95, 0.25, 0]);
+      add(g, bevelBox(1.4, 0.22, 0.56, 0.04), m.chassis, [-0.25, 0.65, 0]);
       const laser = add(g, new THREE.CylinderGeometry(0.05, 0.14, 0.58, 18), m.accent, [0.15, 0.28, 0]);
-      g.userData.anim = t => {
-        laser.material.emissiveIntensity = 1.2 + Math.sin(t * 4.5) * 0.7;
-      };
+      g.userData.anim = t => { laser.material.emissiveIntensity = 1.2 + Math.sin(t * 4.5) * 0.7; };
       return g;
     },
 
     bionic_hand(spec, m) {
       const g = new THREE.Group();
-      // Forearm socket + EMG cuff
-      add(g, new THREE.CylinderGeometry(0.42, 0.34, 1.15, 24), m.chassis, [0, -0.95, 0]);
+      add(g, new THREE.CylinderGeometry(0.42, 0.34, 1.15, 24), m.carbon, [0, -0.95, 0]);
       add(g, new THREE.TorusGeometry(0.44, 0.05, 10, 28), m.accent, [0, -0.52, 0], [Math.PI / 2, 0, 0]);
-      // Sculpted palm
-      add(g, new THREE.BoxGeometry(0.95, 0.85, 0.28), m.white, [0, 0.05, 0]);
+      add(g, bevelBox(0.95, 0.85, 0.28, 0.06), m.white, [0, 0.05, 0]);
       add(g, new THREE.CylinderGeometry(0.16, 0.16, 0.30, 16), m.steel, [0, -0.32, 0], [Math.PI / 2, 0, 0]);
-      // 4 articulated fingers + opposable thumb
       const joints = [];
       [-0.36, -0.12, 0.12, 0.36].forEach((fx, i) => {
         const len = i === 1 || i === 2 ? 0.52 : 0.44;
@@ -785,19 +897,17 @@ window.BFModels = (() => {
 
     portable_ultrasound(spec, m) {
       const g = new THREE.Group();
-      // Rugged field diagnostic console
-      add(g, new THREE.BoxGeometry(1.95, 1.35, 0.16), m.chassis, [-0.35, 0.1, -0.25], [-0.22, 0.18, 0]);
+      add(g, bevelBox(1.95, 1.35, 0.16, 0.04), m.chassis, [-0.35, 0.1, -0.25], [-0.22, 0.18, 0]);
       add(g, new THREE.BoxGeometry(1.72, 1.08, 0.04), m.dark, [-0.34, 0.12, -0.16], [-0.22, 0.18, 0]);
       const screenWave = add(g, new THREE.ConeGeometry(0.45, 0.72, 20, 1, true), m.accent2, [-0.34, 0.14, -0.12], [Math.PI - 0.22, 0.18, 0]);
-      // Handheld phased-array probe
       const probe = new THREE.Group();
       probe.position.set(0.95, -0.05, 0.38);
       probe.rotation.set(0.2, -0.35, -0.25);
       add(probe, new THREE.CapsuleGeometry(0.18, 0.65, 8, 18), m.white, [0, 0, 0]);
-      add(probe, new THREE.BoxGeometry(0.48, 0.18, 0.22), m.dark, [0, 0.45, 0]);
-      add(probe, new THREE.BoxGeometry(0.44, 0.06, 0.18), m.accent, [0, 0.55, 0]);
+      add(probe, bevelBox(0.48, 0.18, 0.22, 0.03), m.carbon, [0, 0.45, 0]);
+      add(probe, new THREE.BoxGeometry(0.44, 0.06, 0.18), m.optics, [0, 0.55, 0]);
       g.add(probe);
-      tube(g, [[-0.25, -0.52, -0.15], [0.35, -0.82, 0.22], [0.85, -0.45, 0.34]], 0.035, m.dark, 20);
+      tube(g, [[-0.25, -0.52, -0.15], [0.35, -0.82, 0.22], [0.85, -0.45, 0.34]], 0.035, m.carbon, 20);
       g.userData.anim = t => {
         screenWave.material.emissiveIntensity = 1.2 + Math.sin(t * 3.5) * 0.5;
         probe.rotation.z = -0.25 + Math.sin(t * 1.4) * 0.08;
@@ -807,19 +917,18 @@ window.BFModels = (() => {
 
     ro_membrane_stack(spec, m) {
       const g = new THREE.Group();
-      add(g, new THREE.BoxGeometry(2.6, 0.16, 1.55), m.dark, [0, -0.95, 0]);
+      add(g, bevelBox(2.6, 0.16, 1.55, 0.04), m.dark, [0, -0.95, 0]);
       const vessels = Math.min(3, spec.variant.arrayCount);
       for (let i = 0; i < vessels; i++) {
         const y = -0.45 + i * 0.56;
-        // Cutaway FRP pressure vessel + spiral-wound RO membrane element
         add(g, new THREE.CylinderGeometry(0.24, 0.24, 2.2, 24, 1, true, 0, Math.PI * 1.45), m.white, [0, y, 0], [0, 0, Math.PI / 2]);
-        add(g, new THREE.CylinderGeometry(0.19, 0.19, 1.85, 20), m.solar, [0, y, 0], [0, 0, Math.PI / 2]);
+        add(g, new THREE.CylinderGeometry(0.19, 0.19, 1.85, 20), m.moon, [0, y, 0], [0, 0, Math.PI / 2]);
         add(g, new THREE.CylinderGeometry(0.06, 0.06, 2.35, 14), m.accent2, [0, y, 0], [0, 0, Math.PI / 2]);
         add(g, new THREE.CylinderGeometry(0.26, 0.26, 0.10, 20), m.steel, [-1.1, y, 0], [0, 0, Math.PI / 2]);
         add(g, new THREE.CylinderGeometry(0.26, 0.26, 0.10, 20), m.steel, [1.1, y, 0], [0, 0, Math.PI / 2]);
       }
-      // High-pressure booster pump
       add(g, new THREE.CylinderGeometry(0.25, 0.25, 0.65, 20), m.chassis, [-0.85, -0.68, 0.45], [0, 0, Math.PI / 2]);
+      tube(g, [[-0.85, -0.42, 0.45], [-1.15, 0.05, 0.25], [-1.15, 0.15, 0]], 0.045, m.copper, 16);
       const flow = add(g, new THREE.TorusGeometry(0.28, 0.025, 8, 28), m.accent, [1.22, -0.45, 0], [0, Math.PI / 2, 0]);
       g.userData.anim = t => { flow.material.emissiveIntensity = 1.1 + Math.sin(t * 4) * 0.6; };
       return g;
@@ -827,18 +936,12 @@ window.BFModels = (() => {
 
     usv_buoy(spec, m) {
       const g = new THREE.Group();
-      // Water plane disc
       add(g, new THREE.CylinderGeometry(1.7, 1.7, 0.06, 36), m.water, [0, -0.42, 0]);
-      // Twin catamaran pontoons + solar deck
-      for (const sx of [-0.62, 0.62]) {
-        add(g, new THREE.CapsuleGeometry(0.18, 1.55, 8, 16), m.gold, [sx, -0.35, 0], [Math.PI / 2, 0, 0]);
-      }
-      add(g, new THREE.BoxGeometry(1.45, 0.12, 1.25), m.chassis, [0, -0.08, 0]);
+      for (const sx of [-0.62, 0.62]) add(g, new THREE.CapsuleGeometry(0.18, 1.55, 8, 16), m.gold, [sx, -0.35, 0], [Math.PI / 2, 0, 0]);
+      add(g, bevelBox(1.45, 0.12, 1.25, 0.03), m.chassis, [0, -0.08, 0]);
       add(g, new THREE.BoxGeometry(1.25, 0.05, 1.05), m.solar, [0, 0.02, 0]);
-      // Sensor mast + strobe
       add(g, new THREE.CylinderGeometry(0.045, 0.06, 1.05, 14), m.steel, [0, 0.55, -0.25]);
       const strobe = add(g, new THREE.SphereGeometry(0.08, 14, 10), m.accent, [0, 1.12, -0.25]);
-      // Submerged multiparameter sonde probe
       add(g, new THREE.CylinderGeometry(0.09, 0.08, 0.85, 16), m.steel, [0, -0.78, 0.2]);
       add(g, new THREE.SphereGeometry(0.08, 12, 10), m.accent2, [0, -1.22, 0.2]);
       g.userData.anim = t => {
@@ -851,35 +954,29 @@ window.BFModels = (() => {
 
     water_condenser(spec, m) {
       const g = new THREE.Group();
-      // Lower chilled carafe + base
       add(g, new THREE.CylinderGeometry(0.75, 0.82, 0.24, 28), m.dark, [0, -1.22, 0]);
       add(g, new THREE.CylinderGeometry(0.55, 0.62, 0.78, 28), m.glass, [0, -0.72, 0]);
       add(g, new THREE.CylinderGeometry(0.50, 0.56, 0.46, 28), m.water, [0, -0.84, 0]);
-      // Condenser Peltier fin stack inside louvered housing
       add(g, new THREE.CylinderGeometry(0.86, 0.86, 1.15, 28, 1, true, 0.3, Math.PI * 1.55), m.chassis, [0, 0.35, 0]);
       finStack(g, 7, 0.035, 0.88, 0.72, 0.14, m.copper, [0, 0.35, 0]);
-      // Top intake fan rotor
       const fan = rotorAssembly(g, [0, 0.96, 0], 1.15, m);
       const drop = add(g, new THREE.SphereGeometry(0.065, 12, 10), m.water, [0, -0.25, 0]);
       g.userData.anim = t => {
         fan.rotation.y = t * 14;
-        const p = (t * 0.85) % 1;
-        drop.position.y = -0.15 - p * 0.5;
+        drop.position.y = -0.15 - ((t * 0.85) % 1) * 0.5;
       };
       return g;
     },
 
     flood_radar_mast(spec, m) {
       const g = new THREE.Group();
-      // Rippled river water base + staff gauge
       add(g, new THREE.CylinderGeometry(1.5, 1.5, 0.08, 36), m.water, [0, -1.15, 0]);
       add(g, new THREE.BoxGeometry(0.16, 1.35, 0.06), m.white, [-0.55, -0.52, 0.25]);
-      // Galvanized hydrological mast + cantilevered radar horn
       add(g, new THREE.CylinderGeometry(0.08, 0.11, 2.5, 16), m.steel, [-0.35, 0.1, 0]);
-      add(g, new THREE.BoxGeometry(0.45, 0.55, 0.35), m.chassis, [-0.35, 0.35, 0.2]);
+      add(g, bevelBox(0.45, 0.55, 0.35, 0.03), m.chassis, [-0.35, 0.35, 0.2]);
       add(g, new THREE.BoxGeometry(0.95, 0.05, 0.65), m.solar, [-0.35, 1.35, 0], [0.35, 0, 0]);
       add(g, new THREE.BoxGeometry(1.05, 0.09, 0.12), m.steel, [0.18, 0.98, 0]);
-      add(g, new THREE.ConeGeometry(0.22, 0.32, 20, 1, true), m.copper, [0.65, 0.78, 0], [Math.PI, 0, 0]);
+      latheCone(g, 0.06, 0.24, 0.32, m.copper, [0.65, 0.78, 0], [Math.PI, 0, 0], 0.55);
       const ping = add(g, new THREE.TorusGeometry(0.32, 0.022, 8, 32), m.accent, [0.65, 0.45, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
         const p = (t * 1.1) % 1;
@@ -892,13 +989,11 @@ window.BFModels = (() => {
 
     tsunami_buoy(spec, m) {
       const g = new THREE.Group();
-      // Surface discus float + strobe mast
       add(g, new THREE.CylinderGeometry(0.95, 0.65, 0.26, 28), m.gold, [0, 0.55, 0]);
       add(g, new THREE.CylinderGeometry(0.14, 0.14, 0.68, 16), m.chassis, [0, 0.95, 0]);
       const beacon = add(g, new THREE.SphereGeometry(0.09, 14, 10), m.warn, [0, 1.34, 0]);
-      // Mooring tether descending to seafloor BPR capsule
       tube(g, [[0, 0.4, 0], [0.08, -0.25, 0.05], [-0.04, -0.85, -0.04], [0, -1.25, 0]], 0.03, m.steel, 18);
-      add(g, new THREE.BoxGeometry(1.15, 0.22, 0.95), m.dark, [0, -1.35, 0]);
+      add(g, bevelBox(1.15, 0.22, 0.95, 0.04), m.dark, [0, -1.35, 0]);
       add(g, new THREE.CylinderGeometry(0.24, 0.24, 0.45, 20), m.chassis, [0, -1.12, 0]);
       const sonar = add(g, new THREE.TorusGeometry(0.52, 0.02, 8, 36), m.accent2, [0, -0.75, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
@@ -913,17 +1008,17 @@ window.BFModels = (() => {
 
     sar_hexacopter(spec, m) {
       const g = new THREE.Group();
-      add(g, new THREE.CylinderGeometry(0.52, 0.42, 0.26, 6), m.chassis, [0, 0.35, 0]);
+      add(g, new THREE.CylinderGeometry(0.52, 0.42, 0.26, 6), m.carbon, [0, 0.35, 0]);
+      add(g, new THREE.CylinderGeometry(0.38, 0.38, 0.08, 6), m.chassis, [0, 0.50, 0]);
       const rotors = [];
       for (let i = 0; i < 6; i++) {
         const ang = (i * Math.PI * 2) / 6;
         const rx = Math.cos(ang) * 1.25, rz = Math.sin(ang) * 1.25;
-        tube(g, [[Math.cos(ang) * 0.42, 0.35, Math.sin(ang) * 0.42], [rx, 0.48, rz]], 0.045, m.dark, 6);
+        tube(g, [[Math.cos(ang) * 0.42, 0.35, Math.sin(ang) * 0.42], [rx, 0.48, rz]], 0.045, m.carbon, 6);
         rotors.push(rotorAssembly(g, [rx, 0.54, rz], 0.85, m));
       }
-      // Dual EO/IR thermal turret + searchlight
-      const turret = lensPod(g, m.dark, m.copper, m.warn, 0.22, 0.28, [0, 0.04, 0.35], [0.42, 0, 0]);
-      lensPod(g, m.chassis, m.glass, m.accent, 0.16, 0.22, [0, -0.04, -0.25], [0.75, 0, 0]);
+      const turret = lensPod(g, m.dark, m.optics, m.warn, 0.22, 0.28, [0, 0.04, 0.35], [0.42, 0, 0]);
+      lensPod(g, m.chassis, m.optics, m.accent, 0.16, 0.22, [0, -0.04, -0.25], [0.75, 0, 0]);
       g.userData.anim = t => {
         rotors.forEach((r, i) => { r.rotation.y = t * 32 * (i % 2 ? 1 : -1); });
         turret.rotation.y = Math.sin(t * 1.1) * 0.55;
@@ -934,22 +1029,15 @@ window.BFModels = (() => {
 
     cubesat_observer(spec, m) {
       const g = new THREE.Group();
-      // 3U/6U gold MLI spacecraft bus
-      add(g, new THREE.BoxGeometry(0.88, 0.88, 1.38), m.gold, [0, 0, 0]);
-      add(g, new THREE.BoxGeometry(0.94, 0.94, 0.14), m.chassis, [0, 0, 0.62]);
-      add(g, new THREE.BoxGeometry(0.94, 0.94, 0.14), m.chassis, [0, 0, -0.62]);
-      // High-aperture optical Earth-observation baffle
-      lensPod(g, m.dark, m.glass, m.accent2, 0.34, 0.42, [0, 0, 0.86]);
-      // Deployable solar wings
+      add(g, bevelBox(0.88, 0.88, 1.38, 0.04), m.gold, [0, 0, 0]);
+      add(g, bevelBox(0.94, 0.94, 0.14, 0.02), m.chassis, [0, 0, 0.62]);
+      add(g, bevelBox(0.94, 0.94, 0.14, 0.02), m.chassis, [0, 0, -0.62]);
+      lensPod(g, m.carbon, m.optics, m.accent2, 0.34, 0.42, [0, 0, 0.86]);
       for (const sx of [-1, 1]) {
         add(g, new THREE.BoxGeometry(0.18, 0.06, 0.16), m.steel, [sx * 0.54, 0, 0]);
-        const wing = add(g, new THREE.BoxGeometry(1.75, 0.04, 0.86), m.solar, [sx * 1.48, 0, 0]);
-        for (let k = -1; k <= 1; k++) {
-          add(wing, new THREE.BoxGeometry(0.02, 0.05, 0.86), m.steel, [k * 0.55, 0, 0]);
-        }
+        add(g, new THREE.BoxGeometry(1.75, 0.04, 0.86), m.solar, [sx * 1.48, 0, 0]);
       }
-      // S-band dish + telemetry LED
-      add(g, new THREE.SphereGeometry(0.32, 20, 12, 0, Math.PI * 2, 0, 1.15), m.white, [0, 0.62, -0.15], [Math.PI, 0, 0]);
+      latheCone(g, 0.04, 0.32, 0.22, m.white, [0, 0.62, -0.15], [Math.PI, 0, 0], 0.5);
       add(g, new THREE.SphereGeometry(0.06, 10, 8), m.accent, [0, 0.48, 0.52]);
       g.userData.anim = t => { g.rotation.y = t * 0.38; g.rotation.x = 0.25 + Math.sin(t * 0.6) * 0.08; };
       return g;
@@ -957,10 +1045,9 @@ window.BFModels = (() => {
 
     hsm_vault(spec, m) {
       const g = new THREE.Group();
-      // Milled titanium tamper-evident enclosure
-      add(g, new THREE.BoxGeometry(1.95, 1.45, 1.55), m.chassis, [0, -0.1, 0]);
+      add(g, bevelBox(1.95, 1.45, 1.55, 0.08), m.chassis, [0, -0.1, 0]);
       finStack(g, 7, 0.045, 1.25, 1.45, 0.25, m.steel, [0, -0.1, 0]);
-      // Recessed cryptographic key-matrix core
+      add(g, new THREE.BoxGeometry(1.3, 0.9, 0.04), m.pcb, [0, -0.1, -0.78]);
       const core = add(g, new THREE.OctahedronGeometry(0.42, 0), m.accent, [0, 0.05, 0.82]);
       const shield = add(g, new THREE.TorusGeometry(0.62, 0.045, 12, 36), m.gold, [0, 0.05, 0.82]);
       const ring2 = add(g, new THREE.TorusGeometry(1.38, 0.025, 8, 64), m.accent2, [0, -0.1, 0], [Math.PI / 2.4, 0, 0]);
@@ -982,9 +1069,9 @@ window.BFModels = (() => {
         const rg = new THREE.Group();
         rg.rotation.set(i * 0.9 + 0.4, i * 0.6, 0.3);
         add(rg, new THREE.TorusGeometry(1.25 + i * 0.22, 0.022, 8, 56), m.steel);
-        const bead = add(rg, new THREE.SphereGeometry(0.085, 12, 10), i === 2 ? m.warn : m.accent, [1.25 + i * 0.22, 0, 0]);
+        add(rg, new THREE.SphereGeometry(0.085, 12, 10), i === 2 ? m.warn : m.accent, [1.25 + i * 0.22, 0, 0]);
         g.add(rg);
-        rings.push({ rg, bead, i });
+        rings.push({ rg, i });
       }
       g.userData.anim = t => {
         prism.rotation.y = t * 0.55;
@@ -995,11 +1082,10 @@ window.BFModels = (() => {
 
     audio_spectrogram_rig(spec, m) {
       const g = new THREE.Group();
-      // Acoustic isolation desk + condenser mic
-      add(g, new THREE.BoxGeometry(2.6, 0.14, 1.65), m.dark, [0, -0.92, 0]);
+      add(g, bevelBox(2.6, 0.14, 1.65, 0.04), m.dark, [0, -0.92, 0]);
+      add(g, new THREE.BoxGeometry(1.1, 0.04, 1.1), m.pcb, [0.4, -0.84, 0]);
       add(g, new THREE.CylinderGeometry(0.14, 0.18, 0.52, 18), m.chassis, [-0.85, -0.58, 0.35]);
       add(g, new THREE.SphereGeometry(0.16, 18, 14), m.steel, [-0.85, -0.24, 0.35]);
-      // 3D FFT spectrogram bar matrix
       const bars = [];
       for (let ix = 0; ix < 6; ix++) {
         for (let iz = 0; iz < 4; iz++) {
@@ -1007,7 +1093,6 @@ window.BFModels = (() => {
           bars.push({ b, ix, iz });
         }
       }
-      // Sweeping phase-continuity scanner plane
       const scanner = add(g, new THREE.BoxGeometry(0.03, 1.1, 1.35), m.warn, [0.3, -0.25, 0]);
       g.userData.anim = t => {
         bars.forEach(({ b, ix, iz }) => {
@@ -1024,9 +1109,8 @@ window.BFModels = (() => {
       const g = new THREE.Group();
       const slate = new THREE.Group();
       slate.rotation.x = -0.35;
-      add(slate, new THREE.BoxGeometry(2.45, 0.16, 1.65), m.chassis, [0, 0, 0]);
+      add(slate, bevelBox(2.45, 0.16, 1.65, 0.05), m.chassis, [0, 0, 0]);
       add(slate, new THREE.BoxGeometry(2.05, 0.04, 1.05), m.dark, [0, 0.09, -0.1]);
-      // Tactile piezo Braille pin matrix
       const pins = [];
       for (let r = 0; r < 4; r++) {
         for (let c = 0; c < 10; c++) {
@@ -1034,15 +1118,11 @@ window.BFModels = (() => {
           pins.push({ pin, r, c });
         }
       }
-      // Navigation rocker keys
-      for (const sx of [-0.65, 0, 0.65]) {
-        add(slate, new THREE.BoxGeometry(0.38, 0.06, 0.18), m.steel, [sx, 0.10, 0.62]);
-      }
+      for (const sx of [-0.65, 0, 0.65]) add(slate, bevelBox(0.38, 0.06, 0.18, 0.015), m.steel, [sx, 0.10, 0.62]);
       g.add(slate);
       g.userData.anim = t => {
         pins.forEach(({ pin, r, c }) => {
-          const up = Math.sin(t * 2.6 + c * 0.6 + r * 1.1) > 0 ? 0.05 : 0.0;
-          pin.position.y = 0.11 + up;
+          pin.position.y = 0.11 + (Math.sin(t * 2.6 + c * 0.6 + r * 1.1) > 0 ? 0.05 : 0.0);
         });
       };
       return g;
@@ -1050,14 +1130,11 @@ window.BFModels = (() => {
 
     ar_stem_workbench(spec, m) {
       const g = new THREE.Group();
-      // Optical breadboard lab bench + microcontroller tile
-      add(g, new THREE.BoxGeometry(2.65, 0.16, 1.85), m.chassis, [0, -0.78, 0]);
-      add(g, new THREE.BoxGeometry(0.88, 0.10, 0.64), m.solar, [-0.55, -0.64, 0.2]);
+      add(g, bevelBox(2.65, 0.16, 1.85, 0.04), m.chassis, [0, -0.78, 0]);
+      add(g, new THREE.BoxGeometry(0.95, 0.08, 0.72), m.pcb, [-0.55, -0.65, 0.2]);
       add(g, new THREE.BoxGeometry(0.26, 0.12, 0.26), m.dark, [-0.55, -0.56, 0.2]);
-      // Oscilloscope / AR prism projector
-      add(g, new THREE.BoxGeometry(0.72, 0.54, 0.45), m.white, [0.75, -0.44, -0.35]);
+      add(g, bevelBox(0.72, 0.54, 0.45, 0.04), m.white, [0.75, -0.44, -0.35]);
       add(g, new THREE.BoxGeometry(0.54, 0.34, 0.04), m.accent2, [0.75, -0.42, -0.11]);
-      // Floating holographic atom/wave prism
       const holo = new THREE.Group();
       holo.position.set(0, 0.35, 0);
       add(holo, new THREE.IcosahedronGeometry(0.34, 0), m.accent);
@@ -1074,11 +1151,9 @@ window.BFModels = (() => {
 
     sign_flex_glove(spec, m) {
       const g = new THREE.Group();
-      add(g, new THREE.BoxGeometry(1.05, 0.28, 0.92), m.chassis, [0, -0.25, 0]);
-      // Wrist IMU + BLE pod
-      add(g, new THREE.BoxGeometry(0.88, 0.32, 0.52), m.dark, [0, -0.32, -0.78]);
-      add(g, new THREE.BoxGeometry(0.32, 0.08, 0.26), m.accent, [0, -0.14, -0.78]);
-      // 4 dorsal fingers + flex-sensor strips
+      add(g, bevelBox(1.05, 0.28, 0.92, 0.06), m.carbon, [0, -0.25, 0]);
+      add(g, bevelBox(0.88, 0.32, 0.52, 0.05), m.chassis, [0, -0.32, -0.78]);
+      add(g, new THREE.BoxGeometry(0.45, 0.04, 0.34), m.pcb, [0, -0.14, -0.78]);
       const strips = [];
       [-0.36, -0.12, 0.12, 0.36].forEach((fx, i) => {
         const fg = new THREE.Group();
@@ -1088,12 +1163,9 @@ window.BFModels = (() => {
         g.add(fg);
         strips.push({ fg, i });
       });
-      // Thumb
       add(g, new THREE.CapsuleGeometry(0.085, 0.48, 6, 12), m.white, [0.68, -0.24, 0.22], [Math.PI / 2, 0, -0.65]);
       g.userData.anim = t => {
-        strips.forEach(({ fg, i }) => {
-          fg.rotation.x = Math.max(0, Math.sin(t * 2.0 + i * 0.55)) * 0.65;
-        });
+        strips.forEach(({ fg, i }) => { fg.rotation.x = Math.max(0, Math.sin(t * 2.0 + i * 0.55)) * 0.65; });
       };
       return g;
     },
@@ -1101,23 +1173,13 @@ window.BFModels = (() => {
     ocean_skimmer(spec, m) {
       const g = new THREE.Group();
       add(g, new THREE.CylinderGeometry(1.85, 1.85, 0.06, 36), m.water, [0, -0.45, 0]);
-      for (const sx of [-0.72, 0.72]) {
-        add(g, new THREE.CapsuleGeometry(0.20, 1.85, 8, 16), m.gold, [sx, -0.32, 0], [Math.PI / 2, 0, 0]);
-      }
-      // Inclined conveyor belt & debris hopper
+      for (const sx of [-0.72, 0.72]) add(g, new THREE.CapsuleGeometry(0.20, 1.85, 8, 16), m.gold, [sx, -0.32, 0], [Math.PI / 2, 0, 0]);
       add(g, new THREE.BoxGeometry(0.95, 0.12, 1.35), m.dark, [0, -0.08, 0.32], [-0.42, 0, 0]);
-      add(g, new THREE.BoxGeometry(1.05, 0.52, 0.88), m.chassis, [0, 0.06, -0.58]);
-      // Solar roof canopy
+      add(g, bevelBox(1.05, 0.52, 0.88, 0.04), m.chassis, [0, 0.06, -0.58]);
       add(g, new THREE.BoxGeometry(1.55, 0.06, 1.65), m.solar, [0, 0.75, -0.15]);
-      for (const sx of [-0.68, 0.68]) {
-        for (const sz of [-0.75, 0.45]) {
-          add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.85, 10), m.steel, [sx, 0.3, sz]);
-        }
-      }
+      for (const sx of [-0.68, 0.68]) for (const sz of [-0.75, 0.45]) add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.85, 10), m.steel, [sx, 0.3, sz]);
       const slats = [];
-      for (let i = 0; i < 4; i++) {
-        slats.push(add(g, new THREE.BoxGeometry(0.88, 0.05, 0.06), m.accent, [0, 0, 0], [-0.42, 0, 0]));
-      }
+      for (let i = 0; i < 4; i++) slats.push(add(g, new THREE.BoxGeometry(0.88, 0.05, 0.06), m.accent, [0, 0, 0], [-0.42, 0, 0]));
       g.userData.anim = t => {
         slats.forEach((s, i) => {
           const u = ((t * 0.6 + i * 0.25) % 1) - 0.5;
@@ -1132,7 +1194,6 @@ window.BFModels = (() => {
       const g = new THREE.Group();
       add(g, new THREE.CylinderGeometry(0.88, 0.94, 0.45, 28), m.chassis, [0, -1.05, 0]);
       add(g, new THREE.CylinderGeometry(0.32, 0.36, 2.2, 24), m.white, [0, 0.2, 0]);
-      // Tiered plant pods
       const tiers = spec.variant.arrayCount + 1;
       for (let t = 0; t < tiers; t++) {
         const y = -0.55 + t * 0.45;
@@ -1140,10 +1201,9 @@ window.BFModels = (() => {
           const ang = (k * Math.PI) / 2 + t * 0.45;
           const px = Math.cos(ang) * 0.38, pz = Math.sin(ang) * 0.38;
           add(g, new THREE.CylinderGeometry(0.11, 0.08, 0.22, 14), m.dark, [px, y, pz], [Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55]);
-          add(g, new THREE.IcosahedronGeometry(0.16, 1), m.foliage, [px * 1.32, y + 0.1, pz * 1.32]);
+          cropRosette(g, [px * 1.32, y + 0.08, pz * 1.32], m.foliage, 1.0);
         }
       }
-      // Full-spectrum LED halo ring
       const halo = add(g, new THREE.TorusGeometry(0.82, 0.045, 12, 48), m.accent, [0, 1.35, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
         g.rotation.y = t * 0.28;
@@ -1154,26 +1214,23 @@ window.BFModels = (() => {
 
     waste_sorting_arm(spec, m) {
       const g = new THREE.Group();
-      // Conveyor belt
-      add(g, new THREE.BoxGeometry(2.9, 0.16, 0.85), m.dark, [0, -0.82, 0.65]);
-      // Pedestal + 6-DOF robot arm
+      add(g, bevelBox(2.9, 0.16, 0.85, 0.03), m.dark, [0, -0.82, 0.65]);
       add(g, new THREE.CylinderGeometry(0.34, 0.42, 0.35, 24), m.steel, [0, -0.75, -0.45]);
       const waist = new THREE.Group();
       waist.position.set(0, -0.52, -0.45);
       add(waist, new THREE.CylinderGeometry(0.24, 0.28, 0.35, 20), m.gold);
       const shoulder = new THREE.Group();
       shoulder.position.set(0, 0.18, 0);
-      add(shoulder, new THREE.BoxGeometry(0.22, 1.05, 0.22), m.chassis, [0, 0.52, 0]);
+      add(shoulder, bevelBox(0.22, 1.05, 0.22, 0.03), m.chassis, [0, 0.52, 0]);
       const elbow = new THREE.Group();
       elbow.position.set(0, 1.02, 0);
       add(elbow, new THREE.SphereGeometry(0.14, 16, 12), m.steel);
-      add(elbow, new THREE.BoxGeometry(0.16, 0.88, 0.16), m.white, [0, 0.44, 0]);
+      add(elbow, bevelBox(0.16, 0.88, 0.16, 0.02), m.white, [0, 0.44, 0]);
       add(elbow, new THREE.BoxGeometry(0.32, 0.08, 0.22), m.accent2, [0, 0.90, 0]);
       shoulder.add(elbow);
       waist.add(shoulder);
       g.add(waist);
-      // Overhead optical scanner arch
-      add(g, new THREE.BoxGeometry(0.85, 0.14, 0.28), m.chassis, [0.95, 0.22, 0.65]);
+      lensPod(g, m.chassis, m.optics, m.accent, 0.16, 0.24, [0.95, 0.22, 0.65], [Math.PI / 2, 0, 0]);
       add(g, new THREE.CylinderGeometry(0.05, 0.28, 0.85, 18), m.phys(spec.variant.accentHex, 0, 0.2, { transparent: true, opacity: 0.18 }), [0.95, -0.25, 0.65]);
       g.userData.anim = t => {
         waist.rotation.y = Math.sin(t * 0.9) * 0.85;
@@ -1185,19 +1242,17 @@ window.BFModels = (() => {
 
     biogas_digester(spec, m) {
       const g = new THREE.Group();
-      // Cutaway cylindrical digester tank + hemispherical gas dome
       add(g, new THREE.CylinderGeometry(1.12, 1.15, 1.05, 32, 1, true, 0.35, Math.PI * 1.55), m.chassis, [0, -0.45, 0]);
       add(g, new THREE.CylinderGeometry(1.02, 1.02, 0.55, 28), m.soil, [0, -0.68, 0]);
       const dome = add(g, new THREE.SphereGeometry(1.10, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5), m.white, [0, 0.06, 0]);
-      // Internal agitator paddle
       const mixer = new THREE.Group();
       mixer.position.set(0, -0.45, 0);
       add(mixer, new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), m.steel);
       add(mixer, new THREE.BoxGeometry(1.45, 0.16, 0.05), m.copper, [0, -0.25, 0]);
       g.add(mixer);
-      // Feedstock inlet chute + H2S scrubber tower
       add(g, new THREE.CylinderGeometry(0.18, 0.24, 0.85, 16), m.steel, [-1.32, -0.15, 0], [0, 0, -0.35]);
       add(g, new THREE.CylinderGeometry(0.24, 0.24, 1.35, 20), m.copper, [1.45, -0.3, 0]);
+      tube(g, [[0.85, 0.35, 0], [1.18, 0.45, 0], [1.45, 0.35, 0]], 0.04, m.steel, 12);
       add(g, new THREE.SphereGeometry(0.08, 12, 10), m.accent, [1.45, 0.45, 0]);
       g.userData.anim = t => {
         mixer.rotation.y = t * 1.4;
@@ -1224,25 +1279,19 @@ window.BFModels = (() => {
       }
       g.userData.anim = t => {
         g.rotation.y = t * 0.42;
-        nodes.forEach(({ n, flagged }) => {
-          if (flagged) n.scale.setScalar(1.0 + Math.sin(t * 5) * 0.22);
-        });
+        nodes.forEach(({ n, flagged }) => { if (flagged) n.scale.setScalar(1.0 + Math.sin(t * 5) * 0.22); });
       };
       return g;
     },
 
     warehouse_amr(spec, m) {
       const g = new THREE.Group();
-      // Floor grid plate
       add(g, new THREE.BoxGeometry(3.2, 0.06, 2.6), m.dark, [0, -0.78, 0]);
-      // AMR chassis + safety light perimeter
-      add(g, new THREE.BoxGeometry(1.75, 0.36, 1.35), m.chassis, [0, -0.45, 0]);
+      add(g, bevelBox(1.75, 0.36, 1.35, 0.06), m.chassis, [0, -0.45, 0]);
       add(g, new THREE.BoxGeometry(1.80, 0.05, 1.40), m.accent, [0, -0.34, 0]);
-      // Scissor-lift pallet deck
-      const deck = add(g, new THREE.BoxGeometry(1.45, 0.12, 1.15), m.gold, [0, 0.05, 0]);
-      add(g, new THREE.BoxGeometry(0.95, 0.48, 0.85), m.white, [0, 0.36, 0]);
-      // Top spinning 3D LiDAR puck + stereo cam bar
-      const lidar = add(g, new THREE.CylinderGeometry(0.16, 0.18, 0.18, 20), m.dark, [0.72, -0.18, 0]);
+      const deck = add(g, bevelBox(1.45, 0.12, 1.15, 0.03), m.gold, [0, 0.05, 0]);
+      add(g, bevelBox(0.95, 0.48, 0.85, 0.04), m.white, [0, 0.36, 0]);
+      const lidar = add(g, new THREE.CylinderGeometry(0.16, 0.18, 0.18, 20), m.carbon, [0.72, -0.18, 0]);
       add(lidar, new THREE.TorusGeometry(0.17, 0.02, 8, 24), m.accent2, [0, 0, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
         lidar.rotation.y = t * 7.5;
@@ -1253,21 +1302,17 @@ window.BFModels = (() => {
 
     pipeline_acoustic_node(spec, m) {
       const g = new THREE.Group();
-      // Pressurized flanged water main pipe
       add(g, new THREE.CylinderGeometry(0.45, 0.45, 3.1, 32), m.steel, [0, -0.25, 0], [0, 0, Math.PI / 2]);
-      for (const sx of [-1.42, 1.42]) {
-        add(g, new THREE.CylinderGeometry(0.62, 0.62, 0.14, 28), m.chassis, [sx, -0.25, 0], [0, 0, Math.PI / 2]);
-      }
-      // Clamp-on piezoelectric acoustic sensor collars
+      for (const sx of [-1.42, 1.42]) add(g, new THREE.CylinderGeometry(0.62, 0.62, 0.14, 28), m.chassis, [sx, -0.25, 0], [0, 0, Math.PI / 2]);
       const clamps = spec.variant.arrayCount;
       for (let i = 0; i < clamps; i++) {
         const cx = -0.65 + i * (1.3 / Math.max(1, clamps - 1));
         add(g, new THREE.TorusGeometry(0.48, 0.06, 12, 32), m.copper, [cx, -0.25, 0], [0, Math.PI / 2, 0]);
         add(g, new THREE.CylinderGeometry(0.08, 0.08, 0.18, 14), m.accent2, [cx, 0.28, 0]);
       }
-      // Rugged ESP32/LoRa telemetry box above pipe + acoustic pulse rings
-      add(g, new THREE.BoxGeometry(0.75, 0.52, 0.45), m.chassis, [0, 0.72, 0]);
-      add(g, new THREE.CylinderGeometry(0.02, 0.03, 0.65, 10), m.dark, [0.28, 1.15, 0]);
+      add(g, bevelBox(0.75, 0.52, 0.45, 0.04), m.chassis, [0, 0.72, 0]);
+      add(g, new THREE.BoxGeometry(0.54, 0.36, 0.04), m.pcb, [0, 0.72, 0.23]);
+      add(g, new THREE.CylinderGeometry(0.02, 0.03, 0.65, 10), m.carbon, [0.28, 1.15, 0]);
       const pulse = add(g, new THREE.TorusGeometry(0.54, 0.025, 8, 36), m.accent, [0, -0.25, 0], [0, Math.PI / 2, 0]);
       g.userData.anim = t => {
         const p = (t * 1.3) % 1;
@@ -1279,17 +1324,13 @@ window.BFModels = (() => {
 
     eeg_bci_headset(spec, m) {
       const g = new THREE.Group();
-      // Translucent cranial phantom
       add(g, new THREE.SphereGeometry(0.88, 28, 22), m.glass, [0, -0.08, 0]);
-      // Curved dry-electrode BCI headband
-      add(g, new THREE.TorusGeometry(0.92, 0.065, 12, 42, Math.PI * 1.25), m.chassis, [0, 0.02, 0], [0, 0, -Math.PI * 0.12]);
+      add(g, new THREE.TorusGeometry(0.92, 0.065, 12, 42, Math.PI * 1.25), m.carbon, [0, 0.02, 0], [0, 0, -Math.PI * 0.12]);
       add(g, new THREE.TorusGeometry(0.92, 0.055, 12, 42, Math.PI), m.chassis, [0, 0.05, 0], [Math.PI / 2, 0, 0]);
-      // 8 EEG dry electrodes
       const electrodes = [];
       for (let i = 0; i < 8; i++) {
         const ang = (i / 8) * Math.PI * 2;
-        const e = add(g, new THREE.CylinderGeometry(0.08, 0.08, 0.12, 14), m.gold, [Math.cos(ang) * 0.90, 0.18 + Math.sin(ang * 2) * 0.12, Math.sin(ang) * 0.90]);
-        electrodes.push(e);
+        electrodes.push(add(g, new THREE.CylinderGeometry(0.08, 0.08, 0.12, 14), m.gold, [Math.cos(ang) * 0.90, 0.18 + Math.sin(ang * 2) * 0.12, Math.sin(ang) * 0.90]));
       }
       const wave = add(g, new THREE.TorusGeometry(0.65, 0.024, 8, 48), m.accent, [0, 1.05, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
@@ -1302,12 +1343,9 @@ window.BFModels = (() => {
 
     smart_safety_helmet(spec, m) {
       const g = new THREE.Group();
-      // Hard-hat / welding shell dome + brim
       add(g, new THREE.SphereGeometry(0.95, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), m.gold, [0, -0.05, 0]);
-      add(g, new THREE.CylinderGeometry(1.04, 1.08, 0.08, 28), m.chassis, [0, -0.14, 0.06]);
-      // Conformal RF / UWB antenna strip along crown
+      add(g, new THREE.CylinderGeometry(1.04, 1.08, 0.08, 28), m.carbon, [0, -0.14, 0.06]);
       add(g, new THREE.TorusGeometry(0.97, 0.045, 10, 32, Math.PI * 0.8), m.accent2, [0, -0.04, 0], [0, Math.PI / 2, 0.3]);
-      // Flip-down HUD visor + gas/arc sensor pod
       add(g, new THREE.CylinderGeometry(0.92, 0.90, 0.44, 24, 1, true, -0.95, 1.9), m.smoke, [0, -0.35, 0.1]);
       const beacon = add(g, new THREE.BoxGeometry(0.32, 0.14, 0.12), m.accent, [0, 0.12, -0.96]);
       g.userData.anim = t => { beacon.material.emissiveIntensity = 1.1 + Math.sin(t * 4.2) * 0.7; };
@@ -1316,11 +1354,9 @@ window.BFModels = (() => {
 
     water_quality_analyzer(spec, m) {
       const g = new THREE.Group();
-      // Rugged handheld spectrophotometer / strip-reader body
-      add(g, new THREE.BoxGeometry(1.55, 0.42, 2.15), m.chassis, [0, -0.35, 0]);
+      add(g, bevelBox(1.55, 0.42, 2.15, 0.06), m.chassis, [0, -0.35, 0]);
       add(g, new THREE.BoxGeometry(1.22, 0.06, 0.85), m.dark, [0, -0.12, -0.45]);
-      add(g, new THREE.BoxGeometry(1.12, 0.04, 0.72), m.accent2, [0, -0.09, -0.45]);
-      // Optical cuvette well + reagent vials
+      add(g, new THREE.BoxGeometry(1.12, 0.04, 0.72), m.pcb, [0, -0.09, -0.45]);
       add(g, new THREE.CylinderGeometry(0.28, 0.28, 0.36, 24), m.steel, [0, -0.04, 0.48]);
       add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.58, 20), m.water, [0, 0.12, 0.48]);
       const laser = add(g, new THREE.CylinderGeometry(0.03, 0.03, 0.95, 10), m.accent, [0, 0.12, 0.48], [0, 0, Math.PI / 2]);
@@ -1330,13 +1366,11 @@ window.BFModels = (() => {
 
     pothole_dashcam_rig(spec, m) {
       const g = new THREE.Group();
-      // Asphalt road slice with depression grid
       add(g, new THREE.BoxGeometry(3.1, 0.18, 1.85), m.dark, [0, -0.88, 0]);
       add(g, new THREE.TorusGeometry(0.45, 0.04, 10, 28), m.warn, [0.25, -0.78, 0], [Math.PI / 2, 0, 0]);
-      // Overhead windshield dashcam + 6-DOF IMU bar
-      add(g, new THREE.BoxGeometry(1.25, 0.32, 0.42), m.chassis, [0, 0.68, -0.25]);
-      lensPod(g, m.dark, m.smoke, m.accent2, 0.14, 0.22, [-0.32, 0.68, 0.04], [0.45, 0, 0]);
-      lensPod(g, m.dark, m.smoke, m.accent, 0.14, 0.22, [0.32, 0.68, 0.04], [0.45, 0, 0]);
+      add(g, bevelBox(1.25, 0.32, 0.42, 0.04), m.chassis, [0, 0.68, -0.25]);
+      lensPod(g, m.carbon, m.optics, m.accent2, 0.14, 0.22, [-0.32, 0.68, 0.04], [0.45, 0, 0]);
+      lensPod(g, m.carbon, m.optics, m.accent, 0.14, 0.22, [0.32, 0.68, 0.04], [0.45, 0, 0]);
       const scan = add(g, new THREE.ConeGeometry(0.95, 1.45, 24, 1, true), m.phys(spec.variant.accentHex, 0, 0.2, { transparent: true, opacity: 0.14, side: THREE.DoubleSide }), [0.15, -0.05, 0.15]);
       g.userData.anim = t => { scan.rotation.y = t * 1.4; };
       return g;
@@ -1344,7 +1378,6 @@ window.BFModels = (() => {
 
     quantum_cryo_core(spec, m) {
       const g = new THREE.Group();
-      // Multi-stage gold-plated dilution refrigerator chandelier
       const stages = [1.05, 0.85, 0.65, 0.45];
       stages.forEach((rad, i) => {
         const y = 0.92 - i * 0.56;
@@ -1356,7 +1389,6 @@ window.BFModels = (() => {
           }
         }
       });
-      // Superconducting qubit processor die at mixing chamber
       const qpu = add(g, new THREE.OctahedronGeometry(0.26, 0), m.accent, [0, -1.08, 0]);
       const halo = add(g, new THREE.TorusGeometry(0.52, 0.022, 8, 40), m.accent2, [0, -1.08, 0], [Math.PI / 2, 0, 0]);
       g.userData.anim = t => {
@@ -1367,18 +1399,17 @@ window.BFModels = (() => {
     },
   };
 
-  // ── Per-Problem Instrumentation & Bounding Normalization ────────────────────────────
+  // ── Calibrated Moonstone (#4C9DB0) & Vanilla Gold (#FFEBAF) Plinth & Instrumentation ─
   function attachInstrumentation(group, spec, mats) {
     const v = spec.variant;
-    // Grounded engineering calibration ring OR orbital telemetry halo
     if (spec.grounded) {
-      const ring = add(group, new THREE.TorusGeometry(1.55, 0.018, 8, 64), mats.dark, [0, -1.52, 0], [Math.PI / 2, 0, 0]);
+      const ring = add(group, new THREE.TorusGeometry(1.56, 0.022, 10, 64), mats.moon, [0, -1.52, 0], [Math.PI / 2, 0, 0]);
+      add(group, new THREE.TorusGeometry(1.44, 0.012, 8, 64), mats.gold, [0, -1.53, 0], [Math.PI / 2, 0, 0]);
       for (let i = 0; i < v.arrayCount; i++) {
         const ang = (i / v.arrayCount) * Math.PI * 2 + 0.35;
-        add(ring, new THREE.SphereGeometry(0.045, 10, 8), mats.accent, [Math.cos(ang) * 1.55, Math.sin(ang) * 1.55, 0]);
+        add(ring, new THREE.SphereGeometry(0.045, 10, 8), mats.accent, [Math.cos(ang) * 1.56, Math.sin(ang) * 1.56, 0]);
       }
     }
-    // Skill-derived peripheral module on a clean corner mount
     if (v.modules.includes('rf_whip') && !['lora_soil_tower', 'pipeline_acoustic_node', 'usv_buoy'].includes(spec.archetype)) {
       add(group, new THREE.CylinderGeometry(0.016, 0.024, 0.55, 8), mats.steel, [1.28, -1.25, -0.75]);
       add(group, new THREE.SphereGeometry(0.04, 10, 8), mats.accent2, [1.28, -0.96, -0.75]);
@@ -1396,8 +1427,7 @@ window.BFModels = (() => {
     box.getSize(size);
     box.getCenter(center);
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    const targetSpan = 3.25;
-    const scale = targetSpan / maxDim;
+    const scale = 3.25 / maxDim;
 
     const wrapper = new THREE.Group();
     group.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
@@ -1407,21 +1437,21 @@ window.BFModels = (() => {
     return wrapper;
   }
 
-  // ── PMREM Studio Reflection Environment (with clean target disposal) ────────────────
+  // ── PMREM Studio Reflection Environment ─────────────────────────────────────────────
   function createStudioEnv(renderer) {
     const envScene = new THREE.Scene();
     const skyGeo = new THREE.SphereGeometry(20, 24, 12);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.02,0.03,0.08), vec3(0.32,0.44,0.78), smoothstep(-0.25, 1.0, h)), 1.0); }',
+      fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.02,0.06,0.09), vec3(0.28,0.48,0.62), smoothstep(-0.25, 1.0, h)), 1.0); }',
     });
     envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
     const panels = [
-      [8, 6, 6, 0xffd9a0, 9],
-      [-9, 3, 4, 0x9ed0ff, 6],
-      [0, -8, -6, 0xffb35c, 3.5],
+      [8, 6, 6, 0xffebaf, 9],
+      [-9, 3, 4, 0x7cc5d6, 6],
+      [0, -8, -6, 0x4c9db0, 3.5],
     ];
     const tmpGeo = [], tmpMat = [];
     for (const [x, y, z, c, s] of panels) {
@@ -1503,7 +1533,7 @@ window.BFModels = (() => {
       if (obj.material) {
         const list = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mat of list) {
-          for (const key of ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'emissiveMap', 'alphaMap']) {
+          for (const key of ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'emissiveMap', 'alphaMap', 'bumpMap']) {
             if (mat[key] && mat[key].dispose) mat[key].dispose();
           }
           mat.dispose();
@@ -1551,18 +1581,19 @@ window.BFModels = (() => {
 
     const studioEnv = createStudioEnv(renderer);
     scene.environment = studioEnv.texture;
-    scene.add(new THREE.HemisphereLight(0xaec8ff, 0x1a1410, 0.45));
-    const keyLight = new THREE.DirectionalLight(0xfff2de, 2.2);
+    scene.add(new THREE.HemisphereLight(0x9ed8e6, 0x16120c, 0.48));
+    const keyLight = new THREE.DirectionalLight(0xfff3d6, 2.25);
     keyLight.position.set(4.5, 5.5, 5.0);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x66a3ff, 1.7);
+    const rimLight = new THREE.DirectionalLight(0x4c9db0, 1.85);
     rimLight.position.set(-5.0, 2.5, -4.5);
     scene.add(rimLight);
-    const bounceLight = new THREE.DirectionalLight(0xffb35c, 0.55);
+    const bounceLight = new THREE.DirectionalLight(0xffebaf, 0.60);
     bounceLight.position.set(0, -4.0, 3.0);
     scene.add(bounceLight);
 
-    const mats = makeMats(spec);
+    const texLib = createTextureLibrary();
+    const mats = makeMats(spec, texLib);
     const builder = BUILDERS[spec.archetype] || BUILDERS.ar_stem_workbench;
     let rawAssembly = builder(spec, mats);
     attachInstrumentation(rawAssembly, spec, mats);
@@ -1586,6 +1617,8 @@ window.BFModels = (() => {
             metalness: Math.max(0.75, spec.variant.metalness),
             roughness: 0.24,
             clearcoat: 0.55,
+            bumpMap: texLib.brushed || null,
+            bumpScale: 0.012,
           });
           const stlMesh = new THREE.Mesh(stlGeo, stlMat);
           stlMesh.scale.setScalar(1.55);
@@ -1605,7 +1638,7 @@ window.BFModels = (() => {
 
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(2.5, 48),
-      new THREE.MeshBasicMaterial({ color: spec.variant.accentHex, transparent: true, opacity: 0.065 })
+      new THREE.MeshBasicMaterial({ color: 0x4c9db0, transparent: true, opacity: 0.075 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -1.78;
@@ -1716,6 +1749,7 @@ window.BFModels = (() => {
         hostEl.removeEventListener('wheel', onWheel);
         hostEl.removeEventListener('dblclick', onDblClick);
         disposeObject3D(scene);
+        texLib.dispose();
         studioEnv.dispose();
         renderer.dispose();
         try { renderer.forceContextLoss(); } catch (_) {}

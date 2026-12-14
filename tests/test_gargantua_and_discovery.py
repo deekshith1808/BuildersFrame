@@ -1,6 +1,8 @@
 import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -76,7 +78,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
             assert isinstance(data['elapsed_ms'], (int, float))
             assert len(data['problems']) >= 1
 
-        # 2. Mocked live GitHub/OpenAlex/Wikipedia responses -> live_web + persisted to SQLite + cache invalidated
+        # 2. Mocked live GitHub/OpenAlex/Wikipedia responses -> ephemeral save=False default vs explicit save=True
         def _fake_get(url, timeout=5.0, headers=None):
             if 'api.github.com' in url:
                 return ({
@@ -106,12 +108,31 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         _, h_hit, _ = dispatch_tornado(self.app, '/api/problems')
         assert h_hit.get('X-Cache') == 'HIT'
 
+        # 2a. Default call omits `save` -> ephemeral (save=False, saved_count=0, cache stays intact)
         with patch('backend.realtime_discovery._safe_http_get_json', side_effect=_fake_get):
             code, _, body = dispatch_tornado(
                 self.app,
                 '/api/discover/problems',
                 method='POST',
-                body=json.dumps({'query': 'solar mppt', 'domain': 'Renewable Energy', 'limit': 4, 'save': True}),
+                body=json.dumps({'query': 'solar mppt', 'domain': 'Renewable Energy', 'limit': 4}),
+            )
+            assert code == 200
+            ephemeral_data = json.loads(body)
+            assert ephemeral_data['source_mode'] == 'live_web'
+            assert ephemeral_data['saved_count'] == 0
+            assert len(ephemeral_data['problems']) >= 1
+
+        _, h_still_cached, b_still = dispatch_tornado(self.app, '/api/problems')
+        assert h_still_cached.get('X-Cache') == 'HIT'
+        assert json.loads(b_still)['count'] == 180
+
+        # 2b. Explicit save=True persists to SQLite and invalidates cache
+        with patch('backend.realtime_discovery._safe_http_get_json', side_effect=_fake_get):
+            code, _, body = dispatch_tornado(
+                self.app,
+                '/api/discover/problems',
+                method='POST',
+                body=json.dumps({'query': 'solar mppt inverter', 'domain': 'Renewable Energy', 'limit': 4, 'save': True}),
             )
             assert code == 200
             live_data = json.loads(body)
@@ -127,6 +148,49 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         # Empty query rejected cleanly
         code, _, _ = dispatch_tornado(self.app, '/api/discover/problems', method='POST', body='{}')
         assert code == 400
+
+    def test_discovery_query_validation_aliases_and_ephemeral_hackathons(self):
+        # 1. Invalid gibberish & off-topic problem queries -> HTTP 400 invalid_query + suggestions
+        for bad_q in ('asdfghjkl', 'pizza recipe'):
+            code, _, body = dispatch_tornado(
+                self.app,
+                '/api/discover/problems',
+                method='POST',
+                body=json.dumps({'query': bad_q}),
+            )
+            assert code == 400, f'Expected 400 for {bad_q}, got {code}'
+            data = json.loads(body)
+            assert data['status'] == 'invalid_query'
+            assert isinstance(data['suggestions'], list) and len(data['suggestions']) > 0
+
+        # 2. Gibberish city rejected with HTTP 400 invalid_query
+        code, _, body = dispatch_tornado(
+            self.app,
+            '/api/discover/hackathons',
+            method='POST',
+            body=json.dumps({'city': 'qqqqq'}),
+        )
+        assert code == 400
+        hbad = json.loads(body)
+        assert hbad['status'] == 'invalid_query'
+        assert len(hbad['suggestions']) > 0
+
+        # 3. City alias normalization (Madras -> Chennai, Bangalore -> Bengaluru) + ephemeral save=False default
+        assert realtime_discovery.validate_discovery_query('Madras', mode='hackathon')['normalized'] == 'Chennai'
+        assert realtime_discovery.validate_discovery_query('Bangalore', mode='hackathon')['normalized'] == 'Bengaluru'
+
+        with patch('backend.realtime_discovery._safe_http_get_json', return_value=(None, 'offline')):
+            code, _, body = dispatch_tornado(
+                self.app,
+                '/api/discover/hackathons',
+                method='POST',
+                body=json.dumps({'city': 'Madras', 'limit': 6}),
+            )
+            assert code == 200
+            h_res = json.loads(body)
+            assert h_res['city'] == 'Chennai'
+            assert h_res['saved_count'] == 0
+            assert len(h_res['hackathons']) >= 3
 
     def test_realtime_hackathon_discovery_and_location_resolve(self):
         # 1. Location resolve with Nominatim offline -> Haversine nearest-city fallback returns Chennai cleanly
@@ -161,14 +225,26 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
             assert any('chennai' in (h.get('city', '') + ' ' + h.get('location', '')).lower() for h in hdata['hackathons'])
 
     def test_ai_copilot_ask_traffic_metrics_and_health(self):
-        # 1. POST /api/ai-agent/ask with city & stack context (forced local_rag_engine for deterministic test)
-        with patch.dict(os.environ, {'GEMINI_API_KEY': '', 'OPENAI_API_KEY': ''}, clear=False):
+        # 0. GET /api/ai-agent/providers lists all 5 supported providers
+        code, _, pbody = dispatch_tornado(self.app, '/api/ai-agent/providers')
+        assert code == 200
+        pdata = json.loads(pbody)
+        assert pdata['status'] == 'success'
+        provider_ids = {p['id'] for p in pdata['providers']}
+        assert {'gemini', 'openai', 'groq', 'openrouter', 'anthropic'} <= provider_ids
+
+        # 1. Multi-turn POST /api/ai-agent/ask with history, city & stack context (forced local_rag_engine)
+        with patch.dict(os.environ, {'GEMINI_API_KEY': '', 'OPENAI_API_KEY': '', 'GROQ_API_KEY': '', 'OPENROUTER_API_KEY': '', 'ANTHROPIC_API_KEY': ''}, clear=False):
             code, _, body = dispatch_tornado(
                 self.app,
                 '/api/ai-agent/ask',
                 method='POST',
                 body=json.dumps({
                     'message': 'Suggest IoT solar or water problems and Chennai hackathons',
+                    'history': [
+                        {'role': 'user', 'content': 'We are a 4-member ECE + CS squad in Chennai.'},
+                        {'role': 'assistant', 'content': 'Got it — focusing on hardware/IoT + web stacks.'},
+                    ],
                     'context': {'city': 'Chennai', 'stack_ids': ['sih-1601']},
                 }),
             )
@@ -176,6 +252,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
             ai_res = json.loads(body)
             assert ai_res['status'] == 'success'
             assert ai_res['engine'] == 'local_rag_engine'
+            assert 'provider' in ai_res and 'model' in ai_res and 'setup_hint' in ai_res
             assert len(ai_res['reply']) > 20
             assert isinstance(ai_res['suggested_problems'], list) and len(ai_res['suggested_problems']) >= 1
             assert isinstance(ai_res['suggested_hackathons'], list)
@@ -268,21 +345,22 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
                 server.ENDPOINT_RATE_LIMITER.clear()
 
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=3 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=4 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=3',
+            '/cosmos.css?v=4',
             '/vendor/three.min.js',
-            '/gargantua-shaders.js?v=3',
-            '/gargantua-camera.js?v=3',
-            '/models.js?v=3',
-            '/cosmos.js?v=3',
+            '/gargantua-shaders.js?v=4',
+            '/gargantua-camera.js?v=4',
+            '/models.js?v=4',
+            '/cosmos.js?v=4',
+            'Bricolage+Grotesque',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua-shaders.js?v=3') < html.index('/cosmos.js?v=3')
-        assert html.index('/gargantua-camera.js?v=3') < html.index('/cosmos.js?v=3')
-        assert html.index('/models.js?v=3') < html.index('/cosmos.js?v=3')
+        assert html.index('/gargantua-shaders.js?v=4') < html.index('/cosmos.js?v=4')
+        assert html.index('/gargantua-camera.js?v=4') < html.index('/cosmos.js?v=4')
+        assert html.index('/models.js?v=4') < html.index('/cosmos.js?v=4')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
@@ -290,18 +368,21 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
 
         for req_id in (
             'space', 'intro', 'shotHud', 'skyToggle', 'chSearch', 'probLiveBar', 'discoverProbBtn',
+            'chSearchWarn', 'hkSearchWarn', 'chMore', 'hkMore', 'themeToggle',
             'locBar', 'gpsBtn', 'locStatus', 'cityInput', 'cityChips', 'discoverHackBtn',
-            'liveLoader', 'loaderCancel', 'aiDrawer', 'aiClose', 'aiEngineBadge', 'aiFeed',
-            'aiStarters', 'aiForm', 'aiInput', 'openAi', 'dBody',
+            'liveLoader', 'loaderCancel', 'aiDrawer', 'aiClose', 'aiEngineBadge', 'aiModelSelect',
+            'aiSetupNote', 'aiFeed', 'aiStarters', 'aiForm', 'aiInput', 'openAi', 'dBody',
         ):
             assert req_id in ids, f'Missing required ID in index.html: {req_id}'
 
-        # 2. Balanced braces in static/cosmos.css and required feature classes
+        # 2. Balanced braces in static/cosmos.css, Moonstone/Vanilla/Light tokens & required feature classes
         css = (ROOT_DIR / 'static' / 'cosmos.css').read_text(encoding='utf-8')
         css_clean = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
         css_clean = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', css_clean)
         assert css_clean.count('{') == css_clean.count('}')
-        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.model-caption'):
+        for token in ('#061116', '#FFEBAF', '#4C9DB0', '[data-theme="light"]'):
+            assert token in css, f'Missing theme token {token} in cosmos.css'
+        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.model-caption', '.load-more-btn', '.search-warn'):
             assert cls in css, f'Missing CSS rule {cls} in cosmos.css'
 
         # 3. Verify Gargantua shaders, camera shots A-F, 36+ BFModels archetypes, and cosmos.js hooks serve 200 OK
@@ -322,3 +403,118 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         cosmos_src = (ROOT_DIR / 'static' / 'cosmos.js').read_text(encoding='utf-8')
         for hook in ('createGargantuaPass', 'GargantuaCamera', 'BFModels.mount', 'skyMode', '/api/discover/problems', '/api/discover/hackathons', '/api/location/resolve', '/api/ai-agent/ask'):
             assert hook in cosmos_src, f'Missing hook {hook} in cosmos.js'
+
+    def test_jsc_5_script_integration_boot_zero_tdz_errors(self):
+        jsc_bin = Path('/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc')
+        if not jsc_bin.is_file():
+            self.skipTest('macOS JavaScriptCore CLI not available on this host')
+
+        harness = r'''
+        const elCache = new Map();
+        const makeEl = (tag) => ({
+          tagName: tag || 'DIV',
+          style: { setProperty() {}, removeProperty() {} },
+          dataset: {},
+          classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+          setAttribute() {},
+          getAttribute() { return null; },
+          appendChild() {},
+          addEventListener() {},
+          removeEventListener() {},
+          querySelector(sel) { return makeEl('SPAN'); },
+          querySelectorAll() { return []; },
+          getBoundingClientRect() { return { left: 0, top: 0, width: 1280, height: 800 }; },
+          getContext() { return null; },
+          focus() {},
+          blur() {},
+          innerHTML: '',
+          textContent: '',
+          value: '',
+          hidden: false,
+          closest() { return null; },
+        });
+        const getStubEl = (key) => {
+          if (!elCache.has(key)) elCache.set(key, makeEl('DIV'));
+          return elCache.get(key);
+        };
+        const doc = {
+          readyState: 'loading',
+          documentElement: { dataset: {}, style: { setProperty() {} } },
+          body: makeEl('BODY'),
+          createElement: makeEl,
+          querySelector(sel) { return getStubEl(sel); },
+          querySelectorAll() { return []; },
+          getElementById(id) { return getStubEl('#' + id); },
+          addEventListener() {},
+          removeEventListener() {},
+        };
+        const storage = new Map();
+        const win = {
+          document: doc,
+          location: { hash: '', pathname: '/', search: '', href: 'http://localhost/' },
+          localStorage: {
+            getItem(k) { return storage.has(k) ? storage.get(k) : null; },
+            setItem(k, v) { storage.set(k, String(v)); },
+          },
+          matchMedia() { return { matches: false, addEventListener() {} }; },
+          addEventListener() {},
+          removeEventListener() {},
+          scrollTo() {},
+          requestAnimationFrame() { return 1; },
+          cancelAnimationFrame() {},
+          fetch() { return Promise.resolve({ ok: true, json: () => Promise.resolve({ problems: [], hackathons: [], providers: [] }) }); },
+          innerWidth: 1280,
+          innerHeight: 800,
+          devicePixelRatio: 2,
+          scrollY: 0,
+        };
+        globalThis.window = win;
+        globalThis.self = win;
+        globalThis.document = doc;
+        globalThis.location = win.location;
+        globalThis.localStorage = win.localStorage;
+        globalThis.matchMedia = win.matchMedia;
+        globalThis.addEventListener = win.addEventListener;
+        globalThis.removeEventListener = win.removeEventListener;
+        globalThis.scrollTo = win.scrollTo;
+        globalThis.requestAnimationFrame = win.requestAnimationFrame;
+        globalThis.cancelAnimationFrame = win.cancelAnimationFrame;
+        globalThis.fetch = win.fetch;
+        globalThis.innerWidth = 1280;
+        globalThis.innerHeight = 800;
+        globalThis.devicePixelRatio = 2;
+        globalThis.performance = { now: () => 100 };
+        globalThis.console = { log() {}, warn() {}, error() {}, info() {} };
+        globalThis.setTimeout = () => 1;
+        globalThis.clearTimeout = () => {};
+        globalThis.navigator = { geolocation: null, userAgent: 'jsc' };
+
+        for (const rel of [
+          'static/vendor/three.min.js',
+          'static/gargantua-shaders.js',
+          'static/gargantua-camera.js',
+          'static/models.js',
+          'static/cosmos.js',
+        ]) {
+          new Function(read(rel))();
+        }
+        if (!globalThis.THREE || !win.GargantuaShaders || !win.GargantuaCamera || !win.BFModels) {
+          throw new Error('Missing expected global namespace after 5-script boot');
+        }
+        print('5_SCRIPT_BOOT_OK');
+        '''
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as tf:
+            tf.write(harness)
+            harness_path = tf.name
+        try:
+            proc = subprocess.run(
+                [str(jsc_bin), harness_path],
+                cwd=str(ROOT_DIR),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            assert proc.returncode == 0, f'JSC 5-script boot failed: {proc.stderr or proc.stdout}'
+            assert '5_SCRIPT_BOOT_OK' in proc.stdout
+        finally:
+            os.unlink(harness_path)

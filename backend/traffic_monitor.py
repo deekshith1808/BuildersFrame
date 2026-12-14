@@ -15,15 +15,21 @@ import time
 from collections import defaultdict, deque
 
 _SENTRY_INITIALIZED = False
+_SENTRY_ATTEMPTED = False
+_SENTRY_ATTEMPTED_DSN = ""
 _SENTRY_SALT = secrets.token_hex(16)
 
 
 def init_sentry() -> bool:
     """Gracefully initialize Sentry with TornadoIntegration if sentry_sdk is installed and SENTRY_DSN is set."""
-    global _SENTRY_INITIALIZED
+    global _SENTRY_INITIALIZED, _SENTRY_ATTEMPTED, _SENTRY_ATTEMPTED_DSN
     if _SENTRY_INITIALIZED:
         return True
     dsn = (os.environ.get("SENTRY_DSN") or "").strip()
+    if _SENTRY_ATTEMPTED and dsn == _SENTRY_ATTEMPTED_DSN:
+        return False
+    _SENTRY_ATTEMPTED = True
+    _SENTRY_ATTEMPTED_DSN = dsn
     if not dsn:
         return False
     try:
@@ -49,11 +55,13 @@ def init_sentry() -> bool:
 
 
 def is_sentry_configured() -> bool:
-    """Return True when Sentry is actively initialized or SENTRY_DSN is configured with sentry_sdk available."""
+    """Return True when Sentry is actively initialized (memoized to avoid repeated import retries)."""
     if _SENTRY_INITIALIZED:
         return True
     dsn = (os.environ.get("SENTRY_DSN") or "").strip()
     if not dsn:
+        return False
+    if _SENTRY_ATTEMPTED and dsn == _SENTRY_ATTEMPTED_DSN:
         return False
     return init_sentry()
 
