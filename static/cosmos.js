@@ -30,7 +30,7 @@ const S = {
   chLimit: 24, hkLimit: 24, theme: 'dark'
 };
 let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [];
-let gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
+let post = null, gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
 function getStoredTheme() {
   try { return localStorage.getItem('bf.theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
 }
@@ -40,15 +40,15 @@ function applyTheme(next, persist = true) {
   document.documentElement.dataset.theme = theme;
   if (persist) { try { localStorage.setItem('bf.theme', theme); } catch (e) {} }
   const metaTheme = $('#themeColorMeta');
-  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#FFFBF0' : '#061116');
+  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#FFFBF0' : '#02030a');
   const btn = $('#themeToggle');
   if (btn) {
     const isLight = theme === 'light';
     btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
     btn.textContent = isLight ? '☾ Dark' : '☀ Light';
-    btn.title = isLight ? 'Switch to Deep Moonstone Dark theme' : 'Switch to Warm Vanilla Light theme';
+    btn.title = isLight ? 'Switch to Obsidian Cosmos Dark theme' : 'Switch to Warm Ivory Light theme';
   }
-  if (renderer) renderer.setClearColor(theme === 'light' ? 0x0b1f27 : 0x061116);
+  if (renderer) renderer.setClearColor(theme === 'light' ? 0x05060f : 0x02030a);
 }
 try {
   const raw = JSON.parse(localStorage.getItem('bf.stack2') || localStorage.getItem('bf.stack') || '{}');
@@ -122,7 +122,7 @@ function setGargantuaQuality(tier) {
 function initScene() {
   const cv = $('#space');
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false });
-  renderer.setClearColor(S.theme === 'light' ? 0x0b1f27 : 0x061116);
+  renderer.setClearColor(S.theme === 'light' ? 0x05060f : 0x02030a);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
   V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(3, .5, -14); V.bh = new THREE.Vector3(11.5, 1.2, -7);
@@ -130,8 +130,21 @@ function initScene() {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); contextLost = true; }, false);
   cv.addEventListener('webglcontextrestored', () => { contextLost = false; resize(); }, false);
 
-  // Fullscreen geodesic-lensed Gargantua shader pass (falls back cleanly to procedural meshes if absent)
-  if (window.GargantuaShaders && typeof window.GargantuaShaders.createGargantuaPass === 'function') {
+  // Primary WebGL2 Schwarzschild geodesic lensing pipeline (static/gargantua.js)
+  if (window.Gargantua && typeof window.Gargantua.createPost === 'function') {
+    try {
+      const coarse = RM || matchMedia('(pointer: coarse)').matches || innerWidth < 820 || document.body.classList.contains('calm');
+      const q = coarse ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 ? 'high' : 'mid';
+      post = window.Gargantua.createPost(renderer, q);
+      qualityTier = q;
+    } catch (err) {
+      post = null;
+      console.warn('Gargantua geodesic post pipeline unavailable, falling back:', err);
+    }
+  }
+
+  // Fallback fullscreen analytical Gargantua pass when WebGL2 post pipeline is unavailable
+  if (!post && window.GargantuaShaders && typeof window.GargantuaShaders.createGargantuaPass === 'function') {
     try {
       gargPass = window.GargantuaShaders.createGargantuaPass(THREE);
       if (gargPass && gargPass.mesh) {
@@ -147,7 +160,7 @@ function initScene() {
     gargCam = typeof window.GargantuaCamera.create === 'function' ? window.GargantuaCamera.create(THREE) : window.GargantuaCamera;
   }
 
-  // Fallback nebula & procedural black hole meshes (active only when gargPass is unavailable)
+  // Background nebula (visible for gargantua.js geodesic lensing & legacy fallback; hidden only under gargPass)
   nebula = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), new THREE.ShaderMaterial({
     uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false,
     vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -158,7 +171,7 @@ function initScene() {
   }));
   nebula.renderOrder = -10; nebula.visible = !gargPass; scene.add(nebula);
 
-  // Foreground stars (gravitationally lensed overlay + scatterable during Skill Match)
+  // Foreground stars (geodesically lensed by post when active; point-lensed in legacy mode)
   const n = gargPass ? 1600 : 2800, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3), ss = new Float32Array(n), sh = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const r = 200 + Math.random() * 200, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u);
@@ -166,11 +179,11 @@ function initScene() {
     const t = Math.random(); sc.set([.75 + .25 * t, .86 + .12 * t, 1 - .22 * t], i * 3);
     ss[i] = Math.pow(Math.random(), 3) * 1.9 + .5;
   }
-  stars = mkPoints(sp, sc, ss, sh, gargPass ? .55 : .92, .014, 1); stars.renderOrder = -1; scene.add(stars);
+  stars = mkPoints(sp, sc, ss, sh, gargPass ? .55 : .92, post ? 0 : .014, 1); stars.renderOrder = -1; scene.add(stars);
 
-  // Distant spiral galaxy (kept ultra-light for 60 FPS compositing)
+  // Distant spiral galaxy (warm amber core to cool ice arms)
   const N = gargPass ? 4000 : 12000, gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gs = new Float32Array(N), gh = new Float32Array(N), R = 40;
-  const c0 = new THREE.Color('#FFEBAF'), c1 = new THREE.Color('#4C9DB0'), c = new THREE.Color();
+  const c0 = new THREE.Color('#ffb35c'), c1 = new THREE.Color('#9ed0ff'), c = new THREE.Color();
   for (let i = 0; i < N; i++) {
     const r = Math.pow(Math.random(), 1.5) * R, arm = (i % 3) / 3 * 6.283, ang = arm + r * .32, k = .5 + r * .06;
     const rx = (Math.random() - .5) ** 3 * 14 * k / 3, rz = (Math.random() - .5) ** 3 * 14 * k / 3, ry = (Math.random() - .5) * (1.8 - r / R * 1.3);
@@ -179,7 +192,7 @@ function initScene() {
     gc.set([c.r, c.g, c.b], i * 3); gs[i] = .07 + Math.random() * .17;
   }
   galaxy = new THREE.Group(); galaxy.position.set(-18, -16, -72); galaxy.rotation.set(.95, 0, -.25); galaxy.renderOrder = 0;
-  const galPts = mkPoints(gp, gc, gs, gh, gargPass ? .26 : .55, .006, .6); galPts.renderOrder = 0;
+  const galPts = mkPoints(gp, gc, gs, gh, gargPass ? .26 : .55, post ? 0 : .006, .6); galPts.renderOrder = 0;
   galaxy.add(galPts); scene.add(galaxy);
 
   // Black hole anchor + depth-only event horizon occluder + fallback meshes
@@ -209,7 +222,8 @@ function initScene() {
   }));
   glowSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .35 }));
   glowSpr.scale.setScalar(20);
-  if (!gargPass) { hole.add(bhCore, disk, halo, glowSpr); }
+  if (!gargPass && !post) { hole.add(bhCore, disk, halo, glowSpr); }
+  if (post) { horizonOccluder.visible = false; }
   hole.position.copy(V.bh); hole.scale.setScalar(BHS);
 
   // Asteroid belt orbiting around Gargantua
@@ -220,7 +234,7 @@ function initScene() {
     pp.setXYZ(i, v.x * k * 1.15, v.y * k * .8, v.z * k);
   }
   rg.computeVertexNormals();
-  rocks = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0x8a9599, roughness: .95, metalness: .06, flatShading: true }), 36);
+  rocks = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: post ? 0xb3aca4 : 0x8a9599, roughness: .95, metalness: .06, flatShading: true }), 36);
   rocks.frustumCulled = false;
   rocks.userData.r = Array.from({ length: 36 }, () => ({
     rad: 18 + Math.pow(Math.random(), .8) * 22, a: Math.random() * 6.283, sp: .035 + Math.random() * .05,
@@ -241,6 +255,7 @@ function disposeScene() {
   run = false;
   closeModels();
   try {
+    if (post && typeof post.dispose === 'function') post.dispose();
     if (gargPass && typeof gargPass.dispose === 'function') gargPass.dispose();
     if (scene) {
       scene.traverse(obj => {
@@ -345,7 +360,9 @@ const hlIds = ids => setHl(i => ids.has(meta[i].id) ? 1 : 0);
 let pr = 1, maxPr = 1, ema = 1 / 60, frames = 0, lastDrop = 0, last = performance.now();
 let mx = 0, my = 0, smx = 0, smy = 0, run = true, route = 'home', scrollP = 0, hover = -1;
 let ptr = { x: -9, y: -9 }, modalOpen = false, skipFrame = false;
-const INTRO = { on: false, t: 0, D: 14.5 };
+const INTRO = { on: false, t: 0, D: window.Gargantua ? window.Gargantua.DURATION : 14.5, phase: 'play', bt: 0, bd: 1, track: null, ui: false, rs: 1.2 };
+const POSE = () => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, roll: 0, exp: 1, bloom: .5 });
+const poseNow = POSE(), poseFrom = POSE(), poseTo = POSE(), EX = { exp: 1, bloom: .5 };
 const KF = [
   { t: 0, p: [4.6, .9, 6.6], l: [0, 0, 0], f: 72 },
   { t: 2.6, p: [3.4, .75, 4.9], l: [0, 0, 0], f: 78 },
@@ -356,13 +373,47 @@ const KF = [
 function resize() {
   if (!renderer || !camera) return;
   const w = innerWidth, h = innerHeight;
-  maxPr = Math.min(devicePixelRatio || 1, w < 820 ? 1.0 : 1.25);
+  maxPr = Math.min(devicePixelRatio || 1, post ? post.preset.maxPr : (w < 820 ? 1.0 : 1.25));
   if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .8);
   if (!pr || pr > maxPr) pr = maxPr;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+  if (post) post.setSize(w, h, pr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   U.uAspect.value = w / h;
   U.uPx.value = h * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
+}
+
+function setFov(f) {
+  if (Math.abs(camera.fov - f) > .01) {
+    camera.fov = f; camera.updateProjectionMatrix();
+    U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
+  }
+}
+
+function revealUI() {
+  if (INTRO.ui) return;
+  INTRO.ui = true;
+  document.body.classList.remove('intro');
+  document.body.classList.add('intro-done');
+  splitAll();
+}
+
+function navPose(o) {
+  const home = route === 'home', sc = scrollP * 12;
+  o.pos.set(V.cam.x + smx * 1.4, V.cam.y - smy * .9 + (home ? scrollP * 2.2 : 0), V.cam.z - (home ? sc : 0));
+  o.look.copy(V.look); o.fov = 55; o.roll = 0; o.exp = document.body.classList.contains('calm') ? .92 : 1; o.bloom = .5;
+  return o;
+}
+
+function applyRoll(r) { if (Math.abs(r) > 1e-4) camera.rotateZ(r * Math.PI / 180); }
+
+function gargShotMeta(t) {
+  if (t < 6.0) return { code: 'A', label: 'Deep Space', caption: 'Approaching Gargantua horizon' };
+  if (t < 10.4) return { code: 'B', label: 'Forward Dolly', caption: 'Gravitational lensing intensifies' };
+  if (t < 14.8) return { code: 'C', label: 'Orbital Sweep', caption: 'Sweeping across the accretion disk' };
+  if (t < 21.2) return { code: 'D', label: 'Near Pass', caption: 'Skimming the photon sphere' };
+  if (t < 25.0) return { code: 'E', label: 'Disk Flyby', caption: 'Grazing the outer accretion plane' };
+  return { code: 'F', label: 'Cosmos Hero', caption: 'Entering BuildersFrame cosmos' };
 }
 
 function kfAt(t) {
@@ -381,16 +432,25 @@ function syncShotHud(metaShot) {
 function startIntro() {
   if (!renderer) return;
   clearTimeout(introHideTimer);
-  INTRO.on = true; INTRO.t = 0;
-  INTRO.D = gargCam && typeof gargCam.getIntroDuration === 'function' ? gargCam.getIntroDuration() : 9.2;
+  INTRO.on = true; INTRO.t = 0; INTRO.phase = 'play'; INTRO.ui = false;
   document.body.classList.remove('intro-done');
   document.body.classList.add('intro');
-  $('#intro').classList.remove('out');
-  $('#intro').hidden = false;
-  hole.position.set(0, 0, 0); hole.scale.setScalar(BHS * 1.1);
-  if (gargCam && typeof gargCam.startIntro === 'function') {
-    gargCam.startIntro();
-    if (typeof gargCam.getShotMeta === 'function') syncShotHud(gargCam.getShotMeta(0));
+  const I = $('#intro'); I.classList.remove('clear', 'out'); I.hidden = false;
+  $('#skip').hidden = false;
+  if (post && window.Gargantua) {
+    const G = window.Gargantua;
+    INTRO.D = G.DURATION;
+    hole.position.copy(V.bh); hole.scale.setScalar(BHS * (route === 'home' ? 1 : .8));
+    INTRO.rs = hole.scale.x * G.RS_K;
+    INTRO.track = G.introTrack(_v.copy(V.cam).sub(V.bh).divideScalar(INTRO.rs).toArray(), _w.copy(V.look).sub(V.bh).divideScalar(INTRO.rs).toArray(), 55);
+    syncShotHud(gargShotMeta(0));
+  } else {
+    INTRO.D = gargCam && typeof gargCam.getIntroDuration === 'function' ? gargCam.getIntroDuration() : 9.2;
+    hole.position.set(0, 0, 0); hole.scale.setScalar(BHS * 1.1);
+    if (gargCam && typeof gargCam.startIntro === 'function') {
+      gargCam.startIntro();
+      if (typeof gargCam.getShotMeta === 'function') syncShotHud(gargCam.getShotMeta(0));
+    }
   }
   const t = $('#introTitle');
   t.innerHTML = ''; t.classList.remove('on');
@@ -401,8 +461,27 @@ function startIntro() {
 }
 
 let introHideTimer = null;
-function endIntro() {
+function finishIntro() {
+  INTRO.on = false;
+  try { sessionStorage.setItem('bf.intro', '1'); } catch (e) {}
+  setFov(55); resize(); revealUI();
+  const I = $('#intro'); I.classList.add('out');
+  clearTimeout(introHideTimer);
+  introHideTimer = setTimeout(() => { I.hidden = true; I.classList.remove('out', 'clear'); }, 1200);
+}
+
+function endIntro(fast) {
   if (!INTRO.on) return;
+  if (post && window.Gargantua) {
+    revealUI(); $('#intro').classList.add('clear'); $('#skip').hidden = true;
+    if (INTRO.phase === 'play') {
+      poseFrom.pos.copy(camera.position); poseFrom.look.copy(poseNow.look); poseFrom.fov = camera.fov;
+      poseFrom.roll = poseNow.roll; poseFrom.exp = EX.exp; poseFrom.bloom = EX.bloom;
+      INTRO.phase = 'blend'; INTRO.bt = 0; INTRO.bd = fast ? 1.5 : .9;
+      if (INTRO.t < .3) INTRO.bd = .01;
+    }
+    return;
+  }
   INTRO.on = false;
   if (gargCam && typeof gargCam.skipIntro === 'function') gargCam.skipIntro();
   try { sessionStorage.setItem('bf.intro', '1'); } catch (e) {}
@@ -423,7 +502,7 @@ function project(v, o) {
   o.v = _p.z < 1 && _p.z > -1 && Math.abs(_p.x) < 1.15 && Math.abs(_p.y) < 1.15;
   return o;
 }
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), diskN = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 
 function tick(now) {
   if (!run) return;
@@ -436,7 +515,14 @@ function tick(now) {
   ema += (dt - ema) * .08;
   if (++frames % 30 === 0) {
     if (ema > 1 / 54) {
-      if (gargPass && qualityTier === 'high') { setGargantuaQuality('medium'); lastDrop = now; }
+      if (post) {
+        if (pr > .5) {
+          pr = Math.max(.5, pr - .15); lastDrop = now; resize();
+          if (pr <= .65 && post.degrade(pr, innerWidth, innerHeight)) {
+            maxPr = Math.min(maxPr, post.preset.maxPr); pr = Math.min(pr + .3, maxPr); resize();
+          }
+        }
+      } else if (gargPass && qualityTier === 'high') { setGargantuaQuality('medium'); lastDrop = now; }
       else if (gargPass && qualityTier === 'medium' && ema > 1 / 46) { setGargantuaQuality('low'); lastDrop = now; }
       else if (pr > .55) { pr = Math.max(.55, pr - .15); lastDrop = now; resize(); }
     } else if (ema < 1 / 62 && now - lastDrop > 4500 && !calm && !RM) {
@@ -452,7 +538,43 @@ function tick(now) {
   smx += (mx - smx) * k; smy += (my - smy) * k;
 
   let shotExposure = 1.08, diskTilt = null;
-  if (gargCam && typeof gargCam.update === 'function') {
+  if (post && window.Gargantua) {
+    if (INTRO.on) {
+      const G = window.Gargantua, rsW = hole.scale.x * G.RS_K; INTRO.rs = rsW; hole.position.copy(V.bh);
+      if (INTRO.phase === 'play') {
+        INTRO.t += dt;
+        const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = INTRO.t > 20 ? 0 : 1;
+        camera.position.set(V.bh.x + f.p[0] * rsW, V.bh.y + f.p[1] * rsW, V.bh.z + f.p[2] * rsW);
+        poseNow.look.set(V.bh.x + (f.l[0] + smx * .5 * par) * rsW, V.bh.y + (f.l[1] - smy * .35 * par) * rsW, V.bh.z + f.l[2] * rsW);
+        setFov(f.fov); camera.lookAt(poseNow.look); poseNow.roll = f.roll; applyRoll(f.roll);
+        EX.exp = f.exp; EX.bloom = f.bloom;
+        const tt = INTRO.t;
+        syncShotHud(gargShotMeta(tt));
+        $('#introTitle').classList.toggle('on', tt > 3.4);
+        $('#introSub').classList.toggle('on', tt > 4.8);
+        $('#intro').style.setProperty('--fade', tt < 1.6 ? 1 - tt / 1.6 : 0);
+        if (tt > 10.5) $('#intro').classList.add('clear');
+        if (tt > INTRO.D - 3.2) revealUI();
+        if (tt >= INTRO.D) endIntro();
+      } else {
+        INTRO.bt += dt / INTRO.bd; const m = sstep(Math.min(1, INTRO.bt)); navPose(poseTo);
+        camera.position.lerpVectors(poseFrom.pos, poseTo.pos, m); _w.lerpVectors(poseFrom.look, poseTo.look, m);
+        setFov(poseFrom.fov + (poseTo.fov - poseFrom.fov) * m); camera.lookAt(_w);
+        applyRoll(poseFrom.roll * (1 - m));
+        EX.exp = poseFrom.exp + (poseTo.exp - poseFrom.exp) * m;
+        EX.bloom = poseFrom.bloom + (poseTo.bloom - poseFrom.bloom) * m;
+        if (INTRO.bt >= 1) finishIntro();
+      }
+    } else {
+      const ho = navPose(poseTo); _v.copy(ho.pos);
+      camera.position.lerp(_v, 1 - Math.exp(-dt * 3.2)); camera.lookAt(V.look);
+      EX.exp += (ho.exp - EX.exp) * k; EX.bloom += (ho.bloom - EX.bloom) * k;
+      hole.position.lerp(V.bh, k);
+      const bs = BHS * (route === 'home' ? 1 + scrollP * .55 : .8);
+      hole.scale.setScalar(hole.scale.x + (bs - hole.scale.x) * k);
+    }
+    diskN.set(0, 0, 1).applyAxisAngle(AX, -1.32 + smy * .25).applyAxisAngle(AZ, smx * .06);
+  } else if (gargCam && typeof gargCam.update === 'function') {
     const res = gargCam.update(dt, camera, V.bh, { mx: smx, my: smy, reducedMotion: RM, calm, route, scrollP, holeScale: BHS });
     if (res) {
       if (res.holePos) hole.position.copy(res.holePos);
@@ -514,8 +636,10 @@ function tick(now) {
 
   _v.copy(hole.position).project(camera); U.uBH.value.set(_v.x, _v.y);
   const bhOn = _v.z < 1;
-  stars.material.uniforms.uLens.value = bhOn ? .014 * hole.scale.x / BHS : 0;
-  galaxy.children[0].material.uniforms.uLens.value = bhOn ? .006 * hole.scale.x / BHS : 0;
+  if (!post) {
+    stars.material.uniforms.uLens.value = bhOn ? .014 * hole.scale.x / BHS : 0;
+    galaxy.children[0].material.uniforms.uLens.value = bhOn ? .006 * hole.scale.x / BHS : 0;
+  }
   const camHoleDist = camera.position.distanceTo(hole.position);
   const galTargetA = (gargPass ? .26 : .55) * (INTRO.on ? 0 : Math.min(1, Math.max(0, (camHoleDist - 12) / 10)));
   const galU = galaxy.children[0].material.uniforms.uA;
@@ -539,7 +663,15 @@ function tick(now) {
     constelPts.material.uniforms.uA.value = INTRO.on ? 0 : .25 + V.constel * .75;
   }
   if (constelPts && !INTRO.on) updatePicking();
-  renderer.render(scene, camera);
+  if (post && window.Gargantua) {
+    camera.updateMatrixWorld();
+    post.render(scene, camera, {
+      time: U.uTime.value, bh: hole.position, rs: hole.scale.x * window.Gargantua.RS_K,
+      diskN, exposure: EX.exp, bloom: RM ? EX.bloom * .6 : EX.bloom, ring: .2
+    });
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 /* Challenges Sky Mode fix: never show #labels clutter over default Challenges cards */
@@ -590,6 +722,8 @@ document.addEventListener('visibilitychange', () => {
   run = !document.hidden;
   if (run && renderer) { last = performance.now(); requestAnimationFrame(tick); }
 });
+addEventListener('wheel', () => { if (post && INTRO.on && INTRO.t > 1.2) endIntro(true); }, { passive: true });
+addEventListener('touchmove', () => { if (post && INTRO.on && INTRO.t > 1.2) endIntro(true); }, { passive: true });
 addEventListener('pointermove', e => {
   mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5;
   ptr.x = e.clientX; ptr.y = e.clientY;
@@ -1672,7 +1806,7 @@ async function boot() {
   saveStack(); go(); let gl = true;
   try { initScene(); go(); } catch (e) {
     gl = false; console.warn('WebGL unavailable, static backdrop', e);
-    document.body.style.background = 'radial-gradient(ellipse at 70% 30%,#132C34,#061116 65%)';
+    document.body.style.background = 'radial-gradient(ellipse at 70% 30%,#141a33,#02030a 65%)';
     $('#space') && $('#space').remove();
   }
   const seen = (() => { try { return sessionStorage.getItem('bf.intro'); } catch (e) { return 1; } })();

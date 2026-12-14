@@ -345,22 +345,24 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
                 server.ENDPOINT_RATE_LIMITER.clear()
 
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=4 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=5 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=4',
+            '/cosmos.css?v=5',
             '/vendor/three.min.js',
-            '/gargantua-shaders.js?v=4',
-            '/gargantua-camera.js?v=4',
-            '/models.js?v=4',
-            '/cosmos.js?v=4',
-            'Bricolage+Grotesque',
+            '/gargantua.js?v=5',
+            '/gargantua-shaders.js?v=5',
+            '/gargantua-camera.js?v=5',
+            '/models.js?v=5',
+            '/cosmos.js?v=5',
+            'Space+Grotesk',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua-shaders.js?v=4') < html.index('/cosmos.js?v=4')
-        assert html.index('/gargantua-camera.js?v=4') < html.index('/cosmos.js?v=4')
-        assert html.index('/models.js?v=4') < html.index('/cosmos.js?v=4')
+        assert html.index('/gargantua.js?v=5') < html.index('/cosmos.js?v=5')
+        assert html.index('/gargantua-shaders.js?v=5') < html.index('/cosmos.js?v=5')
+        assert html.index('/gargantua-camera.js?v=5') < html.index('/cosmos.js?v=5')
+        assert html.index('/models.js?v=5') < html.index('/cosmos.js?v=5')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
@@ -375,18 +377,18 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         ):
             assert req_id in ids, f'Missing required ID in index.html: {req_id}'
 
-        # 2. Balanced braces in static/cosmos.css, Moonstone/Vanilla/Light tokens & required feature classes
+        # 2. Balanced braces in static/cosmos.css, Obsidian-Amber & Light tokens & required feature classes
         css = (ROOT_DIR / 'static' / 'cosmos.css').read_text(encoding='utf-8')
         css_clean = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
         css_clean = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', css_clean)
         assert css_clean.count('{') == css_clean.count('}')
-        for token in ('#061116', '#FFEBAF', '#4C9DB0', '[data-theme="light"]'):
+        for token in ('#02030a', '#ffb35c', '#9ed0ff', '[data-theme="light"]'):
             assert token in css, f'Missing theme token {token} in cosmos.css'
         for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.model-caption', '.load-more-btn', '.search-warn'):
             assert cls in css, f'Missing CSS rule {cls} in cosmos.css'
 
-        # 3. Verify Gargantua shaders, camera shots A-F, 36+ BFModels archetypes, and cosmos.js hooks serve 200 OK
-        for path in ('/gargantua-shaders.js', '/gargantua-camera.js', '/models.js', '/cosmos.js', '/cosmos.css'):
+        # 3. Verify Gargantua geodesic pipeline, shaders, camera shots A-F, 36+ BFModels archetypes, and cosmos.js hooks serve 200 OK
+        for path in ('/gargantua.js', '/gargantua-shaders.js', '/gargantua-camera.js', '/models.js', '/cosmos.js', '/cosmos.css'):
             c, _, body = dispatch_tornado(self.app, path)
             assert c == 200, f'Failed to serve {path}'
 
@@ -401,7 +403,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         models_src = (ROOT_DIR / 'static' / 'models.js').read_text(encoding='utf-8')
         assert 'pickSpec' in models_src and 'mount' in models_src and '.stl' in models_src
         cosmos_src = (ROOT_DIR / 'static' / 'cosmos.js').read_text(encoding='utf-8')
-        for hook in ('createGargantuaPass', 'GargantuaCamera', 'BFModels.mount', 'skyMode', '/api/discover/problems', '/api/discover/hackathons', '/api/location/resolve', '/api/ai-agent/ask'):
+        for hook in ('Gargantua.createPost', 'createGargantuaPass', 'GargantuaCamera', 'BFModels.mount', 'skyMode', '/api/discover/problems', '/api/discover/hackathons', '/api/location/resolve', '/api/ai-agent/ask'):
             assert hook in cosmos_src, f'Missing hook {hook} in cosmos.js'
 
     def test_jsc_5_script_integration_boot_zero_tdz_errors(self):
@@ -491,6 +493,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
 
         for (const rel of [
           'static/vendor/three.min.js',
+          'static/gargantua.js',
           'static/gargantua-shaders.js',
           'static/gargantua-camera.js',
           'static/models.js',
@@ -498,8 +501,8 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         ]) {
           new Function(read(rel))();
         }
-        if (!globalThis.THREE || !win.GargantuaShaders || !win.GargantuaCamera || !win.BFModels) {
-          throw new Error('Missing expected global namespace after 5-script boot');
+        if (!globalThis.THREE || !win.Gargantua || !win.GargantuaShaders || !win.GargantuaCamera || !win.BFModels) {
+          throw new Error('Missing expected global namespace after 6-script boot');
         }
         print('5_SCRIPT_BOOT_OK');
         '''
