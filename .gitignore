@@ -59,3 +59,12 @@ venv.bak/
 .pytest_cache/
 antigravity-studio/.pytest_cache/
 antigravity-studio/*.db
+
+# Local backups
+backups/
+*.db.gz
+
+# Local runtime SQLite database (never commit)
+buildersframe.db
+buildersframe.db-wal
+buildersframe.db-shm

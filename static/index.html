@@ -9,23 +9,23 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2302030a'/><circle cx='50' cy='50' r='16' fill='none' stroke='%23ffb35c' stroke-width='6'/><circle cx='50' cy='50' r='6' fill='%23fff'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cosmos.css?v=7">
-<script>(function(){try{document.documentElement.dataset.theme=localStorage.getItem('bf.theme')||'dark';}catch(e){}})();</script>
+<link rel="stylesheet" href="/cosmos.css?v=9">
 </head>
 <body>
 <canvas id="space" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
 <div id="warp" aria-hidden="true"></div>
-<div id="prog" aria-hidden="true"></div><div id="jump" aria-hidden="true"></div><div id="labels" aria-label="Constellations"></div><div id="tip" role="status"></div>
+<div id="prog" aria-hidden="true"></div><div id="jump" aria-hidden="true"></div>
 <div id="intro" role="presentation">
   <div class="vig"></div>
   <div id="shotHud" aria-live="polite">
     <span class="shot-pill" id="shotPill">A · Deep Space</span>
     <span class="shot-cap" id="shotCap">Approaching Gargantua horizon</span>
   </div>
-  <h1 id="introTitle" aria-label="BuildersFrame"></h1>
+  <h1 id="introTitle" aria-label="BuildersFrame">BUILDERSFRAME</h1>
+  <div id="introRule" aria-hidden="true"></div>
   <p id="introSub">Real problems. Real builders.</p>
-  <button id="skip">Skip intro <kbd>Space</kbd></button>
+  <button type="button" id="skip">Skip <kbd>Space</kbd></button>
 </div>
 
 <header class="bar">
@@ -39,9 +39,7 @@
     <i class="menu-pill" id="menuPill"></i>
   </nav>
   <div class="bar-right">
-    <button type="button" class="ghost" id="themeToggle" aria-label="Toggle light and dark theme" aria-pressed="false" title="Toggle Obsidian Cosmos Dark / Warm Ivory Light">☀ Light</button>
-    <button class="ghost kbd" id="openAi" data-act="ai" aria-label="AI Mission Copilot (press A)">Copilot <kbd>A</kbd></button>
-    <button class="ghost kbd" id="openSearch" data-act="search" aria-label="Search (press /)">Search <kbd>/</kbd></button>
+    <button type="button" class="ghost kbd" id="openSearch" data-act="search" aria-label="Search (press /)">Search <kbd>/</kbd></button>
     <a class="ghost" id="signLink" href="/login">Sign in</a>
   </div>
 </header>
@@ -49,9 +47,9 @@
 <main id="main" tabindex="-1">
   <section class="view" data-view="home">
     <div class="hero">
-      <p class="eyebrow">Verified challenges · Collegiate hackathons · Real-time discovery</p>
-      <h1>Find the problem<br>worth <em>building</em>.</h1>
-      <p class="lede">Every challenge is a star. Every constellation, a domain. Orbit Gargantua, search live web themes, match your skills, and track missions from Exploring to Accomplished.</p>
+      <p class="eyebrow">Student challenges · Hackathons · Live discovery</p>
+      <h1>Find a verified problem<br>worth <em>building</em>.</h1>
+      <p class="lede">Real challenges from real organisations, ranked and matched to your skills. Pick one, build it, track it to done.</p>
       <form class="search" id="heroSearch" role="search"><input id="heroInput" type="search" placeholder="Search crop pests, water, mobility, or any new theme…" aria-label="Search challenges" autocomplete="off"><button class="solid" type="submit">Explore</button></form>
       <div class="stats" id="stats"><div><b data-n="problems">—</b><span>challenges</span></div><div><b data-n="hacks">—</b><span>hackathons</span></div><div><b data-n="domains">—</b><span>domains</span></div></div>
       <p class="scrollcue" aria-hidden="true">Scroll to fly deeper <i></i></p>
@@ -61,7 +59,7 @@
         <div class="beat-rail" aria-hidden="true"></div>
         <span class="chapter-tag"><span class="num">01</span> · Constellation Atlas</span>
         <h2>Navigate the <em>constellations</em></h2>
-        <p>Each cluster is a real-world engineering theme — agriculture, energy, water, biomedical, aerospace, and mobility. Hover to light a constellation; click any star to inspect its 3D prototype and brief.</p>
+        <p>Each cluster is a real-world engineering theme — agriculture, energy, water, biomedical, aerospace, and mobility. Toggle Explore Constellations in Challenges to view the celestial clusters around Gargantua.</p>
       </article>
       <article class="beat r" data-beat="1">
         <div class="beat-rail" aria-hidden="true"></div>
@@ -77,12 +75,11 @@
       </article>
       <article class="beat r" data-beat="3">
         <div class="beat-rail" aria-hidden="true"></div>
-        <span class="chapter-tag"><span class="num">04</span> · Mission Stack &amp; Copilot</span>
+        <span class="chapter-tag"><span class="num">04</span> · Mission Stack</span>
         <h2>Drag, plan, and ship <em>every mission</em></h2>
-        <p>Drag shortlisted challenges across Exploring, Validating, Building, and Accomplished — and open AI Mission Copilot anytime for architecture plans, BOM ideas, and hackathon prep.</p>
+        <p>Drag shortlisted challenges across Exploring, Validating, Building, and Accomplished — track every milestone from initial discovery to shipped prototype.</p>
         <div class="actions">
           <a class="solid" href="#/challenges">Begin exploring</a>
-          <button type="button" class="ghost" data-act="ai">Ask AI Copilot</button>
         </div>
       </article>
     </div>
@@ -145,13 +142,12 @@
 </main>
 
 <nav class="dock" id="dock" aria-label="Shortcuts">
-  <button data-act="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><kbd>/</kbd><span>Search everything</span></button>
-  <button data-act="ai" aria-label="AI Mission Copilot"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg><kbd>A</kbd><span>AI Mission Copilot</span></button>
-  <button data-act="random" aria-label="Random mission"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg><kbd>R</kbd><span>Random mission</span></button>
-  <button data-act="intro" aria-label="Replay intro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/></svg><kbd>I</kbd><span>Replay intro</span></button>
-  <button data-act="calm" aria-label="Calm mode"><svg viewBox="0 0 24 24"><path d="M20 14a8 8 0 11-10-10 6 6 0 0010 10z"/></svg><kbd>M</kbd><span>Calm / full motion</span></button>
-  <button data-act="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><kbd>F</kbd><span>Fullscreen</span></button>
-  <button data-act="help" aria-label="All shortcuts"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><kbd>?</kbd><span>All shortcuts</span></button>
+  <button type="button" data-act="search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><kbd>/</kbd><span>Search everything</span></button>
+  <button type="button" data-act="random" aria-label="Random mission"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg><kbd>R</kbd><span>Random mission</span></button>
+  <button type="button" data-act="intro" aria-label="Replay intro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/></svg><kbd>I</kbd><span>Replay intro</span></button>
+  <button type="button" data-act="calm" aria-label="Calm mode"><svg viewBox="0 0 24 24"><path d="M20 14a8 8 0 11-10-10 6 6 0 0010 10z"/></svg><kbd>M</kbd><span>Calm / full motion</span></button>
+  <button type="button" data-act="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><kbd>F</kbd><span>Fullscreen</span></button>
+  <button type="button" data-act="help" aria-label="All shortcuts"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><kbd>?</kbd><span>All shortcuts</span></button>
 </nav>
 
 <div class="overlay" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search">
@@ -168,16 +164,14 @@
     <h2 style="font:400 24px var(--disp);margin-bottom:16px">Flight controls</h2>
     <dl class="keys">
       <dt><kbd>/</kbd> <kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Search challenges &amp; hackathons</dd>
-      <dt><kbd>A</kbd></dt><dd>Open AI Mission Copilot drawer</dd>
       <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Home · Challenges · Hackathons · Match · Stack</dd>
       <dt><kbd>R</kbd></dt><dd>Random mission</dd>
-      <dt><kbd>I</kbd></dt><dd>Replay 6-shot Gargantua cinematic intro</dd>
+      <dt><kbd>I</kbd></dt><dd>Replay Gargantua cinematic intro</dd>
       <dt><kbd>M</kbd></dt><dd>Calm mode (lighter, slower motion)</dd>
       <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
       <dt><kbd>L</kbd></dt><dd>Sign in</dd>
       <dt><kbd>Esc</kbd></dt><dd>Close panels · skip intro</dd>
       <dt>Drag cards</dt><dd>Move missions between Stack columns</dd>
-      <dt>Click a star</dt><dd>Open that constellation’s theme</dd>
     </dl>
   </div>
 </div>
@@ -194,32 +188,14 @@
   </div>
 </div>
 
-<aside id="aiDrawer" hidden role="dialog" aria-modal="true" aria-labelledby="aiTitle">
-  <div class="ai-panel">
-    <header class="ai-head">
-      <h3 id="aiTitle">AI Mission Copilot <span class="ai-engine-pill" id="aiEngineBadge">Ready</span></h3>
-      <select id="aiModelSelect" class="ai-model-sel" aria-label="AI Model">
-        <option value="auto">Auto (Best available)</option>
-      </select>
-      <button type="button" class="x" id="aiClose" aria-label="Close AI Copilot">×</button>
-    </header>
-    <div id="aiSetupNote" class="ai-setup-note" hidden></div>
-    <div class="ai-feed" id="aiFeed" aria-live="polite"></div>
-    <div class="ai-starters" id="aiStarters"></div>
-    <form class="ai-form" id="aiForm">
-      <input id="aiInput" type="text" placeholder="Ask about challenges, Chennai hackathons, or build plans…" autocomplete="off" aria-label="Message AI Mission Copilot" required>
-      <button type="submit" class="solid" id="aiSend">Ask</button>
-    </form>
-  </div>
-</aside>
-
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/vendor/three.min.js"></script>
-<script src="/gargantua.js?v=7"></script>
-<script src="/gargantua-shaders.js?v=7"></script>
-<script src="/gargantua-camera.js?v=7"></script>
-<script src="/models.js?v=7"></script>
-<script src="/cosmos.js?v=7"></script>
+<script src="/gargantua.js?v=9"></script>
+<script src="/gargantua-shaders.js?v=9"></script>
+<script src="/gargantua-camera.js?v=9"></script>
+<script src="/models.js?v=9"></script>
+<script src="/cosmos.js?v=9"></script>
+<script src="/ux-motion.js?v=9" defer></script>
 </body>
 </html>

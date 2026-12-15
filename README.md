@@ -139,7 +139,7 @@ If `SMTP_HOST` or `REVIEWER_EMAIL` is unset locally, submissions still save clea
    - Protected on both page load and REST APIs (`/api/admin/submissions`, `/api/admin/submissions/<id>`, `/api/admin/submissions/review`, `/api/admin/email-status`, `/api/admin/test-email`): unauthenticated requests redirect to `/login?next=/review` or return `401`; non-reviewer accounts receive `403`.
    - **Seeded Authorized Reviewer Account**:
      - Email: `dev@buildersframe.local`
-     - Password: `devreview2026`
+     - Password: the value of `BF_DEV_PASSWORD` (set it in `.env`; no default account is created)
      - Or sign in directly via the **Dev Account** button on `/login`.
    - Reviewers can filter by `pending`, `needs_changes`, `approved`, `rejected`, or `all`, inspect full submission details + submitter email, **Edit Details**, **Approve & Publish**, mark **Needs Changes**, **Reject**, inspect masked SMTP diagnostics, and trigger **Send Test Email**.
    - Public endpoints (`/api/problems`, `/api/problems/<id>`, `/api/recommendations`) return **only approved/published** submissions and omit `submitter_email`.
@@ -156,7 +156,7 @@ If `SMTP_HOST` or `REVIEWER_EMAIL` is unset locally, submissions still save clea
 2. **Manual Browser Walkthrough**:
    - Submit a problem at `http://localhost:8000/submit` and note the generated Reference Code (e.g. `BF...`).
    - Verify it does **not** appear on [http://localhost:8000](http://localhost:8000) under Challenges, and verify `/api/admin/submissions` returns `401` while signed out.
-   - Sign in as `dev@buildersframe.local` / `devreview2026` at `/login?next=/review`.
+   - Sign in as `dev@buildersframe.local` with your `BF_DEV_PASSWORD` at `/login?next=/review`.
    - On `/review`, test **Edit Details**, **Needs Changes** (confirm still hidden publicly), then **Approve & Publish**, and confirm it now appears in the public Challenge catalog.
    - Optional local SMTP inbox test (with [Mailpit](https://mailpit.axllent.org/) or Python debug SMTP server `python3 -m smtpd -n -c DebuggingServer localhost:1025` with `SMTP_HOST=localhost SMTP_PORT=1025 SMTP_USE_TLS=false REVIEWER_EMAIL=reviewer@local.test`).
 

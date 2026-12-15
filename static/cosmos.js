@@ -1,7 +1,7 @@
-/* BuildersFrame · Cosmos v4 — vanilla JS + Three.js r160 (vendored).
-   60 FPS Gargantua analytical-disk shader + 13s lateral Interstellar camera flyby, Deep Moonstone & Vanilla Gold
-   dark/light theme, clickable constellations with Sky Mode, validated live web problem & city hackathon discovery,
-   GPS geolocation, Kanban drag-and-drop, 42+ per-problem 3D PBR models, and multi-provider AI Mission Copilot. */
+/* BuildersFrame · Cosmos v5 — vanilla JS + Three.js r160 (vendored).
+   60+ FPS Gargantua Schwarzschild geodesic-lensing shader + 5.2s centred cinematic intro, permanent Obsidian-Amber
+   dark cosmos, Sky Mode constellations, validated live web problem & city hackathon discovery,
+   GPS geolocation, Kanban drag-and-drop, and 42+ per-problem 3D PBR models. */
 (() => {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,31 +25,11 @@ const QUICK_CITIES = ['All', 'Chennai', 'Bengaluru', 'Coimbatore', 'Hyderabad', 
 const S = {
   problems: [], hacks: [], domain: 'All', fmt: 'All', city: 'All', userCoords: null,
   q: '', skills: new Set(), stack: {}, user: null, focus: null, skyMode: false,
-  activeProblemId: null, activeHackathonId: null, aiBooted: false,
-  aiHistory: [], aiProvidersLoaded: false,
-  chLimit: 24, hkLimit: 24, theme: 'dark', cityDistCity: '', cityDistMap: new Map()
+  activeProblemId: null, activeHackathonId: null,
+  chLimit: 24, hkLimit: 24, cityDistCity: '', cityDistMap: new Map()
 };
-let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [], domains = [], scr = [];
+let constel, renderer, scene, camera, galaxy, hole, halo, disk, stars, nebula, constelPts, constelLines, belt, rocks, glowSpr, comets = [], hl, meta = [];
 let post = null, gargPass = null, gargCam = null, qualityTier = 'high', contextLost = false;
-function getStoredTheme() {
-  try { return localStorage.getItem('bf.theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
-}
-function applyTheme(next, persist = true) {
-  const theme = next === 'light' ? 'light' : 'dark';
-  S.theme = theme;
-  document.documentElement.dataset.theme = theme;
-  if (persist) { try { localStorage.setItem('bf.theme', theme); } catch (e) {} }
-  const metaTheme = $('#themeColorMeta');
-  if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#FFFBF0' : '#02030a');
-  const btn = $('#themeToggle');
-  if (btn) {
-    const isLight = theme === 'light';
-    btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-    btn.textContent = isLight ? '☾ Dark' : '☀ Light';
-    btn.title = isLight ? 'Switch to Obsidian Cosmos Dark theme' : 'Switch to Warm Ivory Light theme';
-  }
-  if (renderer) renderer.setClearColor(theme === 'light' ? 0x05060f : 0x02030a);
-}
 try {
   const raw = JSON.parse(localStorage.getItem('bf.stack2') || localStorage.getItem('bf.stack') || '{}');
   S.stack = Array.isArray(raw) ? Object.fromEntries(raw.map(id => [id, 'exploring'])) : raw;
@@ -73,7 +53,7 @@ async function stackSet(id, stage) {
 const V = { cam: null, look: null, bh: null, constelT: 0.15, constel: 0.15 };
 const U = { uTime: { value: 0 }, uPx: { value: 600 }, uScatter: { value: 0 }, uBH: { value: new THREE.Vector2(9, 9) }, uAspect: { value: 1 } };
 const VIEWS = {
-  home:       { p: [0, 1.5, 16],  l: [3, 0.5, -14], bh: [11.5, 1.2, -7], c: 0.8, g: [16, 5, -12, .58] },
+  home:       { p: [0, 1.5, 16],  l: [0, -1.1, -14], bh: [0, 1.2, -9], c: 0.8, g: [0, 5, -12, .58] },
   challenges: { p: [0, 0, 11],    l: [0, 0, -30],   bh: [28, 9, -48],   c: 1 },
   hackathons: { p: [-7, 3, 12],   l: [2, -2, -30],  bh: [-26, 6, -42],  c: 0.25 },
   match:      { p: [6, -2, 12],   l: [-4, 0, -30],  bh: [22, -9, -42],  c: 0.9 },
@@ -121,20 +101,23 @@ function setGargantuaQuality(tier) {
 
 function initScene() {
   const cv = $('#space');
+  if (!cv) return;
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance', alpha: false });
-  renderer.setClearColor(S.theme === 'light' ? 0x05060f : 0x02030a);
+  renderer.setClearColor(0x02030a);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
-  V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(3, .5, -14); V.bh = new THREE.Vector3(11.5, 1.2, -7);
+  V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(0, -1.1, -14); V.bh = new THREE.Vector3(0, 1.2, -9);
 
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); contextLost = true; }, false);
   cv.addEventListener('webglcontextrestored', () => { contextLost = false; resize(); }, false);
 
+  const isSmall = innerWidth < 820;
+  const smallTouch = isSmall && matchMedia('(pointer: coarse)').matches;
+
   // Primary WebGL2 Schwarzschild geodesic lensing pipeline (static/gargantua.js)
   if (window.Gargantua && typeof window.Gargantua.createPost === 'function') {
     try {
-      const coarse = RM || matchMedia('(pointer: coarse)').matches || innerWidth < 820 || document.body.classList.contains('calm');
-      const q = coarse ? 'low' : 'high';
+      const q = (RM || document.body.classList.contains('calm') || smallTouch || isSmall) ? 'mid' : 'high';
       post = window.Gargantua.createPost(renderer, q);
       qualityTier = q;
     } catch (err) {
@@ -149,7 +132,7 @@ function initScene() {
       gargPass = window.GargantuaShaders.createGargantuaPass(THREE);
       if (gargPass && gargPass.mesh) {
         scene.add(gargPass.mesh);
-        setGargantuaQuality((RM || innerWidth < 760 || document.body.classList.contains('calm')) ? 'low' : 'high');
+        setGargantuaQuality((RM || isSmall || document.body.classList.contains('calm')) ? 'medium' : 'high');
       }
     } catch (err) {
       console.warn('Gargantua shader pass fallback:', err);
@@ -172,7 +155,7 @@ function initScene() {
   nebula.renderOrder = -10; nebula.visible = !gargPass; scene.add(nebula);
 
   // Foreground stars (geodesically lensed by post when active; point-lensed in legacy mode)
-  const n = gargPass ? 1600 : 2800, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3), ss = new Float32Array(n), sh = new Float32Array(n);
+  const n = isSmall ? 1600 : 2400, sp = new Float32Array(n * 3), sc = new Float32Array(n * 3), ss = new Float32Array(n), sh = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const r = 200 + Math.random() * 200, u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u);
     sp.set([r * s * Math.cos(a), r * u, r * s * Math.sin(a)], i * 3);
@@ -182,7 +165,7 @@ function initScene() {
   stars = mkPoints(sp, sc, ss, sh, gargPass ? .55 : .92, post ? 0 : .014, 1); stars.renderOrder = -1; scene.add(stars);
 
   // Distant spiral galaxy (warm amber core to cool ice arms)
-  const N = gargPass ? 4000 : 12000, gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gs = new Float32Array(N), gh = new Float32Array(N), R = 40;
+  const N = isSmall ? 4500 : 9000, gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gs = new Float32Array(N), gh = new Float32Array(N), R = 40;
   const c0 = new THREE.Color('#ffb35c'), c1 = new THREE.Color('#9ed0ff'), c = new THREE.Color();
   for (let i = 0; i < N; i++) {
     const r = Math.pow(Math.random(), 1.5) * R, arm = (i % 3) / 3 * 6.283, ang = arm + r * .32, k = .5 + r * .06;
@@ -321,19 +304,19 @@ function stepRocks() {
   rocks.instanceMatrix.needsUpdate = true;
 }
 
-/* constellations: one cluster per domain; every star is a challenge */
+/* constellations: one cluster per domain for ambient depth & Skill Match star-scatter */
 function buildConstellations() {
   if (!renderer || !S.problems.length) return;
   if (constelPts) { constel.remove(constelPts, constelLines); constelPts.geometry.dispose(); constelLines.geometry.dispose(); }
   const byD = new Map();
   S.problems.forEach(p => { const d = p.domain || 'Other'; (byD.get(d) || byD.set(d, []).get(d)).push(p); });
-  domains = [...byD.keys()];
+  const domNames = [...byD.keys()];
   const N = S.problems.length, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N);
   hl = new Float32Array(N); meta = []; const lines = []; let k = 0, s = 7;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  domains.forEach((d, di) => {
-    const ang = di / domains.length * 6.283 + .4, cx = Math.cos(ang) * 27, cy = Math.sin(ang * 1.3) * 11, cz = -30 + Math.sin(ang) * 10;
-    const hue = new THREE.Color().setHSL(.55 + di * .065, .65, .78), prev = [], first = k;
+  domNames.forEach((d, di) => {
+    const ang = di / domNames.length * 6.283 + .4, cx = Math.cos(ang) * 27, cy = Math.sin(ang * 1.3) * 11, cz = -30 + Math.sin(ang) * 10;
+    const hue = new THREE.Color().setHSL(.55 + di * .065, .65, .78), prev = [];
     byD.get(d).forEach(p => {
       const x = cx + (rnd() - .5) * 11, y = cy + (rnd() - .5) * 8, z = cz + (rnd() - .5) * 6;
       pos.set([x, y, z], k * 3); col.set([hue.r, hue.g, hue.b], k * 3); siz[k] = .3 + rnd() * .25;
@@ -342,25 +325,21 @@ function buildConstellations() {
         .forEach(q => lines.push(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2], x, y, z));
       prev.push(k); k++;
     });
-    domains[di] = { name: d, c: new THREE.Vector3(cx, cy, cz), a: first, b: k };
   });
   constelPts = mkPoints(pos, col, siz, hl, 1, 0, 1); constelPts.renderOrder = 1; constel.add(constelPts);
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
   constelLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x9ed0ff, transparent: true, opacity: 0, depthTest: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   constelLines.renderOrder = 1;
   constel.add(constelLines);
-  scr = meta.map(() => ({ x: 0, y: 0, v: false }));
-  const L = $('#labels');
-  if (L) L.innerHTML = domains.map((d, i) => `<button class="clabel" data-dom="${esc(d.name)}" data-i="${i}" tabindex="-1">${esc(d.name)}</button>`).join('');
 }
 function setHl(fn) { if (!hl || !constelPts) return; for (let i = 0; i < hl.length; i++) hl[i] = fn(i); constelPts.geometry.attributes.aHi.needsUpdate = true; }
 const hlIds = ids => setHl(i => ids.has(meta[i].id) ? 1 : 0);
 
-/* ───────── loop, camera, 6-shot Gargantua intro ───────── */
-let pr = 1, maxPr = 1, ema = 1 / 60, frames = 0, lastDrop = 0, last = performance.now();
-let mx = 0, my = 0, smx = 0, smy = 0, run = true, route = 'home', scrollP = 0, hover = -1;
-let ptr = { x: -9, y: -9 }, modalOpen = false, skipFrame = false;
-const INTRO = { on: false, t: 0, D: window.Gargantua ? window.Gargantua.DURATION : 14.5, phase: 'play', bt: 0, bd: 1, track: null, ui: false, rs: 1.2 };
+/* ───────── loop, camera, 5.2s Gargantua intro ───────── */
+let pr = 0, maxPr = 1, ema = 1 / 60, frames = 0, lastDrop = 0, lastAdjust = 0, slowSince = 0, fastSince = 0, last = performance.now();
+let mx = 0, my = 0, smx = 0, smy = 0, run = true, route = 'home', scrollP = 0;
+let modalOpen = false, lastBhX = -9999, lastBhY = -9999, lastBhR = -1;
+const INTRO = { on: false, t: 0, D: window.Gargantua ? window.Gargantua.DURATION : 5.2, phase: 'play', bt: 0, bd: 1, track: null, ui: false, rs: 1.2 };
 const POSE = () => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, roll: 0, exp: 1, bloom: .5 });
 const poseNow = POSE(), poseFrom = POSE(), poseTo = POSE(), EX = { exp: 1, bloom: .5 };
 const KF = [
@@ -375,7 +354,8 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   maxPr = Math.min(devicePixelRatio || 1, post ? post.preset.maxPr : (w < 820 ? 1.0 : 1.25));
   if (document.body.classList.contains('calm')) maxPr = Math.min(maxPr, .8);
-  if (!pr || pr > maxPr) pr = maxPr;
+  if (!pr) pr = Math.min(maxPr, w >= 820 ? 1.6 : 1.25);
+  else if (pr > maxPr) pr = maxPr;
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   if (post) post.setSize(w, h, pr);
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -408,12 +388,15 @@ function navPose(o) {
 function applyRoll(r) { if (Math.abs(r) > 1e-4) camera.rotateZ(r * Math.PI / 180); }
 
 function gargShotMeta(t) {
-  if (t < 6.0) return { code: 'A', label: 'Deep Space', caption: 'Approaching Gargantua horizon' };
-  if (t < 10.4) return { code: 'B', label: 'Forward Dolly', caption: 'Gravitational lensing intensifies' };
-  if (t < 14.8) return { code: 'C', label: 'Orbital Sweep', caption: 'Sweeping across the accretion disk' };
-  if (t < 21.2) return { code: 'D', label: 'Near Pass', caption: 'Skimming the photon sphere' };
-  if (t < 25.0) return { code: 'E', label: 'Disk Flyby', caption: 'Grazing the outer accretion plane' };
-  return { code: 'F', label: 'Cosmos Hero', caption: 'Entering BuildersFrame cosmos' };
+  if (t < 1.9) return { code: 'A', label: 'Approach', caption: 'Falling toward Gargantua' };
+  if (t < 3.9) return { code: 'B', label: 'Event Horizon', caption: 'Everything bends toward the dark' };
+  return { code: 'C', label: 'BuildersFrame', caption: 'Real problems. Real builders.' };
+}
+
+function holeShadowPx() {
+  const d = Math.max(0.1, camera.position.distanceTo(hole.position));
+  const rsW = window.Gargantua ? hole.scale.x * window.Gargantua.RS_K : INTRO.rs;
+  return 2.6 * rsW / d * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360) * .94;
 }
 
 function kfAt(t) {
@@ -435,8 +418,10 @@ function startIntro() {
   INTRO.on = true; INTRO.t = 0; INTRO.phase = 'play'; INTRO.ui = false;
   document.body.classList.remove('intro-done');
   document.body.classList.add('intro');
-  const I = $('#intro'); I.classList.remove('clear', 'out'); I.hidden = false;
-  $('#skip').hidden = false;
+  const I = $('#intro');
+  if (I) { I.classList.remove('clear', 'out'); I.hidden = false; }
+  const sk = $('#skip');
+  if (sk) sk.hidden = false;
   if (post && window.Gargantua) {
     const G = window.Gargantua;
     INTRO.D = G.DURATION;
@@ -445,7 +430,7 @@ function startIntro() {
     INTRO.track = G.introTrack(_v.copy(V.cam).sub(V.bh).divideScalar(INTRO.rs).toArray(), _w.copy(V.look).sub(V.bh).divideScalar(INTRO.rs).toArray(), 55);
     syncShotHud(gargShotMeta(0));
   } else {
-    INTRO.D = gargCam && typeof gargCam.getIntroDuration === 'function' ? gargCam.getIntroDuration() : 9.2;
+    INTRO.D = gargCam && typeof gargCam.getIntroDuration === 'function' ? gargCam.getIntroDuration() : 5.2;
     hole.position.set(0, 0, 0); hole.scale.setScalar(BHS * 1.1);
     if (gargCam && typeof gargCam.startIntro === 'function') {
       gargCam.startIntro();
@@ -453,11 +438,12 @@ function startIntro() {
     }
   }
   const t = $('#introTitle');
-  t.innerHTML = ''; t.classList.remove('on');
-  $('#introSub').classList.remove('on');
-  [...'BUILDERSFRAME'].forEach((ch, i) => {
-    const s = document.createElement('span'); s.textContent = ch; s.style.setProperty('--i', i); t.appendChild(s);
-  });
+  if (t) {
+    t.textContent = 'BUILDERSFRAME';
+    t.classList.remove('in', 'dissolve', 'on', 'js');
+  }
+  $('#introRule')?.classList.remove('on');
+  $('#introSub')?.classList.remove('on');
 }
 
 let introHideTimer = null;
@@ -465,15 +451,22 @@ function finishIntro() {
   INTRO.on = false;
   try { sessionStorage.setItem('bf.intro', '1'); } catch (e) {}
   setFov(55); resize(); revealUI();
-  const I = $('#intro'); I.classList.add('out');
-  clearTimeout(introHideTimer);
-  introHideTimer = setTimeout(() => { I.hidden = true; I.classList.remove('out', 'clear'); }, 1200);
+  $('#introTitle')?.classList.remove('in', 'dissolve', 'on');
+  $('#introRule')?.classList.remove('on');
+  $('#introSub')?.classList.remove('on');
+  const I = $('#intro');
+  if (I) {
+    I.classList.add('out');
+    clearTimeout(introHideTimer);
+    introHideTimer = setTimeout(() => { I.hidden = true; I.classList.remove('out', 'clear'); }, 1200);
+  }
 }
 
 function endIntro(fast) {
   if (!INTRO.on) return;
   if (post && window.Gargantua) {
-    revealUI(); $('#intro').classList.add('clear'); $('#skip').hidden = true;
+    revealUI(); $('#intro')?.classList.add('clear');
+    const sk = $('#skip'); if (sk) sk.hidden = true;
     if (INTRO.phase === 'play') {
       poseFrom.pos.copy(camera.position); poseFrom.look.copy(poseNow.look); poseFrom.fov = camera.fov;
       poseFrom.roll = poseNow.roll; poseFrom.exp = EX.exp; poseFrom.bloom = EX.bloom;
@@ -488,49 +481,88 @@ function endIntro(fast) {
   camera.fov = 55; camera.updateProjectionMatrix(); resize();
   document.body.classList.remove('intro');
   document.body.classList.add('intro-done');
-  $('#introTitle')?.classList.remove('on');
+  $('#introTitle')?.classList.remove('in', 'dissolve', 'on');
+  $('#introRule')?.classList.remove('on');
   $('#introSub')?.classList.remove('on');
-  $('#intro').classList.add('out');
-  clearTimeout(introHideTimer);
-  introHideTimer = setTimeout(() => { $('#intro').hidden = true; $('#intro').classList.remove('out'); }, 650);
+  const I = $('#intro');
+  if (I) {
+    I.classList.add('out');
+    clearTimeout(introHideTimer);
+    introHideTimer = setTimeout(() => { I.hidden = true; I.classList.remove('out'); }, 650);
+  }
   splitAll();
 }
 
-function project(v, o) {
-  _p.copy(v).project(camera);
-  o.x = (_p.x * .5 + .5) * innerWidth; o.y = (-_p.y * .5 + .5) * innerHeight;
-  o.v = _p.z < 1 && _p.z > -1 && Math.abs(_p.x) < 1.15 && Math.abs(_p.y) < 1.15;
-  return o;
-}
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), diskN = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 
 function tick(now) {
   if (!run) return;
   requestAnimationFrame(tick);
   if (contextLost) return;
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const rawDt = (now - last) / 1000;
+  last = now;
+  if (rawDt > 0.0005 && rawDt < 0.25) ema += (rawDt - ema) * 0.08;
+  const dt = Math.min(0.05, Math.max(0.001, rawDt));
   const calm = document.body.classList.contains('calm');
   const sp = RM ? .15 : calm ? .35 : 1;
 
-  ema += (dt - ema) * .08;
-  if (++frames > 120 && frames % 45 === 0) {
-    if (ema > 1 / 38) {
-      if (post) {
-        if (pr > 1.0) {
-          pr = Math.max(1.0, pr - .15); lastDrop = now; resize();
-        } else if (ema > 1 / 30 && pr <= 1.05 && post.degrade(pr, innerWidth, innerHeight)) {
-          maxPr = Math.min(maxPr, post.preset.maxPr); pr = Math.min(pr + .2, maxPr); resize();
+  if (++frames > 90) {
+    if (ema > 1 / 55) {
+      fastSince = 0;
+      if (!slowSince) slowSince = now;
+      if (now - slowSince >= 900 && now - lastAdjust >= 900) {
+        lastAdjust = now; lastDrop = now; slowSince = now;
+        if (post) {
+          if (post.quality === 'high') {
+            if (pr > 1.25) {
+              pr = Math.max(1.25, +(pr - 0.12).toFixed(2));
+              resize();
+            } else if (post.degrade(pr, innerWidth, innerHeight)) {
+              qualityTier = post.quality;
+              maxPr = Math.min(maxPr, post.preset.maxPr);
+              pr = Math.min(pr, maxPr);
+              resize();
+            }
+          } else if (pr > 1.0) {
+            pr = Math.max(1.0, +(pr - 0.12).toFixed(2));
+            resize();
+          } else if (ema > 1 / 48 && post.degrade(pr, innerWidth, innerHeight)) {
+            qualityTier = post.quality;
+            maxPr = Math.min(maxPr, post.preset.maxPr);
+            pr = Math.min(pr, maxPr);
+            resize();
+          }
+        } else if (gargPass) {
+          if (qualityTier === 'high' && pr > 1.25) { pr = Math.max(1.25, +(pr - 0.12).toFixed(2)); resize(); }
+          else if (qualityTier === 'high') setGargantuaQuality('medium');
+          else if (pr > 1.0) { pr = Math.max(1.0, +(pr - 0.12).toFixed(2)); resize(); }
+          else if (qualityTier === 'medium' && ema > 1 / 48) setGargantuaQuality('low');
+        } else if (pr > 1.0) {
+          pr = Math.max(1.0, +(pr - 0.12).toFixed(2));
+          resize();
         }
-      } else if (gargPass && qualityTier === 'high') { setGargantuaQuality('medium'); lastDrop = now; }
-      else if (gargPass && qualityTier === 'medium' && ema > 1 / 32) { setGargantuaQuality('low'); lastDrop = now; }
-      else if (pr > 1.0) { pr = Math.max(1.0, pr - .15); lastDrop = now; resize(); }
-    } else if (ema < 1 / 52 && now - lastDrop > 3500 && !calm && !RM) {
-      if (pr < maxPr) { pr = Math.min(maxPr, pr + .15); resize(); }
-      else if (gargPass && qualityTier === 'low' && innerWidth >= 760) setGargantuaQuality('medium');
-      else if (gargPass && qualityTier === 'medium' && innerWidth >= 1080) setGargantuaQuality('high');
+      }
+    } else {
+      slowSince = 0;
+      if (ema < 1 / 62 && !calm && !RM) {
+        if (!fastSince) fastSince = now;
+        if (now - fastSince >= 3000 && now - lastDrop > 3000 && now - lastAdjust >= 1200) {
+          lastAdjust = now;
+          const capPr = Math.min(devicePixelRatio || 1, post ? post.preset.maxPr : (innerWidth < 820 ? 1.0 : 1.25));
+          if (pr < capPr) {
+            pr = Math.min(capPr, +(pr + 0.12).toFixed(2));
+            resize();
+          } else if (gargPass && qualityTier === 'low' && innerWidth >= 760) {
+            setGargantuaQuality('medium');
+          } else if (gargPass && qualityTier === 'medium' && innerWidth >= 1080) {
+            setGargantuaQuality('high');
+          }
+        }
+      } else {
+        fastSince = 0;
+      }
     }
   }
-  if (modalOpen && (skipFrame = !skipFrame)) return;
 
   U.uTime.value += dt * sp;
   const k = 1 - Math.exp(-dt * 1.6);
@@ -542,18 +574,23 @@ function tick(now) {
       const G = window.Gargantua, rsW = hole.scale.x * G.RS_K; INTRO.rs = rsW; hole.position.copy(V.bh);
       if (INTRO.phase === 'play') {
         INTRO.t += dt;
-        const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = INTRO.t > 20 ? 0 : 1;
+        const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = 0;
         camera.position.set(V.bh.x + f.p[0] * rsW, V.bh.y + f.p[1] * rsW, V.bh.z + f.p[2] * rsW);
         poseNow.look.set(V.bh.x + (f.l[0] + smx * .5 * par) * rsW, V.bh.y + (f.l[1] - smy * .35 * par) * rsW, V.bh.z + f.l[2] * rsW);
         setFov(f.fov); camera.lookAt(poseNow.look); poseNow.roll = f.roll; applyRoll(f.roll);
-        EX.exp = f.exp; EX.bloom = f.bloom;
-        const tt = INTRO.t;
+        const tt = INTRO.t, pulse = Math.exp(-Math.pow((tt - 3.3) / .45, 2));   // subtle golden accretion flare as title dissolves
+        EX.exp = f.exp * (1 + pulse * .14); EX.bloom = f.bloom + pulse * .35;
         syncShotHud(gargShotMeta(tt));
-        $('#introTitle').classList.toggle('on', tt > 3.4);
-        $('#introSub').classList.toggle('on', tt > 4.8);
-        $('#intro').style.setProperty('--fade', tt < 1.6 ? 1 - tt / 1.6 : 0);
-        if (tt > 10.5) $('#intro').classList.add('clear');
-        if (tt > INTRO.D - 3.2) revealUI();
+        const it = $('#introTitle');
+        if (it) {
+          it.classList.toggle('in', tt > 0.55 && tt < 3.4);
+          it.classList.toggle('dissolve', tt >= 3.4);
+        }
+        $('#introRule')?.classList.toggle('on', tt > 0.85 && tt < 3.4);
+        $('#introSub')?.classList.toggle('on', tt > 1.1 && tt < 3.15);
+        $('#intro')?.style.setProperty('--fade', tt < .7 ? 1 - tt / .7 : 0);
+        if (tt > 3.9) $('#intro')?.classList.add('clear');
+        if (tt > INTRO.D - 1.4) revealUI();
         if (tt >= INTRO.D) endIntro();
       } else {
         INTRO.bt += dt / INTRO.bd; const m = sstep(Math.min(1, INTRO.bt)); navPose(poseTo);
@@ -584,15 +621,20 @@ function tick(now) {
         INTRO.t = typeof gargCam.getIntroTime === 'function' ? gargCam.getIntroTime() : INTRO.t + dt;
         if (res.shotMeta) syncShotHud(res.shotMeta);
         const tt = INTRO.t;
-        $('#introTitle').classList.toggle('on', tt > INTRO.D * 0.62);
-        $('#introSub').classList.toggle('on', tt > INTRO.D * 0.74);
-        $('#intro').style.setProperty('--fade', tt < 1.1 ? 1 - tt / 1.1 : 0);
+        const it = $('#introTitle');
+        if (it) {
+          it.classList.toggle('in', tt > 0.55 && tt < 3.4);
+          it.classList.toggle('dissolve', tt >= 3.4);
+        }
+        $('#introRule')?.classList.toggle('on', tt > 0.85 && tt < 3.4);
+        $('#introSub')?.classList.toggle('on', tt > 1.1 && tt < 3.15);
+        $('#intro')?.style.setProperty('--fade', tt < 1.1 ? 1 - tt / 1.1 : 0);
         if (res.introEnded || (typeof gargCam.isIntroActive === 'function' && !gargCam.isIntroActive())) endIntro();
       }
     }
     U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
   } else if (INTRO.on) {
-    INTRO.t += dt;
+    INTRO.t += dt * 2;
     const f = kfAt(Math.min(INTRO.t, 9.2));
     camera.position.set(...f.p); camera.lookAt(...f.l);
     if (Math.abs(camera.fov - f.f) > .01) { camera.fov = f.f; camera.updateProjectionMatrix(); U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); }
@@ -602,9 +644,14 @@ function tick(now) {
       hole.scale.setScalar(BHS * (1.1 - .1 * m));
     }
     const tt = INTRO.t;
-    $('#introTitle').classList.toggle('on', tt > 4.1);
-    $('#introSub').classList.toggle('on', tt > 5.6);
-    $('#intro').style.setProperty('--fade', tt < 1.2 ? 1 - tt / 1.2 : 0);
+    const it = $('#introTitle');
+    if (it) {
+      it.classList.toggle('in', tt > 0.55 && tt < 3.4);
+      it.classList.toggle('dissolve', tt >= 3.4);
+    }
+    $('#introRule')?.classList.toggle('on', tt > 0.85 && tt < 3.4);
+    $('#introSub')?.classList.toggle('on', tt > 1.1 && tt < 3.15);
+    $('#intro')?.style.setProperty('--fade', tt < 1.2 ? 1 - tt / 1.2 : 0);
     if (tt > 9.2) endIntro();
   } else {
     const sc = scrollP * 12;
@@ -635,6 +682,18 @@ function tick(now) {
 
   _v.copy(hole.position).project(camera); U.uBH.value.set(_v.x, _v.y);
   const bhOn = _v.z < 1;
+  if (route === 'home' && !INTRO.on && bhOn) {
+    const bx = (_v.x * 0.5 + 0.5) * innerWidth;
+    const by = (-_v.y * 0.5 + 0.5) * innerHeight;
+    const hr = Math.max(48, Math.round(holeShadowPx()));
+    if (Math.abs(bx - lastBhX) > 0.6 || Math.abs(by - lastBhY) > 0.6 || Math.abs(hr - lastBhR) > 0.6) {
+      lastBhX = bx; lastBhY = by; lastBhR = hr;
+      const rs = document.documentElement.style;
+      rs.setProperty('--bh-x', bx.toFixed(1) + 'px');
+      rs.setProperty('--bh-y', by.toFixed(1) + 'px');
+      rs.setProperty('--bh-r', hr + 'px');
+    }
+  }
   if (!post) {
     stars.material.uniforms.uLens.value = bhOn ? .014 * hole.scale.x / BHS : 0;
     galaxy.children[0].material.uniforms.uLens.value = bhOn ? .006 * hole.scale.x / BHS : 0;
@@ -661,7 +720,6 @@ function tick(now) {
     constelLines.material.opacity = cv * .26 * (1 - Math.min(1, U.uScatter.value * 1.6));
     constelPts.material.uniforms.uA.value = INTRO.on ? 0 : .25 + V.constel * .75;
   }
-  if (constelPts && !INTRO.on) updatePicking();
   if (post && window.Gargantua) {
     camera.updateMatrixWorld();
     post.render(scene, camera, {
@@ -673,50 +731,6 @@ function tick(now) {
   }
 }
 
-/* Challenges Sky Mode fix: never show #labels clutter over default Challenges cards */
-function updatePicking() {
-  const skyActive = (route === 'home') || (route === 'challenges' && S.skyMode);
-  const live = skyActive && !modalOpen && !aiOpen();
-  const L = $('#labels');
-  const activePicking = live && V.constel > .28;
-  const showLabels = route === 'challenges' && S.skyMode && activePicking;
-  if (L) L.classList.toggle('on', showLabels);
-  if (!activePicking) { if (hover >= 0) setHover(-1); return; }
-
-  let best = -1, bd = 26 * 26;
-  const posAttr = constelPts.geometry.attributes.position;
-  for (let i = 0; i < meta.length; i++) {
-    const s = project(posAttr ? _v.fromBufferAttribute(posAttr, i).applyMatrix4(constel.matrixWorld) : _v, scr[i]);
-    if (!s.v) continue;
-    const d = (s.x - ptr.x) ** 2 + (s.y - ptr.y) ** 2;
-    if (d < bd) { bd = d; best = i; }
-  }
-  if (best !== hover) setHover(best);
-  if (showLabels && L) {
-    const kids = L.children;
-    for (let i = 0; i < domains.length; i++) {
-      const e = kids[i]; if (!e) continue;
-      const s = project(_w.copy(domains[i].c).applyMatrix4(constel.matrixWorld), {});
-      e.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
-      e.style.opacity = s.v ? 1 : 0;
-      e.style.pointerEvents = s.v ? 'auto' : 'none';
-    }
-  }
-  if (hover >= 0) {
-    const t = $('#tip');
-    const tx = Math.min(scr[hover].x + 16, innerWidth - 276), ty = Math.max(70, Math.min(scr[hover].y - 12, innerHeight - 130));
-    t.style.transform = `translate(${tx}px,${ty}px)`;
-  }
-}
-
-function setHover(i) {
-  hover = i; const t = $('#tip'); document.body.classList.toggle('aim', i >= 0);
-  if (i < 0) { t.classList.remove('on'); setHl(() => 0); return; }
-  const m = meta[i];
-  t.innerHTML = `<b>${esc(m.d)}</b><span>${esc(m.code)} · ${esc(m.t)}</span><i>Click to open this theme</i>`;
-  t.classList.add('on'); setHl(j => j === i ? 1 : meta[j].d === m.d ? .35 : 0);
-}
-
 document.addEventListener('visibilitychange', () => {
   run = !document.hidden;
   if (run && renderer) { last = performance.now(); requestAnimationFrame(tick); }
@@ -725,7 +739,6 @@ addEventListener('wheel', () => { if (post && INTRO.on && INTRO.t > 1.2) endIntr
 addEventListener('touchmove', () => { if (post && INTRO.on && INTRO.t > 1.2) endIntro(true); }, { passive: true });
 addEventListener('pointermove', e => {
   mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5;
-  ptr.x = e.clientX; ptr.y = e.clientY;
 }, { passive: true });
 
 /* ───────── effects: click bursts, hyperspace, tilt, reveal, text ───────── */
@@ -744,8 +757,8 @@ function burst(x, y, big) {
     ).onfinish = () => s.remove();
   }
 }
-addEventListener('pointerdown', e => { if (!INTRO.on && !e.target.closest?.('#aiDrawer, #liveLoader')) burst(e.clientX, e.clientY, false); });
-function jump() { if (RM) return; const j = $('#jump'); j.classList.remove('go'); void j.offsetWidth; j.classList.add('go'); }
+addEventListener('pointerdown', e => { if (!INTRO.on && !e.target.closest?.('#liveLoader')) burst(e.clientX, e.clientY, false); });
+function jump() { if (RM) return; const j = $('#jump'); if (!j) return; j.classList.remove('go'); void j.offsetWidth; j.classList.add('go'); }
 function splitChars(node, ctr) {
   [...node.childNodes].forEach(n => {
     if (n.nodeType === 3) {
@@ -787,8 +800,8 @@ function reveal(root = document) {
 addEventListener('scroll', () => {
   const h = document.documentElement.scrollHeight - innerHeight;
   scrollP = h > 20 ? Math.min(1, scrollY / h) : 0;
-  $('#prog').style.transform = `scaleX(${scrollP})`;
-  $('.bar').classList.toggle('scrolled', scrollY > 30);
+  const p = $('#prog'); if (p) p.style.transform = `scaleX(${scrollP})`;
+  $('.bar')?.classList.toggle('scrolled', scrollY > 30);
   if (gargCam && typeof gargCam.setScrollProgress === 'function') gargCam.setScrollProgress(scrollP);
 }, { passive: true });
 document.addEventListener('pointermove', e => {
@@ -842,7 +855,7 @@ function hideLoader(immediate = false) {
   clearInterval(loaderStepTimer); loaderStepTimer = null;
   activeAbort = null;
   if (el) el.hidden = true;
-  modalOpen = !$('#detail').hidden || !$('#palette').hidden || !$('#help').hidden;
+  modalOpen = Boolean(($('#detail') && !$('#detail').hidden) || ($('#palette') && !$('#palette').hidden) || ($('#help') && !$('#help').hidden));
 }
 function cancelLoader() {
   if (activeAbort) { try { activeAbort.abort(); } catch (e) {} }
@@ -859,7 +872,6 @@ function setSkyMode(on) {
     btn.classList.toggle('on', S.skyMode);
     btn.textContent = S.skyMode ? 'Exit Sky Mode' : 'Explore Constellations';
   }
-  if (!S.skyMode && route === 'challenges') { hover = -1; $('#tip')?.classList.remove('on'); }
 }
 
 function go() {
@@ -885,7 +897,7 @@ function pill() {
 }
 addEventListener('hashchange', go); addEventListener('resize', pill);
 function goDomain(name, pid) {
-  S.domain = name; S.q = ''; S.chLimit = 24; S.focus = pid || null; hover = -1; $('#tip')?.classList.remove('on');
+  S.domain = name; S.q = ''; S.chLimit = 24; S.focus = pid || null;
   clearSearchWarn('#chSearchWarn');
   const chIn = $('#chSearch'); if (chIn) chIn.value = '';
   if (location.hash === '#/challenges') { setSkyMode(false); jump(); render(); } else location.hash = '#/challenges';
@@ -1425,7 +1437,6 @@ function openDetail(kind, id) {
       <div class="actions">
         ${cur ? `<button type="button" class="chip" data-rm="${esc(p.id)}">Remove from stack</button>` : ''}
         ${p.is_live_discovered ? `<button type="button" data-save-discovery="p:${esc(p.id)}"${p.saved_to_catalog ? ' disabled' : ''}>${p.saved_to_catalog ? '✓ Saved to Catalog' : '+ Save to Catalog'}</button>` : ''}
-        <button type="button" class="live-btn" data-ai-ask="${esc(p.id)}">Ask AI Copilot</button>
         <button type="button" class="chip" data-share="${esc(p.id)}">Copy link</button>
       </div>`;
   } else {
@@ -1443,14 +1454,14 @@ function openDetail(kind, id) {
       <div class="actions">
         ${safeUrl(x.official_url) ? `<a class="solid" href="${esc(safeUrl(x.official_url))}" target="_blank" rel="noopener noreferrer">Official site ↗</a>` : ''}
         ${x.is_live_discovered ? `<button type="button" data-save-discovery="h:${esc(x.id)}"${x.saved_to_catalog ? ' disabled' : ''}>${x.saved_to_catalog ? '✓ Saved to Catalog' : '+ Save to Catalog'}</button>` : ''}
-        <button type="button" class="live-btn" data-ai-hack="${esc(x.id)}">Ask AI Copilot</button>
       </div>`;
   }
   closeModels();
-  $('#dBody').innerHTML = h;
+  const db = $('#dBody'); if (db) db.innerHTML = h;
   lastFocus = document.activeElement;
-  $('#detail').hidden = false; modalOpen = true;
-  $('#dClose').focus();
+  const det = $('#detail'); if (det) det.hidden = false;
+  modalOpen = true;
+  $('#dClose')?.focus();
   if (probObj && window.BFModels && typeof window.BFModels.mount === 'function') {
     const host = $('#dModel');
     viewer = window.BFModels.mount(host, probObj);
@@ -1465,231 +1476,36 @@ function openDetail(kind, id) {
 function closeModels() { if (viewer) { viewer.dispose(); viewer = null; } }
 function closeAll() {
   closeModels();
-  $('#detail').hidden = true; $('#palette').hidden = true; $('#help').hidden = true;
-  closeAiDrawer(false);
+  const det = $('#detail'), palEl = $('#palette'), helpEl = $('#help');
+  if (det) det.hidden = true;
+  if (palEl) palEl.hidden = true;
+  if (helpEl) helpEl.hidden = true;
   modalOpen = false;
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 
-/* ───────── AI Mission Copilot Drawer ───────── */
-const aiOpen = () => { const d = $('#aiDrawer'); return Boolean(d && !d.hidden); };
-function renderAiStarters(customList) {
-  const box = $('#aiStarters'); if (!box) return;
-  const defaults = customList && customList.length ? customList : [
-    S.activeProblemId ? 'Give me a 36-hour MVP plan & BOM for this challenge' : 'Suggest top hardware + AI challenges for a 4-person squad',
-    `Show upcoming hackathons in ${S.city !== 'All' ? S.city : 'Chennai'}`,
-    'Help me pick a high-impact Smart Agriculture or Clean Water problem'
-  ];
-  box.innerHTML = defaults.slice(0, 4).map(q => `<button type="button" data-ai-prompt="${esc(q)}">${esc(q)}</button>`).join('');
-}
-
-function formatInlineAi(escaped) {
-  return escaped
-    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
-}
-
-function formatAiReply(text) {
-  const lines = String(text ?? '').split(/\r?\n/);
-  const out = [];
-  let inList = false;
-  const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    const bullet = line.match(/^\s*(?:[•\-\*]|\d+[.)])\s+(.+)$/);
-    const heading = !bullet && line.match(/^\s*#{1,3}\s+(.+)$/);
-    if (bullet) {
-      if (!inList) { out.push('<ul class="ai-list">'); inList = true; }
-      out.push(`<li>${formatInlineAi(esc(bullet[1]))}</li>`);
-    } else if (heading) {
-      closeList();
-      out.push(`<div class="ai-h">${formatInlineAi(esc(heading[1]))}</div>`);
-    } else if (!line.trim()) {
-      closeList();
-    } else {
-      closeList();
-      out.push(`<p class="ai-p">${formatInlineAi(esc(line))}</p>`);
-    }
-  }
-  closeList();
-  return out.join('') || formatInlineAi(esc(text));
-}
-
-function appendAiMsg(role, text, extra = {}) {
-  const feed = $('#aiFeed'); if (!feed) return null;
-  const div = document.createElement('div');
-  div.className = `ai-msg ${role}`;
-  const bodyHtml = role === 'bot' ? formatAiReply(text) : esc(text).replace(/\r?\n/g, '<br>');
-  let html = `<div>${bodyHtml}</div>`;
-  const probs = Array.isArray(extra.suggested_problems) ? extra.suggested_problems : [];
-  const hacks = Array.isArray(extra.suggested_hackathons) ? extra.suggested_hackathons : [];
-  if (probs.length || hacks.length) {
-    html += '<div class="ai-cards">';
-    probs.slice(0, 4).forEach(p => {
-      html += `<button type="button" class="ai-card-link" data-ai-open-p="${esc(p.id)}"><small>${esc(p.code || p.domain || 'Challenge')}</small><span>${esc(p.title)}</span></button>`;
-    });
-    hacks.slice(0, 3).forEach(h => {
-      html += `<button type="button" class="ai-card-link" data-ai-open-h="${esc(h.id)}"><small>Hackathon · ${esc(h.city || h.format || '')}</small><span>${esc(h.name)}</span></button>`;
-    });
-    html += '</div>';
-  }
-  div.innerHTML = html;
-  feed.appendChild(div);
-  feed.scrollTop = feed.scrollHeight;
-  return div;
-}
-
-async function loadAiProviders() {
-  if (S.aiProvidersLoaded) return;
-  const sel = $('#aiModelSelect'), badge = $('#aiEngineBadge'), note = $('#aiSetupNote');
-  try {
-    const res = await fetch('/api/ai-agent/providers');
-    if (!res.ok) return;
-    const data = await res.json();
-    S.aiProvidersLoaded = true;
-    const list = Array.isArray(data.providers) ? data.providers : [];
-    if (sel) {
-      const opts = ['<option value="auto">Auto (Best available)</option>'];
-      let hasLocal = false;
-      list.forEach(p => {
-        const pid = String(p.id || p.provider || '').trim();
-        if (!pid) return;
-        if (pid === 'local_rag' || pid === 'local_rag_engine') hasLocal = true;
-        const label = String(p.name || p.label || pid);
-        const avail = Boolean(p.available ?? p.configured ?? p.ready ?? p.enabled);
-        const models = Array.isArray(p.models) && p.models.length
-          ? p.models
-          : (p.default_model || p.model ? [p.default_model || p.model] : ['default']);
-        models.forEach(m => {
-          const mid = String(m || 'default');
-          const shortM = mid.split('/').pop();
-          const suffix = (pid === 'local_rag' || pid === 'local_rag_engine') ? '' : (avail ? ' ✓' : ' (key not set)');
-          opts.push(`<option value="${esc(pid)}::${esc(mid)}">${esc(label)} · ${esc(shortM)}${esc(suffix)}</option>`);
-        });
-      });
-      if (!hasLocal) opts.push('<option value="local_rag::local">Local RAG Engine</option>');
-      sel.innerHTML = opts.join('');
-    }
-    const ap = String(data.active_provider || '');
-    if (badge) {
-      badge.textContent = (ap && ap !== 'local_rag' && ap !== 'local_rag_engine')
-        ? `Live · ${ap}`.slice(0, 26)
-        : 'Local RAG Engine';
-    }
-    if (note && data.setup_hint && (!ap || ap === 'local_rag' || ap === 'local_rag_engine')) {
-      note.textContent = String(data.setup_hint);
-      note.hidden = false;
-    }
-  } catch (e) {}
-}
-
-function openAiDrawer(prefillPrompt) {
-  const d = $('#aiDrawer'); if (!d) return;
-  if (!$('#detail').hidden) { closeModels(); $('#detail').hidden = true; }
-  lastFocus = document.activeElement;
-  d.hidden = false;
-  loadAiProviders();
-  if (!S.aiBooted) {
-    S.aiBooted = true;
-    appendAiMsg('bot', 'Welcome to AI Mission Copilot. Ask about any challenge architecture, BOM, skill-matched problems, or upcoming hackathons near your city.');
-  }
-  renderAiStarters();
-  $('#aiInput')?.focus();
-  if (prefillPrompt) sendAiMessage(prefillPrompt);
-}
-
-function closeAiDrawer(restoreFocus = true) {
-  const d = $('#aiDrawer'); if (!d || d.hidden) return;
-  d.hidden = true;
-  if (restoreFocus && lastFocus && lastFocus.focus) lastFocus.focus();
-}
-
-async function sendAiMessage(rawText) {
-  const msg = String(rawText || '').trim();
-  if (!msg) return;
-  const inp = $('#aiInput'), sendBtn = $('#aiSend'), sel = $('#aiModelSelect');
-  const selVal = sel ? String(sel.value || 'auto') : 'auto';
-  let provider = '', model = '';
-  if (selVal && selVal !== 'auto') {
-    const parts = selVal.split('::');
-    provider = parts[0] || '';
-    model = parts.slice(1).join('::') || '';
-  }
-  if (inp) inp.value = '';
-  appendAiMsg('user', msg);
-  const pending = appendAiMsg('bot', 'Thinking across catalog & hackathon telemetry…');
-  if (sendBtn) sendBtn.disabled = true;
-  try {
-    const payload = {
-      message: msg,
-      history: S.aiHistory.slice(-6),
-      context: {
-        problem_id: S.activeProblemId || '',
-        hackathon_id: S.activeHackathonId || '',
-        city: S.city !== 'All' ? S.city : '',
-        stack_ids: Object.keys(S.stack)
-      }
-    };
-    if (provider) payload.provider = provider;
-    if (model && model !== 'default' && model !== 'local') payload.model = model;
-    const res = await fetch('/api/ai-agent/ask', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
-    if (pending) pending.remove();
-    const replyText = data.reply || 'Here is what I found in the catalog.';
-    S.aiHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: replyText });
-    if (S.aiHistory.length > 12) S.aiHistory = S.aiHistory.slice(-12);
-    const badge = $('#aiEngineBadge'), note = $('#aiSetupNote');
-    if (badge) {
-      if (data.engine === 'live_llm') {
-        const provLabel = data.provider ? String(data.provider) : 'LLM';
-        const modShort = data.model ? ` · ${String(data.model).split('/').pop()}` : '';
-        badge.textContent = `Live ${provLabel}${modShort}`.slice(0, 28);
-      } else {
-        badge.textContent = 'Local RAG Engine';
-      }
-    }
-    if (note) {
-      if (data.engine === 'local_rag_engine' && data.setup_hint) {
-        note.textContent = String(data.setup_hint);
-        note.hidden = false;
-      } else {
-        note.hidden = true;
-        note.textContent = '';
-      }
-    }
-    appendAiMsg('bot', replyText, {
-      suggested_problems: data.suggested_problems,
-      suggested_hackathons: data.suggested_hackathons
-    });
-    if (Array.isArray(data.follow_ups) && data.follow_ups.length) renderAiStarters(data.follow_ups);
-  } catch (err) {
-    if (pending) pending.remove();
-    appendAiMsg('bot', `Could not reach AI Copilot (${err?.message || 'network error'}). Please try again.`);
-  } finally {
-    if (sendBtn) sendBtn.disabled = false;
-    inp?.focus();
-  }
-}
-
 /* ───────── palette & dock shortcuts ───────── */
 let pal = [], palI = 0;
-function openPalette() { lastFocus = document.activeElement; $('#palette').hidden = false; modalOpen = true; $('#palInput').value = ''; palList(); $('#palInput').focus(); }
+function openPalette() {
+  lastFocus = document.activeElement;
+  const palEl = $('#palette'), inp = $('#palInput');
+  if (palEl) palEl.hidden = false;
+  modalOpen = true;
+  if (inp) inp.value = '';
+  palList();
+  inp?.focus();
+}
 function palList() {
-  const q = $('#palInput').value.trim().toLowerCase();
+  const q = ($('#palInput')?.value || '').trim().toLowerCase();
   const P = S.problems.filter(p => !q || [p.title, p.code, p.domain, p.organization].join(' ').toLowerCase().includes(q)).slice(0, 12).map(p => ({ k: 'p', id: p.id, t: p.title, s: p.code }));
   const H = S.hacks.filter(h => !q || [h.name, h.organizer, h.city, h.location].join(' ').toLowerCase().includes(q)).slice(0, 6).map(h => ({ k: 'h', id: h.id, t: h.name, s: 'Hackathon' }));
   pal = [...P, ...H]; palI = 0; paint();
 }
-const paint = () => { $('#palList').innerHTML = pal.length ? pal.map((x, i) => `<li><button type="button" data-i="${i}" class="${i === palI ? 'on' : ''}"><small>${esc(x.s)}</small>${esc(x.t)}</button></li>`).join('') : '<li class="empty" style="padding:16px">No results</li>'; };
+const paint = () => { const pl = $('#palList'); if (pl) pl.innerHTML = pal.length ? pal.map((x, i) => `<li><button type="button" data-i="${i}" class="${i === palI ? 'on' : ''}"><small>${esc(x.s)}</small>${esc(x.t)}</button></li>`).join('') : '<li class="empty" style="padding:16px">No results</li>'; };
 const pick = i => { const x = pal[i]; if (!x) return; closeAll(); openDetail(x.k, x.id); };
 
 const ACTIONS = {
   search: openPalette,
-  ai: () => openAiDrawer(),
   random() {
     if (!S.problems.length) return;
     const p = S.problems[Math.floor(Math.random() * S.problems.length)];
@@ -1702,24 +1518,21 @@ const ACTIONS = {
   calm() {
     const on = document.body.classList.toggle('calm');
     RM = on || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (post) {
+      post.setQuality(on ? 'mid' : (innerWidth >= 820 ? 'high' : 'mid'), pr, innerWidth, innerHeight);
+      qualityTier = post.quality;
+    }
     if (gargPass) setGargantuaQuality(on ? 'low' : 'high');
     resize(); toast(on ? 'Calm mode on — lighter, slower motion' : 'Full motion restored');
   },
-  help() { lastFocus = document.activeElement; $('#help').hidden = false; modalOpen = true; $('#hClose').focus(); }
+  help() { lastFocus = document.activeElement; const h = $('#help'); if (h) h.hidden = false; modalOpen = true; $('#hClose')?.focus(); }
 };
 
 /* ───────── events ───────── */
 document.addEventListener('click', e => {
-  if (e.target === $('#aiDrawer')) return closeAiDrawer();
   const t = e.target.closest('button,a,[data-pid],[data-hid]');
   if (!t) {
     if (e.target.classList.contains('overlay')) closeAll();
-    else if (hover >= 0 && !INTRO.on) { const m = meta[hover]; burst(e.clientX, e.clientY, true); goDomain(m.d, m.id); }
-    return;
-  }
-  if (t.id === 'themeToggle') {
-    applyTheme(S.theme === 'light' ? 'dark' : 'light');
-    toast(S.theme === 'light' ? 'Warm Ivory light theme' : 'Obsidian Cosmos dark theme');
     return;
   }
   if (t.id === 'chLoadMore') { S.chLimit += 24; render(); return; }
@@ -1746,24 +1559,9 @@ document.addEventListener('click', e => {
   if (t.id === 'discoverHackBtn') return discoverHackathonsLive();
   if (t.id === 'gpsBtn') return detectMyLocation();
   if (t.id === 'loaderCancel') return cancelLoader();
-  if (t.id === 'aiClose') return closeAiDrawer();
-  if (t.dataset.aiPrompt) return sendAiMessage(t.dataset.aiPrompt);
-  if (t.dataset.aiOpenP) { closeAiDrawer(false); return openDetail('p', t.dataset.aiOpenP); }
-  if (t.dataset.aiOpenH) { closeAiDrawer(false); return openDetail('h', t.dataset.aiOpenH); }
-  if (t.dataset.aiAsk) {
-    const p = S.problems.find(x => x.id === t.dataset.aiAsk);
-    S.activeProblemId = t.dataset.aiAsk;
-    return openAiDrawer(p ? `Help me plan a 36-hour prototype, tech stack, and BOM for ${p.code}: ${p.title}` : 'Help me plan this challenge');
-  }
-  if (t.dataset.aiHack) {
-    const h = S.hacks.find(x => x.id === t.dataset.aiHack);
-    S.activeHackathonId = t.dataset.aiHack;
-    return openAiDrawer(h ? `How should our team prepare for ${h.name} (${h.format}, ${h.location}) and which catalog challenges fit best?` : 'Help me prepare for this hackathon');
-  }
   if (t.dataset.city) { S.city = t.dataset.city; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); syncCityHackathons(S.city); return; }
   if (t.dataset.pid && !t.classList.contains('scard')) return openDetail('p', t.dataset.pid);
   if (t.dataset.hid) return openDetail('h', t.dataset.hid);
-  if (t.dataset.dom) { burst(e.clientX, e.clientY, true); return goDomain(t.dataset.dom); }
   if (t.dataset.d) { S.domain = t.dataset.d; S.chLimit = 24; clearSearchWarn('#chSearchWarn'); hl && S.domain === 'All' && setHl(() => 0); render(); }
   else if (t.dataset.f) { S.fmt = t.dataset.f; S.hkLimit = 24; render(); }
   else if (t.dataset.s) onSkill(t);
@@ -1797,9 +1595,9 @@ document.addEventListener('click', e => {
   else if (t.id === 'skip') endIntro();
 });
 
-$('#heroSearch').addEventListener('submit', e => {
+$('#heroSearch')?.addEventListener('submit', e => {
   e.preventDefault();
-  S.q = $('#heroInput').value.trim(); S.domain = 'All'; S.chLimit = 24;
+  S.q = ($('#heroInput')?.value || '').trim(); S.domain = 'All'; S.chLimit = 24;
   clearSearchWarn('#chSearchWarn');
   if (location.hash === '#/challenges') render(); else location.hash = '#/challenges';
 });
@@ -1828,12 +1626,7 @@ $('#cityInput')?.addEventListener('input', e => {
   cityTimer = setTimeout(() => { S.city = val || 'All'; S.hkLimit = 24; clearSearchWarn('#hkSearchWarn'); render(); syncCityHackathons(S.city); }, 180);
 });
 
-$('#aiForm')?.addEventListener('submit', e => {
-  e.preventDefault();
-  sendAiMessage($('#aiInput')?.value || '');
-});
-
-$('#palInput').addEventListener('input', palList);
+$('#palInput')?.addEventListener('input', palList);
 
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || ''), mod = e.metaKey || e.ctrlKey || e.altKey;
@@ -1845,17 +1638,16 @@ document.addEventListener('keydown', e => {
   }
   if (INTRO.on && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endIntro(); }
   if (e.key === 'Escape') {
-    if (!$('#liveLoader').hidden) return cancelLoader();
-    if (aiOpen()) return closeAiDrawer();
+    if ($('#liveLoader') && !$('#liveLoader').hidden) return cancelLoader();
     return closeAll();
   }
-  if (!$('#palette').hidden) {
+  if ($('#palette') && !$('#palette').hidden) {
     if (e.key === 'ArrowDown') { palI = Math.min(pal.length - 1, palI + 1); paint(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { palI = Math.max(0, palI - 1); paint(); e.preventDefault(); }
     else if (e.key === 'Enter') pick(palI);
     return;
   }
-  if (!$('#detail').hidden && e.key === 'Tab') {
+  if ($('#detail') && !$('#detail').hidden && e.key === 'Tab') {
     const f = $$('#detail button,#detail a'); if (!f.length) return;
     const a = f[0], z = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); }
@@ -1866,7 +1658,6 @@ document.addEventListener('keydown', e => {
   if (typing || mod || INTRO.on) return;
   const k = e.key.toLowerCase(), R = ['home', 'challenges', 'hackathons', 'match', 'stack'];
   if (k === '/') { e.preventDefault(); ACTIONS.search(); }
-  else if (k === 'a') { e.preventDefault(); aiOpen() ? closeAiDrawer() : ACTIONS.ai(); }
   else if (k === 'r') ACTIONS.random();
   else if (k === 'i') ACTIONS.intro();
   else if (k === 'f') ACTIONS.full();
@@ -1878,7 +1669,7 @@ document.addEventListener('keydown', e => {
 
 /* ───────── boot ───────── */
 async function boot() {
-  applyTheme(getStoredTheme(), false);
+  document.documentElement.dataset.theme = 'dark';
   saveStack(); go(); let gl = true;
   try { initScene(); go(); } catch (e) {
     gl = false; console.warn('WebGL unavailable, static backdrop', e);
@@ -1887,7 +1678,7 @@ async function boot() {
   }
   const seen = (() => { try { return sessionStorage.getItem('bf.intro'); } catch (e) { return 1; } })();
   if (gl && !RM && !seen) startIntro();
-  else { $('#intro').hidden = true; document.body.classList.add('intro-done'); splitAll(); }
+  else { const I = $('#intro'); if (I) I.hidden = true; document.body.classList.add('intro-done'); splitAll(); }
   if (gl) requestAnimationFrame(t => { last = t; tick(t); });
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
   try {
@@ -1900,7 +1691,8 @@ async function boot() {
     S.user = me.authenticated ? me.user : null;
   } catch (e) { toast('Could not load data — is the server running?'); }
   if (S.user) {
-    $('#signLink').textContent = (S.user.full_name || 'Account').split(' ')[0];
+    const sl = $('#signLink');
+    if (sl) sl.textContent = (S.user.full_name || 'Account').split(' ')[0];
     try {
       const r = await (await fetch('/api/stack')).json();
       if (r.stack) { r.stack.forEach(it => { S.stack[it.problem_id] = it.stage || 'exploring'; }); saveStack(); }
@@ -1911,9 +1703,9 @@ async function boot() {
 }
 boot();
 window.__bf = {
-  S, U, startIntro, endIntro, INTRO, open: openDetail, openAiDrawer, setSkyMode, applyTheme,
-  discoverProblemsLive, discoverHackathonsLive, detectMyLocation, saveDiscoveryItem, loadAiProviders,
-  get scr() { return scr; }, get meta() { return meta; }, get hover() { return hover; },
-  get pr() { return pr; }, get fps() { return 1 / ema; }, get quality() { return qualityTier; }
+  S, U, startIntro, endIntro, INTRO, open: openDetail, setSkyMode,
+  discoverProblemsLive, discoverHackathonsLive, detectMyLocation, saveDiscoveryItem,
+  get meta() { return meta; },
+  get pr() { return pr; }, get fps() { return +(1 / Math.max(0.001, ema)).toFixed(1); }, get quality() { return qualityTier; }
 };
 })();
