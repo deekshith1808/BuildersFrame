@@ -7,11 +7,12 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-# Test-only credentials (never used outside pytest). Production must set its own BF_DEV_PASSWORD.
-os.environ.setdefault('BF_DEV_PASSWORD', 'devreview2026')
-os.environ.setdefault('BUILDERSFRAME_DEV_KEY', 'pytest-dev-key-0123456789')
+from backend import database, mailer
 
-from backend import database
+# Load any local .env first so backend.server's import does not overwrite test-only credentials below.
+mailer.load_dotenv_if_present()
+os.environ['BF_DEV_PASSWORD'] = 'devreview2026'
+os.environ['BUILDERSFRAME_DEV_KEY'] = 'pytest-dev-key-0123456789'
 
 
 @pytest.fixture()
