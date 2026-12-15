@@ -389,24 +389,24 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         assert 'HttpOnly' in set_cookie_plain and 'Secure' not in set_cookie_plain
 
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=7 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=8 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=7',
+            '/cosmos.css?v=8',
             '/vendor/three.min.js',
-            '/gargantua.js?v=7',
-            '/gargantua-shaders.js?v=7',
-            '/gargantua-camera.js?v=7',
-            '/models.js?v=7',
-            '/cosmos.js?v=7',
+            '/gargantua.js?v=8',
+            '/gargantua-shaders.js?v=8',
+            '/gargantua-camera.js?v=8',
+            '/models.js?v=8',
+            '/cosmos.js?v=8',
             'Space+Grotesk',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua.js?v=7') < html.index('/cosmos.js?v=7')
-        assert html.index('/gargantua-shaders.js?v=7') < html.index('/cosmos.js?v=7')
-        assert html.index('/gargantua-camera.js?v=7') < html.index('/cosmos.js?v=7')
-        assert html.index('/models.js?v=7') < html.index('/cosmos.js?v=7')
+        assert html.index('/gargantua.js?v=8') < html.index('/cosmos.js?v=8')
+        assert html.index('/gargantua-shaders.js?v=8') < html.index('/cosmos.js?v=8')
+        assert html.index('/gargantua-camera.js?v=8') < html.index('/cosmos.js?v=8')
+        assert html.index('/models.js?v=8') < html.index('/cosmos.js?v=8')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
@@ -568,3 +568,29 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
             assert '5_SCRIPT_BOOT_OK' in proc.stdout
         finally:
             os.unlink(harness_path)
+
+
+class TestD3IntroAndUxLayer:
+    def _read(self, name):
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, 'static', name), encoding='utf-8') as f:
+            return f.read()
+
+    def test_intro_is_short_and_centred(self):
+        import re
+        js = self._read('gargantua.js')
+        dur = float(re.search(r'DURATION:\s*([0-9.]+)', js).group(1))
+        assert dur <= 6.0, 'intro must stay under ~6s'
+        cosmos = self._read('cosmos.js')
+        assert "home:       { p: [0, 1.5, 16],  l: [0, -1.1, -14], bh: [0, 1.2, -9]" in cosmos  # hole centred on hero
+
+    def test_ux_layer_wired(self):
+        html = self._read('index.html')
+        assert '/ux-motion.js?v=8' in html
+        ux = self._read('ux-motion.js')
+        for token in ('bf-pulse', 'rubber', 'maskReveal', 'bf-staged', 'bf.freq', 'dock-more', 'bfNet'):
+            assert token in ux
+        css = self._read('cosmos.css')
+        for token in ('.mask-reveal', 'body.bf-staged', '#bfNet', '.dock-extra', 'min-height:44px'):
+            assert token in css

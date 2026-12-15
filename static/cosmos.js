@@ -73,7 +73,7 @@ async function stackSet(id, stage) {
 const V = { cam: null, look: null, bh: null, constelT: 0.15, constel: 0.15 };
 const U = { uTime: { value: 0 }, uPx: { value: 600 }, uScatter: { value: 0 }, uBH: { value: new THREE.Vector2(9, 9) }, uAspect: { value: 1 } };
 const VIEWS = {
-  home:       { p: [0, 1.5, 16],  l: [3, 0.5, -14], bh: [11.5, 1.2, -7], c: 0.8, g: [16, 5, -12, .58] },
+  home:       { p: [0, 1.5, 16],  l: [0, -1.1, -14], bh: [0, 1.2, -9], c: 0.8, g: [0, 5, -12, .58] },
   challenges: { p: [0, 0, 11],    l: [0, 0, -30],   bh: [28, 9, -48],   c: 1 },
   hackathons: { p: [-7, 3, 12],   l: [2, -2, -30],  bh: [-26, 6, -42],  c: 0.25 },
   match:      { p: [6, -2, 12],   l: [-4, 0, -30],  bh: [22, -9, -42],  c: 0.9 },
@@ -125,7 +125,7 @@ function initScene() {
   renderer.setClearColor(S.theme === 'light' ? 0x05060f : 0x02030a);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
-  V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(3, .5, -14); V.bh = new THREE.Vector3(11.5, 1.2, -7);
+  V.cam = new THREE.Vector3(0, 1.5, 16); V.look = new THREE.Vector3(0, -1.1, -14); V.bh = new THREE.Vector3(0, 1.2, -9);
 
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); contextLost = true; }, false);
   cv.addEventListener('webglcontextrestored', () => { contextLost = false; resize(); }, false);
@@ -408,12 +408,37 @@ function navPose(o) {
 function applyRoll(r) { if (Math.abs(r) > 1e-4) camera.rotateZ(r * Math.PI / 180); }
 
 function gargShotMeta(t) {
-  if (t < 6.0) return { code: 'A', label: 'Deep Space', caption: 'Approaching Gargantua horizon' };
-  if (t < 10.4) return { code: 'B', label: 'Forward Dolly', caption: 'Gravitational lensing intensifies' };
-  if (t < 14.8) return { code: 'C', label: 'Orbital Sweep', caption: 'Sweeping across the accretion disk' };
-  if (t < 21.2) return { code: 'D', label: 'Near Pass', caption: 'Skimming the photon sphere' };
-  if (t < 25.0) return { code: 'E', label: 'Disk Flyby', caption: 'Grazing the outer accretion plane' };
-  return { code: 'F', label: 'Cosmos Hero', caption: 'Entering BuildersFrame cosmos' };
+  if (t < 1.9) return { code: 'A', label: 'Approach', caption: 'Falling toward Gargantua' };
+  if (t < 3.9) return { code: 'B', label: 'Event Horizon', caption: 'Everything bends toward the dark' };
+  return { code: 'C', label: 'BuildersFrame', caption: 'Real problems. Real builders.' };
+}
+
+/* Title letters are pulled into the hole: staggered spiral, radial spaghettification, then hidden behind the shadow (CSS mask --hr) */
+let introFall = null;
+const clamp01 = x => Math.min(1, Math.max(0, x));
+function introTextPrep() {
+  const t = $('#introTitle'); if (!t) return;
+  const cx = innerWidth / 2, cy = innerHeight / 2, spans = [...t.children];
+  introFall = { w: innerWidth, h: innerHeight, spans, items: spans.map(sp => { const b = sp.getBoundingClientRect(); return { dx: b.left + b.width / 2 - cx, dy: b.top + b.height / 2 - cy }; }) };
+}
+function introText(tt, hr) {
+  if (!introFall || introFall.w !== innerWidth || introFall.h !== innerHeight) introTextPrep();
+  const F = introFall; if (!F) return;
+  $('#introTitle').style.setProperty('--hr', hr.toFixed(1) + 'px');
+  $('#introSub').classList.toggle('on', tt > 1.0 && tt < 2.9);
+  F.spans.forEach((sp, i) => {
+    const o = F.items[i];
+    const appear = clamp01((tt - .35 - i * .04) / .6), fall = clamp01((tt - 1.8 - i * .05) / 1.5), e = fall * fall * fall;
+    const r0 = Math.hypot(o.dx, o.dy), a0 = Math.atan2(o.dy, o.dx), r = r0 * (1 - e), a = a0 + e * 2.4 * (o.dx >= 0 ? 1 : -1);
+    const x = Math.cos(a) * r - o.dx, y = Math.sin(a) * r * .9 - o.dy, deg = a * 57.2958;
+    sp.style.opacity = (appear * (1 - clamp01((fall - .88) / .12))).toFixed(3);
+    sp.style.filter = `blur(${((1 - appear) * 12 + e * 2.5).toFixed(1)}px)`;
+    sp.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${deg.toFixed(1)}deg) scale(${(1 + e * 5).toFixed(2)},${(1 - e * .75).toFixed(2)}) rotate(${(-deg).toFixed(1)}deg)`;
+  });
+}
+function holeShadowPx() {
+  const d = camera.position.distanceTo(hole.position);
+  return 2.6 * INTRO.rs / d * (innerHeight / 2) / Math.tan(camera.fov * Math.PI / 360) * .94;
 }
 
 function kfAt(t) {
@@ -455,9 +480,11 @@ function startIntro() {
   const t = $('#introTitle');
   t.innerHTML = ''; t.classList.remove('on');
   $('#introSub').classList.remove('on');
+  t.classList.add('js'); introFall = null;
   [...'BUILDERSFRAME'].forEach((ch, i) => {
     const s = document.createElement('span'); s.textContent = ch; s.style.setProperty('--i', i); t.appendChild(s);
   });
+  requestAnimationFrame(introTextPrep);
 }
 
 let introHideTimer = null;
@@ -542,18 +569,17 @@ function tick(now) {
       const G = window.Gargantua, rsW = hole.scale.x * G.RS_K; INTRO.rs = rsW; hole.position.copy(V.bh);
       if (INTRO.phase === 'play') {
         INTRO.t += dt;
-        const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = INTRO.t > 20 ? 0 : 1;
+        const f = G.sample(INTRO.track, Math.min(INTRO.t, INTRO.D)), par = 0;
         camera.position.set(V.bh.x + f.p[0] * rsW, V.bh.y + f.p[1] * rsW, V.bh.z + f.p[2] * rsW);
         poseNow.look.set(V.bh.x + (f.l[0] + smx * .5 * par) * rsW, V.bh.y + (f.l[1] - smy * .35 * par) * rsW, V.bh.z + f.l[2] * rsW);
         setFov(f.fov); camera.lookAt(poseNow.look); poseNow.roll = f.roll; applyRoll(f.roll);
-        EX.exp = f.exp; EX.bloom = f.bloom;
-        const tt = INTRO.t;
+        const tt = INTRO.t, pulse = Math.exp(-Math.pow((tt - 3.3) / .45, 2));   // the hole "swallows" the last letters: brief flare
+        EX.exp = f.exp * (1 + pulse * .14); EX.bloom = f.bloom + pulse * .35;
         syncShotHud(gargShotMeta(tt));
-        $('#introTitle').classList.toggle('on', tt > 3.4);
-        $('#introSub').classList.toggle('on', tt > 4.8);
-        $('#intro').style.setProperty('--fade', tt < 1.6 ? 1 - tt / 1.6 : 0);
-        if (tt > 10.5) $('#intro').classList.add('clear');
-        if (tt > INTRO.D - 3.2) revealUI();
+        introText(tt, holeShadowPx());
+        $('#intro').style.setProperty('--fade', tt < .7 ? 1 - tt / .7 : 0);
+        if (tt > 3.9) $('#intro').classList.add('clear');
+        if (tt > INTRO.D - 1.4) revealUI();
         if (tt >= INTRO.D) endIntro();
       } else {
         INTRO.bt += dt / INTRO.bd; const m = sstep(Math.min(1, INTRO.bt)); navPose(poseTo);
@@ -592,7 +618,7 @@ function tick(now) {
     }
     U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
   } else if (INTRO.on) {
-    INTRO.t += dt;
+    INTRO.t += dt * 2;
     const f = kfAt(Math.min(INTRO.t, 9.2));
     camera.position.set(...f.p); camera.lookAt(...f.l);
     if (Math.abs(camera.fov - f.f) > .01) { camera.fov = f.f; camera.updateProjectionMatrix(); U.uPx.value = innerHeight * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); }

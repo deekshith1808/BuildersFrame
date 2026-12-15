@@ -1232,3 +1232,57 @@ body.sky-mode [data-view=challenges] .sky-toggle{
   #aiModelSelect,
   .ai-model-sel{max-width:130px}
 }
+
+/* ───── D3: black-hole-first intro (title is swallowed) + centred hero ───── */
+#shotHud{display:none}
+#introTitle.js{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;margin:0;pointer-events:none;background:none;animation:none;color:#fff;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent calc(var(--hr,0px) - 2px),#000 calc(var(--hr,0px) + 14px));mask-image:radial-gradient(circle at 50% 50%,transparent calc(var(--hr,0px) - 2px),#000 calc(var(--hr,0px) + 14px))}
+#introTitle.js span{animation:none!important;-webkit-text-fill-color:#fff;color:#fff;background:none;opacity:0;will-change:transform,opacity,filter;text-shadow:0 0 28px rgba(255,179,92,.35)}
+#introSub{position:fixed;left:0;right:0;top:calc(50% + clamp(44px,7vw,96px));margin:0}
+[data-view=home]{max-width:760px;margin-left:auto;margin-right:auto;text-align:center;align-items:center;justify-content:flex-end;min-height:calc(100vh - 150px)}
+[data-view=home] .hero{max-width:none;min-height:0;align-items:center;margin-top:auto}
+[data-view=home] .lede{margin-left:auto;margin-right:auto}
+[data-view=home] .search{margin:0 auto}
+[data-view=home] .stats{justify-content:center}
+[data-view=home] .eyebrow:before{display:none}
+[data-view=home] .scrollcue{margin-left:auto;margin-right:auto}
+@media(prefers-reduced-motion:reduce){#introTitle.js span{opacity:1!important;transform:none!important;filter:none!important}}
+
+/* ───── D3 UX layer (ux-motion.js) ───── */
+/* 1 pulse */
+.bf-pulse{animation:bfPulse .65s var(--ease)}
+@keyframes bfPulse{0%{box-shadow:0 0 0 0 rgba(255,179,92,.55)}70%{box-shadow:0 0 0 14px rgba(255,179,92,0)}100%{box-shadow:0 0 0 0 rgba(255,179,92,0)}}
+/* 3 blur cross-fade */
+.bf-ghost{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:inherit;pointer-events:none;animation:bfGhost .3s var(--ease) both}
+@keyframes bfGhost{to{opacity:0;filter:blur(6px);transform:scale(.85)}}
+.bf-swap-in>:not(.bf-ghost){animation:bfSwapIn .3s var(--ease) both}
+@keyframes bfSwapIn{from{opacity:0;filter:blur(6px);transform:scale(.85)}}
+/* 4 rubber band (container is moved by JS) */
+#dock,#palList,#aiFeed,#dBody{will-change:transform}
+/* 5 mask reveal */
+.mask-reveal{clip-path:inset(0 0 105% 0);translate:0 14px;transition:clip-path .9s var(--ease) var(--md,0ms),translate .9s var(--ease) var(--md,0ms)}
+.mask-reveal.in{clip-path:inset(-30% -10% -30% -10%);translate:0 0}
+/* 6 stage the focus */
+main,.bar,.dock,#space{transition:filter .45s var(--ease),opacity .45s var(--ease),scale .45s var(--ease)}
+body.bf-staged main,body.bf-staged .bar,body.bf-staged .dock{filter:blur(4px) saturate(.8);opacity:.38;scale:.99}
+body.bf-staged #space{filter:brightness(.7)}
+/* 2 + 9 dock: 5 items, then expand the same element */
+.dock .dock-extra{display:none}.dock.open .dock-extra{display:flex}
+.dock-more{display:flex;align-items:center;justify-content:center}
+.dock-more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.dock-more span{display:none}.dock.open .dock-more svg{transform:rotate(90deg);transition:transform .3s var(--ease)}
+.search{transition:max-width .45s var(--ease),box-shadow .3s}.search:focus-within{max-width:640px;box-shadow:0 0 0 3px rgba(255,179,92,.22)}
+/* 8 Fitts: big, edge-anchored targets */
+.dock button,.dock a,.bar .ghost,.menu a,.x,.search button,.solid{min-height:44px;min-width:44px}
+.x{display:grid;place-items:center}
+.search button{padding-inline:26px}
+.dock{bottom:max(10px,env(safe-area-inset-bottom))}
+/* 10 Doherty: instant press feedback + progress bar */
+button:active,.card:active,.solid:active{scale:.97;transition:scale .08s}
+button[aria-busy=true]{opacity:.75;cursor:progress;background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.14) 50%,transparent 70%);background-size:220% 100%;animation:bfBusy 1s linear infinite}
+@keyframes bfBusy{to{background-position:-220% 0}}
+#bfNet{position:fixed;top:0;left:0;height:2px;width:100%;z-index:60;background:linear-gradient(90deg,transparent,var(--amber),#fff);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none}
+#bfNet.on{opacity:1;transform:scaleX(.7);transition:transform .38s var(--ease)}
+#bfNet.slow{transform:scaleX(.92);transition:transform 6s linear}
+#bfNet.done{transform:scaleX(1);opacity:0;transition:transform .15s,opacity .25s .1s}
+@media(prefers-reduced-motion:reduce){.mask-reveal{clip-path:none;translate:none}.bf-pulse,.bf-ghost{animation:none}body.bf-staged main,body.bf-staged .bar,body.bf-staged .dock{scale:1}}

@@ -38,7 +38,7 @@
      C  orbital sweep 10.4 → 14.8 s lateral+forward arc, elevation rises then falls
      D  near pass     14.8 → 21.2 s closest ≈ 10 rs, hole dominates frame, never < RMIN
      E  disk flyby    21.2 → 25.0 s skims the disk plane outside its rim, roll ±7°, exposure dips
-     F  hero shot     25.0 → 28.0 s pulls back to the page's own camera pose and settles
+     F  hero shot     3.6 → 5.6 s pulls back to the page's own camera pose and settles
    The path is validated by tools/check_camera_path.js (min radius, min elevation off the disk plane, max speed). */
 window.Gargantua = (() => {
 'use strict';
@@ -264,21 +264,12 @@ function hermite(keys, t) {
 }
 /** Intro track. endP/endL = the website's own camera pose relative to the hole in rs (final key → seamless hand-off). */
 function introTrack(endP, endL, endFov) {
+  // 5.6 s: the hole is dead-centre (l = 0) while we dolly in, then the camera settles on the website's own hero pose.
   const K = [
-    { t: 0.0,  p: [-58, 16, 122], l: [8, 2, -6],     fov: 64, roll: 0,    exp: 1.0,  bloom: .40 },   // A establishing
-    { t: 3.0,  p: [-47, 13, 101], l: [5, 1, -4],     fov: 60, roll: .6,   exp: 1.04, bloom: .42 },
-    { t: 6.0,  p: [-31, 8.5, 66], l: [2, .4, -1.5],  fov: 54, roll: 1.8,  exp: 1.08, bloom: .46 },   // B forward dolly
-    { t: 8.4,  p: [-20, 5.2, 43], l: [.8, .1, 0],    fov: 50, roll: 2.6,  exp: 1.08, bloom: .48 },
-    { t: 10.4, p: [-4, 9.2, 33],  l: [0, 0, 0],      fov: 48, roll: .8,   exp: 1.04, bloom: .45 },   // C orbital sweep (rising)
-    { t: 12.8, p: [18, 8.5, 28],  l: [0, 0, 0],      fov: 47, roll: -2.4, exp: 1.04, bloom: .45 },
-    { t: 14.8, p: [27, 5.5, 14],  l: [0, 0, 0],      fov: 50, roll: -3.6, exp: 1.0,  bloom: .42 },   // D near pass
-    { t: 17.0, p: [15, 6.0, -8],  l: [0, 0, 0],      fov: 56, roll: -4.6, exp: .96,  bloom: .40 },
-    { t: 19.2, p: [3, 5.6, -11],  l: [0, 0, 0],      fov: 60, roll: -3.2, exp: .92,  bloom: .38 },    // closest (≈12 rs)
-    { t: 21.2, p: [-8, 4.2, -9.5], l: [0, 0, 0],     fov: 58, roll: 1.5,  exp: .94,  bloom: .38 },
-    { t: 23.0, p: [-13.5, 1.6, 2], l: [0, 0, 0],     fov: 56, roll: 7,    exp: .96,  bloom: .38 },    // E disk flyby (skims the plane outside the rim)
-    { t: 25.0, p: [-12.5, -2.6, 8.5], l: [.4, 0, 0], fov: 54, roll: -3.5, exp: 1.0,  bloom: .38 },
-    { t: 26.6, p: [endP[0] * .8 + -2, endP[1] * .5 - .4, endP[2] * .62], l: [endL[0] * .6, endL[1] * .6, endL[2] * .6], fov: 54.5, roll: -.8, exp: 1.04, bloom: .36 },  // F pull-back
-    { t: 28.0, p: endP, l: endL, fov: endFov || 55, roll: 0, exp: 1.06, bloom: .34 }                                                                             // hero shot = website pose
+    { t: 0.0, p: [-12, 5, 80],   l: [0, 0, 0], fov: 50, roll: 0,   exp: .95,  bloom: .38 },   // A  approach
+    { t: 2.2, p: [-6, 3.5, 34],  l: [0, 0, 0], fov: 50, roll: .8,  exp: 1.04, bloom: .44 },   // B  gravity well (title falls in)
+    { t: 3.6, p: [-1.5, 2.2, 19], l: [0, 0, 0], fov: 52, roll: 0,   exp: 1.08, bloom: .50 },   // closest point
+    { t: 5.6, p: endP, l: endL, fov: endFov || 55, roll: 0, exp: 1.06, bloom: .34 }              // C  hero pose (seamless hand-off)
   ];
   K.forEach(k => k.v = pack(k)); return K;
 }
@@ -289,5 +280,5 @@ function sample(track, t) {
 }
 const smooth = x => x * x * (3 - 2 * x);
 
-return { createPost, introTrack, sample, hermite, smooth, RS_K, RMIN, DISK, PRESETS, ORDER, DURATION: 28.0 };
+return { createPost, introTrack, sample, hermite, smooth, RS_K, RMIN, DISK, PRESETS, ORDER, DURATION: 5.6 };
 })();
