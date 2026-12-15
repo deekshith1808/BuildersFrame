@@ -264,7 +264,7 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
 
         # 2. GET /api/metrics/traffic & /api/health
         dispatch_tornado(self.app, '/api/problems')
-        code, hdrs, body = dispatch_tornado(self.app, '/api/metrics/traffic')
+        code, hdrs, body = dispatch_tornado(self.app, '/api/metrics/traffic', headers={'X-Dev-Key': 'pytest-dev-key-0123456789'})
         assert code == 200
         assert 'no-store' in hdrs.get('Cache-Control', '')
         metrics = json.loads(body)

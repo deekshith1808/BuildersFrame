@@ -1169,7 +1169,7 @@ class TestBuildersFrameAPI(unittest.TestCase):
         assert cfg['status'] == 'success'
         assert 'enabled' in cfg and 'services' in cfg
 
-        code, _, st_body = dispatch_tornado(self.app, '/api/firebase/status')
+        code, _, st_body = dispatch_tornado(self.app, '/api/firebase/status', headers={'X-Dev-Key': 'pytest-dev-key-0123456789'})
         assert code == 200
         st = json.loads(st_body)
         assert st['status'] == 'success'
@@ -1544,3 +1544,50 @@ class TestCosmosAuthAndOtp(TestBuildersFrameAPI):
                 os.environ.pop(k, None)
                 if v is not None:
                     os.environ[k] = v
+
+
+class TestSecurityHardening:
+    """Regression tests for the D3 security audit (no anonymous admin surface, no IDOR, SSRF guard, backups)."""
+
+    def setup_method(self):
+        self.app = server.make_app()
+
+    def test_admin_diagnostics_require_reviewer(self, isolated_db):
+        for path, method in [('/api/fetch-logs', 'GET'), ('/api/metrics/traffic', 'GET'),
+                             ('/api/firebase/status', 'GET'), ('/api/problems/fetch', 'POST'),
+                             ('/api/admin/submissions', 'GET')]:
+            code, _, _ = dispatch_tornado(self.app, path, method=method, body='{}' if method == 'POST' else None)
+            assert code in (401, 403), (path, code)
+
+    def test_dotfiles_and_db_not_served(self, isolated_db):
+        for path in ('/.env', '/buildersframe.db', '/../.env', '/server.py', '/.git/config'):
+            code, _, _ = dispatch_tornado(self.app, path)
+            assert code in (403, 404), (path, code)
+
+    def test_stack_ignores_client_user_id(self, isolated_db):
+        code, _, body = dispatch_tornado(self.app, '/api/stack?user_id=user-demo-builder')
+        assert code == 200
+        assert json.loads(body)['stack'] == []
+
+    def test_ssrf_guard(self):
+        assert not server._is_public_http_url('http://127.0.0.1:8000/x')
+        assert not server._is_public_http_url('http://169.254.169.254/latest/meta-data')
+        assert not server._is_public_http_url('file:///etc/passwd')
+
+    def test_otp_email_lockout(self):
+        email = 'victim@example.org'
+        server._OTP_FAIL_LOG.pop(email, None)
+        for _ in range(server._OTP_FAIL_MAX):
+            assert server._otp_email_allowed(email)
+            server._otp_email_record_failure(email)
+        assert not server._otp_email_allowed(email)
+        server._OTP_FAIL_LOG.pop(email, None)
+
+    def test_backup_roundtrip(self, isolated_db, tmp_path):
+        import gzip, sqlite3, sys, os
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), 'tools'))
+        import backup_db
+        out = backup_db.backup(isolated_db, str(tmp_path), keep=2)
+        restored = tmp_path / 'r.db'
+        restored.write_bytes(gzip.open(out).read())
+        assert sqlite3.connect(str(restored)).execute('SELECT COUNT(*) FROM problems').fetchone()[0] > 0

@@ -59,3 +59,7 @@ venv.bak/
 .pytest_cache/
 antigravity-studio/.pytest_cache/
 antigravity-studio/*.db
+
+# Local backups
+backups/
+*.db.gz

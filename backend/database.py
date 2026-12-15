@@ -327,24 +327,30 @@ def init_db():
             4
         ))
 
-    # Ensure website developer reviewer account exists non-destructively
-    cursor.execute('''
-    INSERT OR IGNORE INTO users (
-        id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)
-    ''', (
-        'user-dev-reviewer',
-        'BuildersFrame Developer',
-        'dev@buildersframe.local',
-        hash_password('devreview2026'),
-        'BuildersFrame Core Maintainer',
-        'Advanced',
-        json.dumps(['Python', 'Tornado', 'SQLite', 'Security', 'System Design']),
-        json.dumps(['Smart Agriculture', 'Smart Mobility & Transport', 'Cyber Security & Defence']),
-        'Coimbatore, Tamil Nadu',
-        4
-    ))
-    cursor.execute("UPDATE users SET is_developer = 1, email_verified = 1 WHERE email = 'dev@buildersframe.local'")
+    # Reviewer account: NEVER ship a known password. Set BF_DEV_PASSWORD (>= 12 chars) to create/rotate it.
+    dev_pw = (os.environ.get('BF_DEV_PASSWORD') or '').strip()
+    cursor.execute("SELECT password_hash FROM users WHERE email = 'dev@buildersframe.local'")
+    dev_row = cursor.fetchone()
+    if dev_pw and len(dev_pw) >= 12:
+        if dev_row is None:
+            cursor.execute('''
+            INSERT INTO users (
+                id, full_name, email, password_hash, college, level, skills, domains, location, team_size, email_verified, is_developer
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)
+            ''', (
+                'user-dev-reviewer', 'BuildersFrame Developer', 'dev@buildersframe.local', hash_password(dev_pw),
+                'BuildersFrame Core Maintainer', 'Advanced',
+                json.dumps(['Python', 'Tornado', 'SQLite', 'Security', 'System Design']),
+                json.dumps(['Cyber Security & Defence']), 'Coimbatore, Tamil Nadu', 4
+            ))
+        else:
+            cursor.execute("UPDATE users SET password_hash = ? WHERE email = 'dev@buildersframe.local'", (hash_password(dev_pw),))
+        cursor.execute("UPDATE users SET is_developer = 1, email_verified = 1 WHERE email = 'dev@buildersframe.local'")
+    elif dev_row is not None and verify_password('devreview2026', dev_row['password_hash']):
+        # Legacy DB still carries the publicly-known default password: lock the account until BF_DEV_PASSWORD is set.
+        cursor.execute("UPDATE users SET password_hash = ?, is_developer = 0 WHERE email = 'dev@buildersframe.local'",
+                       (hash_password(secrets.token_urlsafe(32)),))
+        print("SECURITY: default reviewer password detected and disabled. Set BF_DEV_PASSWORD to re-enable the reviewer account.")
     conn.commit()
 
     seed_database(conn)

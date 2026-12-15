@@ -200,10 +200,29 @@ RESPONSE_CACHE = TTLCache(default_ttl=30.0, max_entries=128)
 
 def _apply_security_headers(handler):
     handler.set_header("X-Content-Type-Options", "nosniff")
+    handler.set_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    handler.set_header("Cross-Origin-Opener-Policy", "same-origin")
     handler.set_header("X-Frame-Options", "SAMEORIGIN")
     handler.set_header("Referrer-Policy", "strict-origin-when-cross-origin")
     handler.set_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
     handler.set_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+
+
+def _is_public_http_url(url):
+    """Reject non-http(s) schemes and hosts resolving to private/loopback/link-local ranges (SSRF guard)."""
+    import ipaddress
+    import socket
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+            return False
+        for info in socket.getaddrinfo(parsed.hostname, parsed.port or 443, proto=socket.IPPROTO_TCP):
+            ip = ipaddress.ip_address(info[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+                return False
+        return True
+    except Exception:
+        return False
 
 
 def _strip_plain_text(value, max_len=500):
@@ -1034,9 +1053,14 @@ class AdminTestEmailHandler(BaseHandler):
 
 class ProblemFetchHandler(BaseHandler):
     def post(self):
+        if not self.require_reviewer():
+            return
         body = self.get_json_body()
         source_name = body.get('source_name', 'Curated Sample Catalog')
         custom_url = body.get('custom_url', None)
+        if custom_url and not _is_public_http_url(str(custom_url)):
+            self.write_json({"status": "error", "message": "custom_url must be a public http(s) address."}, status=400)
+            return
 
         report = fetch_and_ingest_problems(source_name=source_name, custom_url=custom_url)
         RESPONSE_CACHE.invalidate("problems:")
@@ -1401,11 +1425,12 @@ class AIAgentChatHandler(BaseHandler):
 
 class UserStackHandler(BaseHandler):
     def _resolve_user_id(self, fallback_arg='student-local-session'):
+        # Never trust a client-supplied user_id: only the authenticated session decides whose stack this is.
         user = self.get_current_user()
-        return user['id'] if user else fallback_arg
+        return user['id'] if user else 'student-local-session'
 
     def get(self):
-        user_id = self._resolve_user_id(self.get_argument('user_id', 'student-local-session'))
+        user_id = self._resolve_user_id()
         conn = get_db()
         cursor = conn.cursor()
 
@@ -1436,7 +1461,7 @@ class UserStackHandler(BaseHandler):
 
     def post(self):
         body = self.get_json_body()
-        user_id = self._resolve_user_id(body.get('user_id', 'student-local-session'))
+        user_id = self._resolve_user_id()
         problem_id = str(body.get('problem_id') or '').strip()[:80]
         stage = str(body.get('stage') or 'exploring').strip().lower()
         notes = str(body.get('notes') or '').strip()[:4000]
@@ -1887,6 +1912,8 @@ class ProjectBriefExportHandler(BaseHandler):
 
 class FetchLogsHandler(BaseHandler):
     def get(self):
+        if not self.require_reviewer():
+            return
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM fetch_logs ORDER BY timestamp DESC LIMIT 20")
@@ -2163,6 +2190,24 @@ class AuthSendOTPHandler(BaseHandler):
         })
 
 
+_OTP_FAIL_LOG = {}
+_OTP_FAIL_MAX = 10
+_OTP_FAIL_WINDOW = 15 * 60
+
+
+def _otp_email_allowed(email):
+    now = time.monotonic()
+    with _RATE_LIMIT_LOCK:
+        recent = [t for t in _OTP_FAIL_LOG.get(email, []) if now - t < _OTP_FAIL_WINDOW]
+        _OTP_FAIL_LOG[email] = recent
+        return len(recent) < _OTP_FAIL_MAX
+
+
+def _otp_email_record_failure(email):
+    with _RATE_LIMIT_LOCK:
+        _OTP_FAIL_LOG.setdefault(email, []).append(time.monotonic())
+
+
 class AuthVerifyOTPHandler(BaseHandler):
     def post(self):
         if not self.check_rate_limit(
@@ -2179,6 +2224,9 @@ class AuthVerifyOTPHandler(BaseHandler):
         if purpose not in ('login', 'register'):
             purpose = 'register'
 
+        if email and not _otp_email_allowed(email):
+            self.write_json({"status": "error", "message": "Too many incorrect codes for this account. Try again in 15 minutes."}, status=429)
+            return
         if not email or not code or len(code) != 6 or not code.isdigit():
             self.write_json({"status": "error", "message": "Enter the valid 6-digit numeric OTP code"}, status=400)
             return
@@ -2213,6 +2261,7 @@ class AuthVerifyOTPHandler(BaseHandler):
             return
 
         if not verify_password(code, otp_row['code_hash']):
+            _otp_email_record_failure(email)
             cursor.execute("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?", (otp_row['id'],))
             conn.commit()
             conn.close()
@@ -2475,6 +2524,8 @@ class FirebaseConfigHandler(BaseHandler):
 
 class FirebaseStatusHandler(BaseHandler):
     def get(self):
+        if not self.require_reviewer():
+            return
         self.write_json(get_firebase_status())
 
 
@@ -2890,11 +2941,23 @@ class AIAgentAskHandler(BaseHandler):
 class TrafficMetricsHandler(BaseHandler):
     """Live sliding-window request volume, latency, cache hit ratio & Sentry status telemetry."""
     def get(self):
+        if not self.require_reviewer():
+            return
         self.set_header("Cache-Control", "no-store")
         self.write_json(TRAFFIC_MONITOR.snapshot())
 
 
+_BLOCKED_STATIC_SUFFIXES = ('.db', '.sqlite', '.sqlite3', '.env', '.py', '.pyc', '.md', '.log', '.json.bak', '.bak', '.pem', '.key')
+
+
 class NoCacheStaticFileHandler(tornado.web.StaticFileHandler):
+    @classmethod
+    def get_absolute_path(cls, root, path):
+        parts = [p for p in (path or '').replace('\\', '/').split('/') if p]
+        if any(p.startswith('.') for p in parts) or (parts and parts[-1].lower().endswith(_BLOCKED_STATIC_SUFFIXES)):
+            raise tornado.web.HTTPError(404)
+        return super().get_absolute_path(root, path)
+
     def prepare(self):
         self._req_start_monotonic = time.monotonic()
 
