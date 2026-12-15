@@ -27,16 +27,31 @@
   /* 3 ── cross-fade swapped icons/labels with blur (ghost of the old content fades out while new fades in) */
   function watchSwap(el) {
     if (!el || RM) return;
-    var prev = el.innerHTML;
-    new MutationObserver(function () {
+    var prev = el.innerHTML, ignore = false, mo;
+    mo = new MutationObserver(function () {
+      if (ignore) return;
+      var oldGhost = el.querySelector('.bf-ghost');
+      if (oldGhost) { ignore = true; oldGhost.remove(); mo.takeRecords(); ignore = false; }
       var now = el.innerHTML; if (now === prev) return;
       var g = document.createElement('span'); g.className = 'bf-ghost'; g.innerHTML = prev; g.setAttribute('aria-hidden', 'true');
+      ignore = true;
       el.style.position = el.style.position || 'relative'; el.appendChild(g);
-      el.classList.add('bf-swap-in'); prev = el.innerHTML.replace(g.outerHTML, '');
-      setTimeout(function () { g.remove(); el.classList.remove('bf-swap-in'); prev = el.innerHTML; }, 320);
-    }).observe(el, { childList: true, characterData: true });
+      el.classList.add('bf-swap-in');
+      mo.takeRecords();
+      ignore = false;
+      prev = now;
+      setTimeout(function () {
+        ignore = true;
+        if (g.parentNode) g.remove();
+        el.classList.remove('bf-swap-in');
+        mo.takeRecords();
+        prev = el.innerHTML;
+        ignore = false;
+      }, 320);
+    });
+    mo.observe(el, { childList: true, characterData: true });
   }
-  watchSwap($('#themeToggle'));
+  watchSwap($('#skyToggle'));
 
   /* 4 ── rubber band past the edge */
   function rubber(el, axis) {
@@ -63,20 +78,63 @@
     }, { passive: true });
     el.addEventListener('touchend', release, { passive: true });
   }
-  rubber($('#dock'), 'x'); rubber($('#palList'), 'y'); rubber($('#aiFeed'), 'y'); rubber($('#dBody'), 'y');
+  rubber($('#dock'), 'x'); rubber($('#palList'), 'y'); rubber($('#dBody'), 'y');
 
-  /* 5 ── reveal with masks (clip-path wipes, one-shot, on scroll) */
-  function maskReveal() {
+  /* 5 ── reveal with masks (clip-path wipes, one-shot, viewport-aware + route-change + failsafe sweep) */
+  var mrIo = (!RM && 'IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+    es.forEach(function (en) {
+      if (en.isIntersecting) {
+        en.target.classList.add('in');
+        mrIo.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.01 }) : null;
+  var mrSweepTimer = null;
+
+  function sweepVisibleMasks() {
+    $$('.view:not([hidden]) .mask-reveal:not(.in)').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      var inView = r.width > 0 && r.height > 0 && r.top < (window.innerHeight || 800) * 1.25 && r.bottom > -120;
+      if (inView || el.closest('.hero') || el.classList.contains('vhead')) {
+        el.classList.add('in');
+        if (mrIo) mrIo.unobserve(el);
+      }
+    });
+  }
+
+  function maskReveal(isRouteChange) {
     var els = $$('.hero .eyebrow, .hero .lede, .hero .search, .hero .stats, .vhead, .beat');
-    if (RM || !('IntersectionObserver' in window)) return;
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: .15 });
-    els.forEach(function (el, i) { el.classList.add('mask-reveal'); el.style.setProperty('--md', (i % 4) * 90 + 'ms'); io.observe(el); });
+    var vh = window.innerHeight || 800;
+    els.forEach(function (el, i) {
+      el.classList.add('mask-reveal');
+      if (el.classList.contains('vhead')) {
+        el.style.setProperty('--md', '0ms');
+      } else if (!el.style.getPropertyValue('--md')) {
+        el.style.setProperty('--md', (i % 4) * 90 + 'ms');
+      }
+      if (el.classList.contains('in')) return;
+      var view = el.closest('.view');
+      var viewVisible = !view || !view.hidden;
+      if (el.classList.contains('vhead') && viewVisible) {
+        el.classList.add('in');
+        if (mrIo) mrIo.unobserve(el);
+        return;
+      }
+      var r = el.getBoundingClientRect();
+      var nearViewport = viewVisible && r.width > 0 && r.height > 0 && r.top < vh * 1.15 && r.bottom > -80;
+      if (RM || !mrIo || nearViewport) {
+        el.classList.add('in');
+        if (mrIo) mrIo.unobserve(el);
+      } else if (viewVisible) {
+        mrIo.observe(el);
+      }
+    });
+    clearTimeout(mrSweepTimer);
+    mrSweepTimer = setTimeout(sweepVisibleMasks, isRouteChange ? 150 : 750);
   }
 
   /* 6 ── stage the focus: while a sheet/drawer is open the page recedes */
-  var STAGE = ['#palette', '#detail', '#help', '#aiDrawer', '#liveLoader'];
+  var STAGE = ['#palette', '#detail', '#help', '#liveLoader'];
   function syncStage() {
     var open = STAGE.some(function (s) { var n = $(s); return n && !n.hidden; });
     document.body.classList.toggle('bf-staged', open);
@@ -130,9 +188,20 @@
     return origFetch.apply(this, arguments).then(function (r) { netEnd(btn); return r; }, function (e) { netEnd(btn); throw e; });
   };
 
-  function boot() { maskReveal(); }
+  function boot() {
+    maskReveal(false);
+    requestAnimationFrame(function () { maskReveal(false); });
+  }
+  window.addEventListener('hashchange', function () {
+    maskReveal(true);
+    requestAnimationFrame(function () { maskReveal(true); });
+  });
   if (document.body.classList.contains('intro-done')) boot();
-  else { var w = new MutationObserver(function () { if (document.body.classList.contains('intro-done')) { w.disconnect(); boot(); } }); w.observe(document.body, { attributes: true, attributeFilter: ['class'] }); setTimeout(function () { w.disconnect(); boot(); }, 8000); }
+  else {
+    var w = new MutationObserver(function () { if (document.body.classList.contains('intro-done')) { w.disconnect(); boot(); } });
+    w.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setTimeout(function () { w.disconnect(); boot(); }, 6000);
+  }
 
   window.BFUX = { pulse: pulse, rubber: rubber };
 })();

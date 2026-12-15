@@ -48,9 +48,9 @@ const RS_K = 0.615;          // world units of Schwarzschild radius per unit of 
 const RMIN = 9.0;            // camera never closer than this (rs): shadow ≈ 2.6 rs, ISCO 3 rs, disk rim 8.6 rs
 const DISK = { rin: 3.0, rout: 8.6 };
 const PRESETS = {
-  high: { steps: 104, lens: 1.00, bloom: true,  levels: 5, ca: 0.00035, maxPr: 2.0  },
-  mid:  { steps: 84,  lens: 1.00, bloom: true,  levels: 5, ca: 0.00025, maxPr: 1.75 },
-  low:  { steps: 60,  lens: 0.90, bloom: true,  levels: 4, ca: 0.0,     maxPr: 1.5  }
+  high: { steps: 68, lens: 1.00, bloom: true,  levels: 4, ca: 0.00028, maxPr: 2.0  },
+  mid:  { steps: 54, lens: 0.92, bloom: true,  levels: 4, ca: 0.00020, maxPr: 1.75 },
+  low:  { steps: 42, lens: 0.85, bloom: true,  levels: 3, ca: 0.0,     maxPr: 1.5  }
 };
 const ORDER = ['high', 'mid', 'low'];
 
@@ -76,8 +76,8 @@ uniform vec3 uBH,uDiskN,uDiskX,uDiskY;
 uniform float uRs,uTime,uNear,uFar,uRin,uRout,uDoppler,uGain,uRing,uSpeed;
 uniform int uSteps;
 varying vec2 vUv;
-#define BMAX 14.
-#define BIN 10.
+#define BMAX 11.8
+#define BIN 8.8
 ${NOISE}${BB}
 // Emission of one disk crossing. pc: hit point (rs units, hole-centred), dirp: unit photon travel direction there.
 vec4 diskEmit(vec3 pc,vec3 dirp){
@@ -117,13 +117,13 @@ void main(){
  vec3 w=r0-dot(r0,d)*d;vec3 q=-w/max(length(w),1e-5);
  vec3 dWeak=normalize(d+(1./max(b,1e-3))*(1.-cps)*q);         // weak-field deflection toward the hole
  vec3 dout=dWeak;vec3 col=vec3(0.);float Tr=1.;bool blackBg=false;
- if(b<BMAX){
+ if(b<BMAX&&cps<.25){
   float u=1./R,up=-u*cps/sps,phi=0.;
   vec3 pPrev=e1*R;float hPrev=dot(pPrev,uDiskN);
   vec3 ccol=vec3(0.);float cT=1.;bool hor=false,done=false;vec3 dfin=d;
   for(int i=0;i<MAXS;i++){
    if(i>=uSteps)break;
-   float dphi=mix(.11,.028,smoothstep(.08,.7,u));
+   float dphi=mix(.145,.032,smoothstep(.06,.55,u));
    float a1=-u+1.5*u*u;float um=u+.5*dphi*up;float upm=up+.5*dphi*a1;float a2=-um+1.5*um*um;
    u+=dphi*upm;up+=dphi*a2;phi+=dphi;
    if(u>=1.){hor=true;break;}
@@ -140,7 +140,7 @@ void main(){
     ccol+=cT*.048*pow(uRin/rr2,1.7)*exp(-hh*hh)*length(p-pPrev)*bb(.55*pow(uRin/rr2,.75));
    }
    pPrev=p;hPrev=h;
-   if(up<0.&&u<.02){dfin=normalize((-sph*e1+cph*e2)*u-(cph*e1+sph*e2)*up);done=true;break;}
+   if(up<0.&&u<.02){float ue=max(u,0.);dfin=normalize((-sph*e1+cph*e2)*ue-(cph*e1+sph*e2)*up);done=true;break;}
   }
   if(!done&&!hor){float cph=cos(phi),sph=sin(phi);dfin=normalize((-sph*e1+cph*e2)*u-(cph*e1+sph*e2)*up);}
   float bw=smoothstep(BIN,BMAX,b);float wgt=1.-bw;
@@ -151,7 +151,7 @@ void main(){
   vec3 tv=normalize(cross(uDiskN,w/max(length(w),1e-5)));
   float asym=.72+.28*clamp(dot(tv,-d),-1.,1.);
   col+=cT*cT*ring*asym*wgt*vec3(1.,.86,.68);
-  blackBg=hor&&wgt>.5;                                        // event horizon: perfectly dark
+  blackBg=(hor||(b<bc&&cps<0.))&&wgt>.5;                      // event horizon: perfectly dark (incl. captured shadow rays)
  }
  vec3 bg=vec3(0.);
  vec3 vd=(uView*vec4(dout,0.)).xyz;
@@ -202,11 +202,11 @@ function createPost(renderer, qualityName) {
     uRs: { value: 1.2 }, uTime: { value: 0 }, uNear: { value: .1 }, uFar: { value: 900 }, uRin: { value: DISK.rin }, uRout: { value: DISK.rout },
     uDoppler: { value: .62 }, uGain: { value: 1 }, uRing: { value: .2 }, uSpeed: { value: 1 }, uSteps: { value: Q.steps }, tScene: { value: null }, tDepth: { value: null }
   };
-  const mLens = mat(FS_LENS, P, { MAXS: 112 });
+  const mLens = mat(FS_LENS, P, { MAXS: 76 });
   const mEx = mat(FS_EXTRACT, { tSrc: { value: null }, uTexel: { value: new T.Vector2() }, uThr: { value: .9 } });
   const mDown = mat(FS_DOWN, { tSrc: { value: null }, uTexel: { value: new T.Vector2() } });
   const mUp = mat(FS_UP, { tLow: { value: null }, tHigh: { value: null }, uTexel: { value: new T.Vector2() } });
-  const C = { tLens: { value: null }, tBloom: { value: null }, uExposure: { value: 1 }, uBloom: { value: .34 }, uGrain: { value: .0025 }, uCA: { value: Q.ca }, uSharp: { value: .28 }, uTime: { value: 0 }, uRes: { value: new T.Vector2(1, 1) } };
+  const C = { tLens: { value: null }, tBloom: { value: null }, uExposure: { value: 1 }, uBloom: { value: .34 }, uGrain: { value: .002 }, uCA: { value: Q.ca }, uSharp: { value: .30 }, uTime: { value: 0 }, uRes: { value: new T.Vector2(1, 1) } };
   const mComp = mat(FS_COMP, C);
   let W = 2, H = 2;
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(qScene, qCam); };
@@ -264,12 +264,12 @@ function hermite(keys, t) {
 }
 /** Intro track. endP/endL = the website's own camera pose relative to the hole in rs (final key → seamless hand-off). */
 function introTrack(endP, endL, endFov) {
-  // 5.6 s: the hole is dead-centre (l = 0) while we dolly in, then the camera settles on the website's own hero pose.
+  // 5.2 s: the hole is dead-centre (l = 0) while we dolly in, then the camera settles on the website's own hero pose.
   const K = [
-    { t: 0.0, p: [-12, 5, 80],   l: [0, 0, 0], fov: 50, roll: 0,   exp: .95,  bloom: .38 },   // A  approach
-    { t: 2.2, p: [-6, 3.5, 34],  l: [0, 0, 0], fov: 50, roll: .8,  exp: 1.04, bloom: .44 },   // B  gravity well (title falls in)
-    { t: 3.6, p: [-1.5, 2.2, 19], l: [0, 0, 0], fov: 52, roll: 0,   exp: 1.08, bloom: .50 },   // closest point
-    { t: 5.6, p: endP, l: endL, fov: endFov || 55, roll: 0, exp: 1.06, bloom: .34 }              // C  hero pose (seamless hand-off)
+    { t: 0.0, p: [-8, 3.8, 72],   l: [0, 0, 0], fov: 48, roll: 0,  exp: .92,  bloom: .36 },   // A  approach
+    { t: 2.0, p: [-3.5, 2.2, 30], l: [0, 0, 0], fov: 50, roll: .5, exp: 1.04, bloom: .44 },   // B  gravity well (title falls in)
+    { t: 3.4, p: [-0.8, 1.4, 21], l: [0, 0, 0], fov: 52, roll: 0,  exp: 1.08, bloom: .48 },   // closest point
+    { t: 5.2, p: endP,            l: endL,      fov: endFov || 55, roll: 0, exp: 1.06, bloom: .34 } // C  hero pose (seamless hand-off)
   ];
   K.forEach(k => k.v = pack(k)); return K;
 }
@@ -280,5 +280,5 @@ function sample(track, t) {
 }
 const smooth = x => x * x * (3 - 2 * x);
 
-return { createPost, introTrack, sample, hermite, smooth, RS_K, RMIN, DISK, PRESETS, ORDER, DURATION: 5.6 };
+return { createPost, introTrack, sample, hermite, smooth, RS_K, RMIN, DISK, PRESETS, ORDER, DURATION: 5.2 };
 })();

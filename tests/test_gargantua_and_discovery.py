@@ -389,46 +389,48 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         assert 'HttpOnly' in set_cookie_plain and 'Secure' not in set_cookie_plain
 
     def test_frontend_gargantua_contracts_ids_css_and_assets(self):
-        # 1. index.html ?v=8 assets, zero duplicate IDs, and required interactive IDs
+        # 1. index.html ?v=9 assets, zero duplicate IDs, and required interactive IDs
         html = (ROOT_DIR / 'static' / 'index.html').read_text(encoding='utf-8')
         for ref in (
-            '/cosmos.css?v=8',
+            '/cosmos.css?v=9',
             '/vendor/three.min.js',
-            '/gargantua.js?v=8',
-            '/gargantua-shaders.js?v=8',
-            '/gargantua-camera.js?v=8',
-            '/models.js?v=8',
-            '/cosmos.js?v=8',
+            '/gargantua.js?v=9',
+            '/gargantua-shaders.js?v=9',
+            '/gargantua-camera.js?v=9',
+            '/models.js?v=9',
+            '/cosmos.js?v=9',
             'Space+Grotesk',
         ):
             assert ref in html, f'Missing asset ref in static/index.html: {ref}'
 
-        assert html.index('/gargantua.js?v=8') < html.index('/cosmos.js?v=8')
-        assert html.index('/gargantua-shaders.js?v=8') < html.index('/cosmos.js?v=8')
-        assert html.index('/gargantua-camera.js?v=8') < html.index('/cosmos.js?v=8')
-        assert html.index('/models.js?v=8') < html.index('/cosmos.js?v=8')
+        assert html.index('/gargantua.js?v=9') < html.index('/cosmos.js?v=9')
+        assert html.index('/gargantua-shaders.js?v=9') < html.index('/cosmos.js?v=9')
+        assert html.index('/gargantua-camera.js?v=9') < html.index('/cosmos.js?v=9')
+        assert html.index('/models.js?v=9') < html.index('/cosmos.js?v=9')
 
         html_no_script = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         ids = re.findall(r'\bid=["\']([^"\']+)["\']', html_no_script)
         assert len(ids) == len(set(ids)), f'Duplicate IDs found in static/index.html'
 
         for req_id in (
-            'space', 'intro', 'shotHud', 'skyToggle', 'chSearch', 'probLiveBar', 'discoverProbBtn',
-            'chSearchWarn', 'hkSearchWarn', 'chMore', 'hkMore', 'themeToggle',
-            'locBar', 'gpsBtn', 'locStatus', 'cityInput', 'cityChips', 'discoverHackBtn',
-            'liveLoader', 'loaderCancel', 'aiDrawer', 'aiClose', 'aiEngineBadge', 'aiModelSelect',
-            'aiSetupNote', 'aiFeed', 'aiStarters', 'aiForm', 'aiInput', 'openAi', 'dBody',
+            'space', 'intro', 'introTitle', 'introRule', 'introSub', 'shotHud', 'skyToggle',
+            'chSearch', 'probLiveBar', 'discoverProbBtn', 'chSearchWarn', 'hkSearchWarn',
+            'chMore', 'hkMore', 'locBar', 'gpsBtn', 'locStatus', 'cityInput', 'cityChips',
+            'discoverHackBtn', 'liveLoader', 'loaderCancel', 'dBody',
         ):
             assert req_id in ids, f'Missing required ID in index.html: {req_id}'
 
-        # 2. Balanced braces in static/cosmos.css, Obsidian-Amber & Light tokens & required feature classes
+        for removed_id in ('themeToggle', 'aiDrawer', 'openAi', 'tip', 'labels'):
+            assert removed_id not in ids, f'Removed ID still present in index.html: {removed_id}'
+
+        # 2. Balanced braces in static/cosmos.css, permanent Obsidian-Amber tokens & required feature classes
         css = (ROOT_DIR / 'static' / 'cosmos.css').read_text(encoding='utf-8')
         css_clean = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
         css_clean = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', css_clean)
         assert css_clean.count('{') == css_clean.count('}')
-        for token in ('#02030a', '#ffb35c', '#9ed0ff', '[data-theme="light"]'):
+        for token in ('#02030a', '#ffb35c', '#9ed0ff'):
             assert token in css, f'Missing theme token {token} in cosmos.css'
-        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.ai-panel', '.ai-list', '.model-caption', '.load-more-btn', '.search-warn'):
+        for cls in ('.shot-pill', '.sky-toggle', '.scard.dragging', '.col.drag-over', '.loc-bar', '.live-badge', '.loader-ring', '.model-caption', '.load-more-btn', '.search-warn'):
             assert cls in css, f'Missing CSS rule {cls} in cosmos.css'
 
         # 3. Verify Gargantua geodesic pipeline, shaders, camera shots A-F, 36+ BFModels archetypes, and cosmos.js hooks serve 200 OK
@@ -450,8 +452,14 @@ class TestGargantuaAndDiscovery(unittest.TestCase):
         models_src = (ROOT_DIR / 'static' / 'models.js').read_text(encoding='utf-8')
         assert 'pickSpec' in models_src and 'mount' in models_src and '.stl' in models_src
         cosmos_src = (ROOT_DIR / 'static' / 'cosmos.js').read_text(encoding='utf-8')
-        for hook in ('Gargantua.createPost', 'createGargantuaPass', 'GargantuaCamera', 'BFModels.mount', 'skyMode', '/api/discover/problems', '/api/discover/hackathons', '/api/location/resolve', '/api/ai-agent/ask'):
+        for hook in ('Gargantua.createPost', 'createGargantuaPass', 'GargantuaCamera', 'BFModels.mount', 'skyMode', '/api/discover/problems', '/api/discover/hackathons', '/api/location/resolve'):
             assert hook in cosmos_src, f'Missing hook {hook} in cosmos.js'
+
+        # 4. Negative assertions: Light Mode, Copilot UI, and constellation hover tooltips are absent
+        for removed_tok in ('themeToggle', '[data-theme="light"]', 'aiDrawer', 'openAi', '#tip', 'setHover'):
+            assert removed_tok not in html, f'Removed token {removed_tok} still in index.html'
+            assert removed_tok not in css, f'Removed token {removed_tok} still in cosmos.css'
+            assert removed_tok not in cosmos_src, f'Removed token {removed_tok} still in cosmos.js'
 
     def test_jsc_5_script_integration_boot_zero_tdz_errors(self):
         jsc_bin = Path('/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc')
@@ -587,7 +595,7 @@ class TestD3IntroAndUxLayer:
 
     def test_ux_layer_wired(self):
         html = self._read('index.html')
-        assert '/ux-motion.js?v=8' in html
+        assert '/ux-motion.js?v=9' in html
         ux = self._read('ux-motion.js')
         for token in ('bf-pulse', 'rubber', 'maskReveal', 'bf-staged', 'bf.freq', 'dock-more', 'bfNet'):
             assert token in ux
